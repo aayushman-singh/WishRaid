@@ -171,7 +171,8 @@ app.post(
       return reply();
     };
     const gift = e.gifts.find((g) => g.id === b.gift);
-    const total = (g) => g.team.reduce((n, p) => n + p.amount, 0);
+    const paise = (value) => Math.round(value * 100);
+    const total = (g) => g.team.reduce((n, p) => n + paise(p.amount), 0);
     if (action === "read") {
       const { title, date, live } = e;
       const result = {
@@ -199,7 +200,7 @@ app.post(
         Object.assign(item, {
           reserved: !!g.solo,
           mine: g.solo === me,
-          total: total(g),
+          total: total(g) / 100,
         });
         if (mine)
           Object.assign(item, {
@@ -236,11 +237,6 @@ app.post(
           break;
         }
         case "add": {
-          const price = Number(b.price);
-          check(
-            Number.isSafeInteger(price) && price > 0 && price <= 100000000,
-            "Enter a whole rupee amount.",
-          );
           const product = await preview(field("link", 2048));
           check(
             row.body === q("SELECT body FROM events WHERE id=?").get(e.id).body,
@@ -248,7 +244,6 @@ app.post(
           );
           e.gifts.push({
             ...product,
-            price,
             id: id(),
             team: [],
 
@@ -290,9 +285,9 @@ app.post(
       check(
         !g.buyer &&
           !mine &&
-          Number.isSafeInteger(amount) &&
+          /^\d+(\.\d{1,2})?$/.test(String(b.amount)) &&
           amount > 0 &&
-          amount + total(g) <= g.price,
+          paise(amount) + total(g) <= paise(g.price),
         "Check pledge amount or refresh this list.",
       );
       g.team.push({ name: me, amount });
@@ -312,7 +307,7 @@ app.post(
     } else if (
       ["volunteer", "pass", "vote"].includes(action) &&
       !g.buyer &&
-      total(g) === g.price
+      total(g) === paise(g.price)
     ) {
       if (action === "vote") {
         check(

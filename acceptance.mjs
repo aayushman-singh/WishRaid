@@ -9,7 +9,7 @@ const fill = (p, k, v) => p.locator('[name="' + k + '"]').fill(v);
 const see = (p, text) => p.getByText(text, { exact: false }).first().waitFor();
 async function account() {
   const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(30000);
   p.on("pageerror", console.error);
   await p.goto(site);
   await click(p, "Start my list　 ›");
@@ -28,11 +28,27 @@ try {
   await click(a, "Create private list");
   await see(a, "Add a wish");
   console.log(a.url());
+  assert.equal(await a.locator("[name=price]").count(), 0);
   await fill(a, "link", "https://www.apple.com/in/airpods-pro/");
-  await fill(a, "price", "25000");
+  await click(a, "Import gift");
+  await see(a, "No price found");
+  assert.equal(await a.locator("[data-gift]").count(), 0);
+  await fill(
+    a,
+    "link",
+    "https://www.apple.com/in/shop/buy-airpods/airpods-pro-3",
+  );
   await click(a, "Import gift");
   await see(a, "AirPods Pro");
   console.log(await a.locator("article").getAttribute("data-gift"));
+  const price = Number(
+    await a.locator("[data-price]").getAttribute("data-price"),
+  );
+  assert(price > 0);
+  console.log("Imported INR", price);
+  assert(
+    await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
   const b = await account(),
     c = await account();
   const publicPage = await browser.newPage();
@@ -61,7 +77,16 @@ try {
   for (const p of [b, c]) {
     await p.reload();
     await p.getByText("Pitch in", { exact: true }).click();
-    await fill(p, "amount", "12500");
+    const amount = (
+      p === b
+        ? Math.floor(price / 2) + 0.25
+        : price - Math.floor(price / 2) - 0.25
+    ).toFixed(2);
+    await fill(p, "amount", amount);
+    const field = p.locator("[name=amount]");
+    await field.hover();
+    await p.mouse.wheel(0, 150);
+    assert.equal(await field.inputValue(), amount);
     await click(p, "Pledge");
     await see(p, "Group chat");
   }
@@ -96,7 +121,7 @@ try {
     !(await a
       .locator("article[data-gift]")
       .innerText()
-      .then((t) => /votes|Reserved|12500/.test(t))),
+      .then((t) => /votes|Reserved|pledged/.test(t))),
   );
   assert.equal(await a.locator("details article").count(), 0);
   await fill(c, "note", "DibsOnDat shipping access check");

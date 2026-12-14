@@ -12,7 +12,7 @@ const esc = (s) =>
 const button = (action, label, data = "") =>
   `<button type="button" data-action="${action}" ${data}>${label}</button>`;
 const input = (name, label, type = "text") =>
-  `<label>${label}<input name="${name}" type="${type}" required ${type === "number" ? 'min="1"' : ""}></label>`;
+  `<label>${label}<input name="${name}" type="${type}" required ${name === "amount" ? 'inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" placeholder="0.00"' : ""}></label>`;
 const form = (action, fields, label) =>
   `<form data-op="${action}">${fields}<button>${label}</button></form>`;
 const params = new URLSearchParams(location.search),
@@ -44,13 +44,19 @@ function showGoogle() {
   const slot = $("aside");
   slot.textContent = googleStatus;
   if (!googleStatus)
-    window.google.accounts.id.renderButton(slot, { theme: "outline" });
+    window.google.accounts.id.renderButton(slot, {
+      theme: "outline",
+      size: "large",
+      shape: "pill",
+      width: Math.min(400, slot.clientWidth),
+      text: "continue_with",
+    });
 }
 function auth(action) {
   const login = action === "login";
   $("dialog div").innerHTML =
-    `<h2>${login ? "Sign in" : "Create account"}</h2><aside></aside>
- ${form(action, input("name", "Username") + input("password", "Password · 12 characters minimum", "password"), login ? "Sign in" : "Create account")}
+    `<h2>${login ? "Sign in" : "Create account"}</h2><aside></aside>${config.google ? '<div class="divider">or use a password</div>' : ""}
+ ${form(action, input("name", "Username") + input("password", "Password", "password") + (login ? "" : '<span class="hint">Use at least 12 characters.</span>'), login ? "Sign in" : "Create account")}
  ${button(login ? "register" : "login", login ? "Create account" : "Sign in instead", 'class="quiet"')}`;
   if (!dialog.open) dialog.showModal();
   showGoogle();
@@ -62,7 +68,7 @@ function home() {
  <h2>How to play</h2><div class="grid">${[
    [
      "Paste a link",
-     "Add a shop link and a price. We fetch the name and photo.",
+     "Paste a product link. We fetch the name, photo and price.",
    ],
    [
      "Invite your party",
@@ -88,7 +94,7 @@ function ownerTools() {
  ${button("rotate", "Expire invite link", 'class="quiet"')}
  ${form("address", `<label>Shipping address<textarea name="address" required>${esc(state.address)}</textarea></label>`, "Save address")}
  ${state.members.map((m) => `<article><strong>${esc(m.name)}</strong> · ${m.access || "Pending"}<p>${esc(m.note)}</p><div class="row">${["guest", "friend", "blocked"].map((a, i) => button("access", ["Allow guest", "Add friend", "Block"][i], `data-name="${esc(m.name)}" data-access="${a}"`)).join("")}</div></article>`).join("")}</details></section>
- <section><small>Add a wish</small>${form("add", input("link", "Shop link", "url") + input("price", "Target price in rupees", "number"), "Import gift")}</section>`;
+ <section><small>Add a wish</small>${form("add", '<label>Product link<textarea rows="1" name="link" inputmode="url" autocomplete="off" spellcheck="false" required maxlength="2048" placeholder="Paste a shop link"></textarea></label>', "Import gift")}</section>`;
 }
 function guestTools() {
   if (!state.me) return button("login", "Sign in to join");
@@ -126,6 +132,12 @@ function election(g) {
           .join(""))
   );
 }
+const money = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
 function controls(g) {
   if (g.total === undefined) return "";
   if (g.reserved && !g.mine) return "<p>Reserved</p>";
@@ -133,19 +145,21 @@ function controls(g) {
     ? `<p>Ship to ${esc(g.address)}</p>`
     : "<p>Ask the owner for shipping details above.</p>";
   if (g.mine) return shipping + button("release", "Release reservation");
-  const left = g.price - g.total;
-  const bar = `<progress value="${g.total}" max="${g.price}"></progress>₹${left} left`;
+  const left = Math.round((g.price - g.total) * 100) / 100;
+  const bar = `<progress value="${g.total}" max="${g.price}"></progress>${money.format(left)} left`;
   if (!g.team)
     return (
       (g.total ? "" : button("reserve", "Reserve solo")) +
       bar +
       (left
-        ? `<details><summary>Pitch in</summary>Your account name appears to contributors. Payments happen outside DibsOnDat.${form("pledge", input("amount", "Pledge in rupees", "number"), "Pledge")}</details>`
+        ? `<details><summary>Pitch in</summary>Your account name appears to contributors. Payments happen outside DibsOnDat.${form("pledge", input("amount", "Your pledge (₹)"), "Pledge")}</details>`
         : "Fully pledged")
     );
   return (
     bar +
-    g.team.map((p) => `<p>${esc(p.name)} · ₹${p.amount}</p>`).join("") +
+    g.team
+      .map((p) => `<p>${esc(p.name)} · ${money.format(p.amount)}</p>`)
+      .join("") +
     (!left && !g.buyer ? election(g) : "") +
     (g.buyer ? "<p>Buyer · " + esc(g.buyer) + "</p>" : "") +
     (g.buyer === state.me && !g.upi
@@ -196,7 +210,7 @@ async function render() {
   }
   main.innerHTML = `<small>${state.live ? "Public" : "Private"} · ${esc(state.date)}</small><h1>${esc(state.title)}</h1>
  ${state.owner ? ownerTools() : guestTools()}<div class="row"><h2>Wishlist · ${state.gifts.length}</h2>${button("refresh", "Refresh", 'class="quiet"')}</div>
- <div class="grid">${state.gifts.map((g) => `<article data-gift="${g.id}"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""><h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${esc(g.title)} ↗</a></h3><small>₹${g.price}</small><div class="stack">${controls(g)}</div></article>`).join("")}</div>`;
+ <div class="grid">${state.gifts.map((g) => `<article data-gift="${g.id}"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""><h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${esc(g.title)} ↗</a></h3><small data-price="${g.price}">${money.format(g.price)}</small><div class="stack">${controls(g)}</div></article>`).join("")}</div>`;
 }
 async function run(action, data = {}, el) {
   try {
@@ -212,6 +226,7 @@ async function run(action, data = {}, el) {
       return notice("Link copied");
     }
     if (el) el.disabled = true;
+    if (action === "add") el.textContent = "Fetching gift…";
     if (action !== "refresh") {
       const r = await api(action, {
         ...data,
@@ -229,6 +244,7 @@ async function run(action, data = {}, el) {
     notice(err.message);
   } finally {
     if (el) el.disabled = false;
+    if (action === "add") el.textContent = "Import gift";
   }
 }
 document.onclick = (e) => {

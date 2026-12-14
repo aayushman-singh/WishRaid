@@ -5,7 +5,7 @@ Anyone who has the correct link can read the list. Sign in to reserve or pledge.
 The host sees names only for shipping requests. Group members see each other and their pledges.
 Select Refresh to get new messages and votes.
 
-1. Enter a shop link and the target price in whole Indian rupees.
+1. Paste a product purchase link. The shop must publish the name, photo and price in Indian rupees.
 2. Give guests the event link. A private invite grants access to anyone who has it.
 3. Ask buyers to send a shipping request. Verify their identity outside the app before you select Add friend.
 4. Enter the shipping address under Party access and shipping. Only approved solo buyers and selected group buyers get it.
@@ -29,4 +29,4 @@ Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origi
 Restart wishraid after changes. Password accounts and Google accounts are separate.
 There is no password recovery. The database stores shipping and payment details in plain text.
 Protect the database and backups. The app uses the shop image URL directly.
-Shops that omit Open Graph data or block requests cannot supply previews.
+The importer reads Open Graph tags and structured product offers. It rejects missing or ambiguous prices.

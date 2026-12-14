@@ -150,6 +150,7 @@ section {
   color: inherit;
   padding: 24px;
   overflow-wrap: anywhere;
+  min-width: 0;
 }
 article p {
   color: #c9c4e0;
@@ -159,31 +160,51 @@ section {
   margin: 18px 0;
 }
 dialog {
-  width: min(420px, 95%);
+  width: min(424px, 94%);
+  padding: 28px;
+  border-radius: 22px;
+  box-shadow: 0 20px 70px #09081c80;
   color: #fff7e7;
 }
 dialog::backdrop {
   background: #0a0921cb;
 }
 .close {
-  float: right;
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  font-size: 21px;
 }
 form,
 .stack {
   display: grid;
-  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
   margin: 16px 0;
 }
 input,
 textarea {
   display: block;
-  border: 1px solid #867ca7;
+  margin-top: 6px;
+  border: 1px solid #625988;
+  color-scheme: dark;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
   border-radius: 8px;
   background: #141329;
   color: inherit;
   padding: 13px;
   width: 100%;
-  font: inherit;
+  font:
+    16px/1.4 Space,
+    sans-serif;
   min-width: 0;
 }
 img {
@@ -250,5 +271,106 @@ summary {
   article,
   section {
     padding: 16px;
+  }
+}
+
+dialog h2 {
+  margin: 0 36px 24px 0;
+  font-size: 27px;
+}
+dialog aside {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+}
+dialog form {
+  margin: 0;
+}
+dialog .quiet {
+  display: block;
+  margin: 16px auto 0;
+  color: #81f4ce;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font: 16px Space;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #bcb6d6;
+  font-size: 14px;
+  margin: 20px 0;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #4c4668;
+}
+label,
+.hint {
+  display: block;
+  font-size: 14px;
+  color: #ded8f3;
+  min-width: 0;
+}
+.hint {
+  color: #bcb6d6;
+  margin-top: -14px;
+  font-size: 13px;
+}
+input,
+textarea {
+  color: #fff7e7;
+  max-width: 100%;
+}
+textarea {
+  field-sizing: content;
+  min-height: 80px;
+  resize: vertical;
+}
+textarea[name="link"] {
+  min-height: 50px;
+  overflow-wrap: anywhere;
+  resize: none;
+  overflow: hidden;
+}
+input:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px #81f4ce26;
+  border-color: #81f4ce;
+}
+button:focus-visible {
+  outline: 3px solid #81f4ce;
+  outline-offset: 4px;
+}
+button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+[data-price] {
+  letter-spacing: 0;
+  font: 700 22px Game;
+}
+@media (min-width: 721px) {
+  form[data-op="add"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  form[data-op="add"] button {
+    height: 50px;
+  }
+}
+@media (max-width: 420px) {
+  dialog {
+    padding: 22px;
+  }
+  dialog h2 {
+    font-size: 24px;
   }
 }

@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-const site = "https://wishraid.169.58.64.150.sslip.io";
+const site = "https://wishraid.aayushman.dev";
 const browser = await chromium.launch({ channel: "msedge" });
 const click = (p, text) =>
   p.getByRole("button", { name: text, exact: true }).click();

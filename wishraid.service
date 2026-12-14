@@ -5,7 +5,7 @@ After=network.target
 DynamicUser=yes
 StateDirectory=wishraid
 WorkingDirectory=/opt/wishraid
-Environment=ORIGIN=https://wishraid.169.58.64.150.sslip.io
+Environment=ORIGIN=https://wishraid.aayushman.dev
 Environment=DB=/var/lib/wishraid/wish.db
 EnvironmentFile=-/etc/wishraid.env
 ExecStart=/usr/bin/node server.js

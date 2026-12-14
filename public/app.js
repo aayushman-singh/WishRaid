@@ -109,27 +109,25 @@ function election(g) {
   return (
     "<p>" +
     (open
-      ? "Each contributor must volunteer or pass."
+      ? "Volunteer, pass or vote. More than half the group can select a buyer without waiting for everyone."
       : choices.length
         ? "A buyer needs more than half the votes. Change your vote to break a tie."
         : "Someone must volunteer.") +
     "</p>" +
     (me.ready !== true ? button("volunteer", "Volunteer to buy") : "") +
     (me.ready !== false ? button("pass", "Pass") : "") +
-    (open
-      ? ""
-      : choices
-          .map((p) =>
-            button(
-              "vote",
-              "Vote for " +
-                esc(p.name) +
-                " · " +
-                g.team.filter((x) => x.vote === p.name).length,
-              'data-name="' + esc(p.name) + '"',
-            ),
-          )
-          .join(""))
+    choices
+      .map((p) =>
+        button(
+          "vote",
+          "Vote for " +
+            esc(p.name) +
+            " · " +
+            g.team.filter((x) => x.vote === p.name).length,
+          'data-name="' + esc(p.name) + '"',
+        ),
+      )
+      .join("")
   );
 }
 const money = new Intl.NumberFormat("en-IN", {
@@ -152,7 +150,7 @@ function controls(g) {
       (g.total ? "" : button("reserve", "Reserve solo")) +
       bar +
       (left
-        ? `<details><summary>Pitch in</summary>Your account name appears to contributors. Payments happen outside DibsOnDat.${form("pledge", input("amount", "Your pledge (₹)"), "Pledge")}</details>`
+        ? `<details><summary>Pitch in</summary>Contributors see your account name. You can read new messages after you join. Payments happen outside DibsOnDat.${form("pledge", input("amount", "Your pledge (₹)"), "Pledge")}</details>`
         : "Fully pledged")
     );
   return (
@@ -193,8 +191,8 @@ function controls(g) {
             ([key, v]) => "<p>" + key.toUpperCase() + " · " + esc(v) + "</p>",
           )
           .join("")}`
-      : button("leave", "Leave and clear group chat", 'class="quiet"')) +
-    "<h3>Group chat</h3>" +
+      : button("leave", "Leave group", 'class="quiet"')) +
+    "<h3>Group chat</h3><p>New members see messages sent after they join. Messages stay when you leave.</p>" +
     g.messages.map((m) => `<p>${esc(m.name)} · ${esc(m.text)}</p>`).join("") +
     form("chat", input("message", "Message"), "Send")
   );
@@ -210,7 +208,7 @@ async function render() {
   }
   main.innerHTML = `<small>${state.live ? "Public" : "Private"} · ${esc(state.date)}</small><h1>${esc(state.title)}</h1>
  ${state.owner ? ownerTools() : guestTools()}<div class="row"><h2>Wishlist · ${state.gifts.length}</h2>${button("refresh", "Refresh", 'class="quiet"')}</div>
- <div class="grid">${state.gifts.map((g) => `<article data-gift="${g.id}"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""><h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${esc(g.title)} ↗</a></h3><small data-price="${g.price}">${money.format(g.price)}</small><div class="stack">${controls(g)}</div></article>`).join("")}</div>`;
+ <div class="grid">${state.gifts.map((g) => `<article data-gift="${g.id}"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""><h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${esc(g.title)} ↗</a></h3><small data-price="${g.price}">${money.format(g.price)}</small>${g.outOfStock ? "<p>Out of stock at import. Check the shop before buying.</p>" : ""}<div class="stack">${controls(g)}</div></article>`).join("")}</div>`;
 }
 async function run(action, data = {}, el) {
   try {
@@ -225,6 +223,15 @@ async function run(action, data = {}, el) {
       );
       return notice("Link copied");
     }
+    if (
+      (action === "rotate" ||
+        (action === "publish" && state.live) ||
+        (action === "access" && data.access === "blocked")) &&
+      !confirm(
+        "Guests who lose access will lose their reservations and pledges. Groups that shared payment details stay locked. Continue?",
+      )
+    )
+      return;
     if (el) el.disabled = true;
     if (action === "add") el.textContent = "Fetching gift…";
     if (action !== "refresh") {

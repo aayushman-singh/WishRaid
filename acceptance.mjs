@@ -49,6 +49,14 @@ try {
   assert(
     await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
+  await fill(
+    a,
+    "link",
+    "https://www.apple.com/in/shop/buy-airpods/airpods-pro-3",
+  );
+  await click(a, "Import gift");
+  await see(a, "This gift is already on the list.");
+  assert.equal(await a.locator("[data-gift]").count(), 1);
   const b = await account(),
     c = await account();
   const publicPage = await browser.newPage();
@@ -132,6 +140,7 @@ try {
   await see(a, "DibsOnDat shipping access check");
   await click(a, "Add friend");
   await see(a, "· friend");
+  a.once("dialog", (d) => d.accept());
   await click(a, "Make private");
   await see(a, "Publish list");
   await publicPage.reload();

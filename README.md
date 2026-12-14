@@ -10,10 +10,14 @@ Select Refresh to get new messages and votes.
 3. Ask buyers to send a shipping request. Verify their identity outside the app before you select Add friend.
 4. Enter the shipping address under Party access and shipping. Only approved solo buyers and selected group buyers get it.
 
-After full funding, each contributor volunteers or passes. A single volunteer becomes the buyer.
-If multiple people volunteer, one must get more than half the votes. Contributors can change votes to resolve a tie.
+New contributors can read messages sent after they join. Messages stay when someone leaves.
+After full funding, contributors can volunteer, pass or vote.
+A volunteer who receives more than half of all contributor votes becomes the buyer.
+If everyone responds and only one person volunteers, that person becomes the buyer.
+Contributors can change votes to resolve a tie.
 The buyer can share a Unified Payments Interface (UPI) ID, bank details, or both.
-This locks the group. Verify the payment details separately. DibsOnDat moves no money.
+Guests who lose access also lose solo reservations and unlocked pledges.
+Sharing payment details locks the group. Verify the payment details separately. DibsOnDat moves no money.
 
 ## Operation
 
@@ -23,6 +27,8 @@ This locks the group. Verify the payment details separately. DibsOnDat moves no 
 4. Run `node acceptance.mjs` with Microsoft Edge installed for the production check.
    This creates accounts, an event, reservations, pledges, votes and an address request.
    It writes a private invite to the clipboard.
+5. Run `node group-acceptance.mjs` to check five contributors on the live site.
+   This creates a private event and checks chat access, votes and reservation release.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { randomUUID as id, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { OAuth2Client } from "google-auth-library";
-import { check, preview } from "./preview.js";
+import { check, preview, productKey } from "./preview.js";
 const db = new DatabaseSync(process.env.DB || "wish.db");
 db.exec(
   "CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,hash BLOB); CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER); CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY,body TEXT)",
@@ -12,6 +12,31 @@ db.exec(
 const q = (s) => db.prepare(s);
 const origin = process.env.ORIGIN || "http://localhost:3548",
   google = process.env.GOOGLE_CLIENT_ID;
+function resetElection(g) {
+  delete g.buyer;
+  for (const p of g.team) {
+    delete p.ready;
+    delete p.vote;
+  }
+}
+function removeContributors(g, removed) {
+  const keep = g.team.filter((p) => !removed.has(p.name));
+  if (keep.length === g.team.length) return;
+  check(!g.upi, "Payment details have already been shared.");
+  g.team = keep;
+  resetElection(g);
+}
+function releaseInaccessible(e) {
+  const removed = new Set(
+    e.members
+      .filter((m) => m.access === "blocked" || (!e.live && m.key !== e.invite))
+      .map((m) => m.name),
+  );
+  for (const g of e.gifts) {
+    if (removed.has(g.solo)) delete g.solo;
+    if (!g.upi) removeContributors(g, removed);
+  }
+}
 const app = express();
 app.set("trust proxy", "loopback");
 app.use((req, res, next) => {
@@ -33,7 +58,16 @@ app.get("/config", (_, res) => res.json({ google }));
 app.use(express.json({ limit: "16kb" }));
 app.post(
   "/api",
-  rateLimit({ limit: 100, windowMs: 60000 }),
+  rateLimit({
+    limit: 100,
+    windowMs: 60000,
+    skip: (req) => req.body?.action === "read",
+  }),
+  rateLimit({
+    limit: 300,
+    windowMs: 60000,
+    skip: (req) => req.body?.action !== "read",
+  }),
   async (req, res) => {
     check(
       req.headers.origin === origin && req.is("application/json"),
@@ -194,9 +228,16 @@ app.post(
         });
       result.gifts = e.gifts.map((g) => {
         const { id, title, image, link, price } = g;
-        const item = { id, title, image, link, price };
+        const item = {
+          id,
+          title,
+          image,
+          link,
+          price,
+          outOfStock: g.outOfStock,
+        };
         if (owner || !me || member?.access === "blocked") return item;
-        const mine = g.team.some((p) => p.name === me);
+        const mine = g.team.find((p) => p.name === me);
         Object.assign(item, {
           reserved: !!g.solo,
           mine: g.solo === me,
@@ -204,10 +245,15 @@ app.post(
         });
         if (mine)
           Object.assign(item, {
-            team: g.team,
+            team: g.team.map(({ name, amount, ready, vote }) => ({
+              name,
+              amount,
+              ready,
+              vote,
+            })),
             buyer: g.buyer,
 
-            messages: g.messages,
+            messages: g.messages.slice(mine.joinedAtMessage),
             upi: g.upi,
           });
         if (member?.access === "friend" && (item.mine || g.buyer === me))
@@ -242,6 +288,11 @@ app.post(
             row.body === q("SELECT body FROM events WHERE id=?").get(e.id).body,
             "List changed. Refresh and try again.",
           );
+          const key = productKey(product.link);
+          check(
+            !e.gifts.some((g) => productKey(g.link) === key),
+            "This gift is already on the list.",
+          );
           e.gifts.push({
             ...product,
             id: id(),
@@ -254,6 +305,8 @@ app.post(
         default:
           check(false, "Owner action unavailable.");
       }
+      if (["access", "rotate", "publish"].includes(action))
+        releaseInaccessible(e);
       return save();
     }
     if (action === "request") {
@@ -290,20 +343,14 @@ app.post(
           paise(amount) + total(g) <= paise(g.price),
         "Check pledge amount or refresh this list.",
       );
-      g.team.push({ name: me, amount });
+      g.team.push({ name: me, amount, joinedAtMessage: g.messages.length });
       return save();
     }
     check(mine, "Join the group first.");
     if (action === "chat")
       g.messages.push({ name: me, text: field("message", 500) });
     else if (action === "leave" && !g.upi) {
-      g.team = g.team.filter((p) => p !== mine);
-      for (const p of g.team) {
-        delete p.vote;
-        delete p.ready;
-      }
-      delete g.buyer;
-      g.messages = [];
+      removeContributors(g, new Set([me]));
     } else if (
       ["volunteer", "pass", "vote"].includes(action) &&
       !g.buyer &&
@@ -311,31 +358,25 @@ app.post(
     ) {
       if (action === "vote") {
         check(
-          g.team.every((p) => p.ready !== undefined) &&
-            g.team.some((p) => p.ready && p.name === b.name),
+          g.team.some((p) => p.ready && p.name === b.name),
           "Check the candidates.",
         );
         mine.vote = b.name;
       } else {
         mine.ready = action === "volunteer";
-        for (const p of g.team) delete p.vote;
+        if (!mine.ready)
+          for (const p of g.team) if (p.vote === me) delete p.vote;
       }
-      if (g.team.every((p) => p.ready !== undefined)) {
-        const candidates = g.team.filter((p) => p.ready);
-        if (candidates.length === 1) g.buyer = candidates[0].name;
-        else
-          g.buyer = candidates.find(
-            (c) =>
-              g.team.filter((p) => p.vote === c.name).length >
-              g.team.length / 2,
-          )?.name;
-      }
+      const candidates = g.team.filter((p) => p.ready);
+      if (candidates.length === 1 && g.team.every((p) => p.ready !== undefined))
+        g.buyer = candidates[0].name;
+      else
+        g.buyer = candidates.find(
+          (c) =>
+            g.team.filter((p) => p.vote === c.name).length > g.team.length / 2,
+        )?.name;
     } else if (action === "withdraw" && g.buyer === me && !g.upi) {
-      delete g.buyer;
-      for (const p of g.team) {
-        delete p.ready;
-        delete p.vote;
-      }
+      resetElection(g);
     } else if (action === "payment" && g.buyer === me && !g.upi) {
       const payment = {};
       if (b.upi) {

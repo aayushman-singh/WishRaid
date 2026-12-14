@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { preview } from "./preview.js";
+import { preview, productKey } from "./preview.js";
 test("Apple publishes an INR offer and an accessible image", async () => {
   const data = await preview(
     "https://www.apple.com/in/shop/buy-airpods/airpods-pro-3",
@@ -28,5 +28,21 @@ test("boAt provides a price and a secure product photo", async () => {
   );
   assert.match(product.title, /Airdopes 141/);
   assert.equal(new URL(product.image).protocol, "https:");
+  assert(product.price > 0);
+});
+
+test("Amazon India identifies the same item in a full and short product URL", async () => {
+  const full =
+    "https://www.amazon.in/Maybelline-Matte-Poreless-Liquid-Foundation/dp/B07L3PBX8W";
+  const short = "https://www.amazon.in/dp/B07L3PBX8W";
+  assert.equal(productKey(full), productKey(short));
+  assert.notEqual(
+    productKey(full),
+    productKey("https://www.amazon.in/dp/B0D9VMXFRL"),
+  );
+});
+test("Blinkit publishes an INR offer for Amul chocolate", async () => {
+  const product = await preview("https://blinkit.com/prn/x/prid/541457");
+  assert.match(product.title, /Amul/i);
   assert(product.price > 0);
 });

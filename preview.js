@@ -1,3 +1,4 @@
+import { createGunzip } from "node:zlib";
 import { lookup } from "node:dns/promises";
 import { get } from "node:https";
 import ip from "ipaddr.js";
@@ -10,6 +11,23 @@ function secure(url) {
     url.protocol === "https:" && !url.port && !url.username && !url.password,
     "Use a public HTTPS link.",
   );
+  return url.href;
+}
+function amazonId(url) {
+  if (!["amazon.in", "www.amazon.in", "m.amazon.in"].includes(url.hostname))
+    return;
+  return url.pathname
+    .match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?:\/|$)/i)?.[1]
+    .toUpperCase();
+}
+export function productKey(link) {
+  const url = new URL(link);
+  const asin = amazonId(url);
+  if (asin) return "amazon.in:" + asin;
+  url.hash = "";
+  for (const key of [...url.searchParams.keys()])
+    if (/^(utm_|fbclid$|gclid$)/i.test(key)) url.searchParams.delete(key);
+  url.searchParams.sort();
   return url.href;
 }
 export async function preview(link, depth = 0) {
@@ -40,7 +58,8 @@ export async function preview(link, depth = 0) {
   }
   if (
     response.statusCode !== 200 ||
-    !response.headers["content-type"]?.includes("text/html")
+    (response.headers["content-type"] &&
+      !response.headers["content-type"].includes("text/html"))
   ) {
     response.destroy();
     check(
@@ -49,11 +68,27 @@ export async function preview(link, depth = 0) {
     );
   }
   let html = "";
-  response.setEncoding("utf8");
-  for await (const chunk of response) {
+  const encoding = response.headers["content-encoding"];
+  if (encoding && encoding !== "identity" && encoding !== "gzip") {
+    response.destroy();
+    check(false, "The shop used an unsupported compression format.");
+  }
+  const stream = encoding === "gzip" ? response.pipe(createGunzip()) : response;
+  if (stream !== response) {
+    response.on("error", (error) => stream.destroy(error));
+    stream.on("close", () => response.destroy());
+  }
+  stream.setEncoding("utf8");
+  for await (const chunk of stream) {
     html += chunk;
     check(html.length < 5000000, "Product page exceeds 5 MB.");
   }
+  check(
+    /^\s*(?:<!doctype\s+html|<html\b)/i.test(html) ||
+      response.headers["content-type"]?.includes("text/html"),
+    "The shop did not send HTML.",
+  );
+  const amazon = amazonId(url);
   const tags = new Map(),
     products = [];
   const stack = [parse(html)];
@@ -62,6 +97,24 @@ export async function preview(link, depth = 0) {
     if (n.childNodes)
       for (let i = n.childNodes.length - 1; i >= 0; i--)
         stack.push(n.childNodes[i]);
+    if (amazon && ["span", "img", "input"].includes(n.tagName)) {
+      const a = Object.fromEntries(n.attrs.map((x) => [x.name, x.value]));
+      if (n.tagName === "span" && a.id === "productTitle")
+        tags.set(
+          "amazonTitle",
+          n.childNodes
+            .map((c) => c.value)
+            .join("")
+            .trim(),
+        );
+      if (n.tagName === "img" && a.id === "landingImage")
+        tags.set("amazonImage", a.src);
+      if (
+        n.tagName === "input" &&
+        ["priceValue", "currencyOfPreference"].includes(a.id)
+      )
+        tags.set(a.id, a.value);
+    }
     if (!["meta", "script"].includes(n.tagName)) continue;
     const a = Object.fromEntries(n.attrs.map((x) => [x.name, x.value]));
     if (n.tagName === "meta" && a.property && !tags.has(a.property))
@@ -86,11 +139,14 @@ export async function preview(link, depth = 0) {
   }
   check(products.length <= 1, "Choose a link for one product.");
   const [product] = products;
-  const title = tags.get("og:title") ?? product?.name;
-  const photo =
-    tags.get("og:image:secure_url") ??
-    tags.get("og:image") ??
-    [product?.image].flat()[0];
+  const title = amazon
+    ? tags.get("amazonTitle")
+    : (product?.name ?? tags.get("og:title"));
+  const photo = amazon
+    ? tags.get("amazonImage")
+    : (tags.get("og:image:secure_url") ??
+      tags.get("og:image") ??
+      [product?.image].flat()[0]);
   const image = typeof photo === "string" ? photo : photo?.url;
   check(
     typeof title === "string" &&
@@ -111,6 +167,8 @@ export async function preview(link, depth = 0) {
     );
     prices.add(Number(value));
   }
+  if (amazon && tags.get("priceValue"))
+    addPrice(tags.get("priceValue"), tags.get("currencyOfPreference"));
   for (const key of ["product:price", "og:price"]) {
     if (tags.has(key + ":amount"))
       addPrice(tags.get(key + ":amount"), tags.get(key + ":currency"));
@@ -159,5 +217,8 @@ export async function preview(link, depth = 0) {
     title,
     image: secure(new URL(image, url)),
     price: [...prices][0],
+    outOfStock: selected.some((o) =>
+      o?.availability?.endsWith?.("/OutOfStock"),
+    ),
   };
 }

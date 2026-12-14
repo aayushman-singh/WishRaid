@@ -140,7 +140,7 @@ function controls(g) {
       (g.total ? "" : button("reserve", "Reserve solo")) +
       bar +
       (left
-        ? `<details><summary>Pitch in</summary>Your account name appears to contributors. Payments happen outside WishRaid.${form("pledge", input("amount", "Pledge in rupees", "number"), "Pledge")}</details>`
+        ? `<details><summary>Pitch in</summary>Your account name appears to contributors. Payments happen outside DibsOnDat.${form("pledge", input("amount", "Pledge in rupees", "number"), "Pledge")}</details>`
         : "Fully pledged")
     );
   return (
@@ -172,7 +172,7 @@ function controls(g) {
             ))
       : "") +
     (g.upi
-      ? `<p>Pay outside WishRaid. Verify the buyer and payment details before sending money.</p>${Object.entries(
+      ? `<p>Pay outside DibsOnDat. Verify the buyer and payment details before sending money.</p>${Object.entries(
           g.upi,
         )
           .map(

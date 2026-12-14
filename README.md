@@ -1,4 +1,4 @@
-# WishRaid
+# DibsOnDat
 
 Each event has one wishlist. The owner can publish the event or share a private invitation.
 Anyone who has the correct link can read the list. Sign in to reserve or pledge.
@@ -13,7 +13,7 @@ Select Refresh to get new messages and votes.
 After full funding, each contributor volunteers or passes. A single volunteer becomes the buyer.
 If multiple people volunteer, one must get more than half the votes. Contributors can change votes to resolve a tie.
 The buyer can share a Unified Payments Interface (UPI) ID, bank details, or both.
-This locks the group. Verify the payment details separately. WishRaid moves no money.
+This locks the group. Verify the payment details separately. DibsOnDat moves no money.
 
 ## Operation
 

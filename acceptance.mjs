@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-const site = "https://wishraid.aayushman.dev";
+const site = "https://dibsondat.aayushman.dev";
 const browser = await chromium.launch({ channel: "msedge" });
 const click = (p, text) =>
   p.getByRole("button", { name: text, exact: true }).click();
@@ -23,7 +23,7 @@ async function account() {
 }
 try {
   const a = await account();
-  await fill(a, "title", "WishRaid acceptance");
+  await fill(a, "title", "DibsOnDat acceptance");
   await fill(a, "date", new Date().toISOString().slice(0, 10));
   await click(a, "Create private list");
   await see(a, "Add a wish");
@@ -99,12 +99,12 @@ try {
       .then((t) => /votes|Reserved|12500/.test(t))),
   );
   assert.equal(await a.locator("details article").count(), 0);
-  await fill(c, "note", "WishRaid shipping access check");
+  await fill(c, "note", "DibsOnDat shipping access check");
   await click(c, "Request shipping details");
   await see(c, "Request sent");
   await a.reload();
   await a.locator("summary").click();
-  await see(a, "WishRaid shipping access check");
+  await see(a, "DibsOnDat shipping access check");
   await click(a, "Add friend");
   await see(a, "· friend");
   await click(a, "Make private");

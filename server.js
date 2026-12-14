@@ -16,7 +16,7 @@ const app = express();
 app.set("trust proxy", "loopback");
 app.use((req, res, next) => {
   res.set({
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Frame-Options": "DENY",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",

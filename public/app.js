@@ -38,6 +38,14 @@ function notice(text) {
   clearTimeout(notice.timer);
   notice.timer = setTimeout(() => (out.hidden = true), 6000);
 }
+let googleStatus = "Loading Google sign-in…";
+function showGoogle() {
+  if (!dialog.open || !config.google) return;
+  const slot = $("aside");
+  slot.textContent = googleStatus;
+  if (!googleStatus)
+    window.google.accounts.id.renderButton(slot, { theme: "outline" });
+}
 function auth(action) {
   const login = action === "login";
   $("dialog div").innerHTML =
@@ -45,8 +53,7 @@ function auth(action) {
  ${form(action, input("name", "Username") + input("password", "Password · 12 characters minimum", "password"), login ? "Sign in" : "Create account")}
  ${button(login ? "register" : "login", login ? "Create account" : "Sign in instead", 'class="quiet"')}`;
   if (!dialog.open) dialog.showModal();
-  if (config.google)
-    window.google.accounts.id.renderButton($("aside"), { theme: "outline" });
+  showGoogle();
 }
 $(".close").onclick = () => dialog.close();
 function home() {
@@ -189,7 +196,7 @@ async function render() {
   }
   main.innerHTML = `<small>${state.live ? "Public" : "Private"} · ${esc(state.date)}</small><h1>${esc(state.title)}</h1>
  ${state.owner ? ownerTools() : guestTools()}<div class="row"><h2>Wishlist · ${state.gifts.length}</h2>${button("refresh", "Refresh", 'class="quiet"')}</div>
- <div class="grid">${state.gifts.map((g) => `<article data-gift="${g.id}"><img src="${esc(g.image)}" alt=""><h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${esc(g.title)} ↗</a></h3><small>₹${g.price}</small><div class="stack">${controls(g)}</div></article>`).join("")}</div>`;
+ <div class="grid">${state.gifts.map((g) => `<article data-gift="${g.id}"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""><h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${esc(g.title)} ↗</a></h3><small>₹${g.price}</small><div class="stack">${controls(g)}</div></article>`).join("")}</div>`;
 }
 async function run(action, data = {}, el) {
   try {
@@ -241,12 +248,18 @@ try {
   if (config.google) {
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
-    script.onload = () =>
+    script.onload = () => {
       window.google.accounts.id.initialize({
         client_id: config.google,
         callback: (r) => run("google", { credential: r.credential }),
       });
-    script.onerror = () => notice("Google sign-in failed to load.");
+      googleStatus = "";
+      showGoogle();
+    };
+    script.onerror = () => {
+      googleStatus = "Google sign-in failed to load.";
+      showGoogle();
+    };
     document.head.append(script);
   }
   await render();

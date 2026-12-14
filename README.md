@@ -1,0 +1,32 @@
+# WishRaid
+
+Each event has one wishlist. The owner can publish the event or share a private invitation.
+Anyone who has the correct link can read the list. Sign in to reserve or pledge.
+The host sees names only for shipping requests. Group members see each other and their pledges.
+Select Refresh to get new messages and votes.
+
+1. Enter a shop link and the target price in whole Indian rupees.
+2. Give guests the event link. A private invite grants access to anyone who has it.
+3. Ask buyers to send a shipping request. Verify their identity outside the app before you select Add friend.
+4. Enter the shipping address under Party access and shipping. Only approved solo buyers and selected group buyers get it.
+
+After full funding, each contributor volunteers or passes. A single volunteer becomes the buyer.
+If multiple people volunteer, one must get more than half the votes. Contributors can change votes to resolve a tie.
+The buyer can share a Unified Payments Interface (UPI) ID, bank details, or both.
+This locks the group. Verify the payment details separately. WishRaid moves no money.
+
+## Operation
+
+1. Install Node.js 22.23.1 and run `npm ci`.
+2. Run `npm start`. Open http://localhost:3548.
+3. Run `npm test` for the live product import checks.
+4. Run `node acceptance.mjs` with Microsoft Edge installed for the production check.
+   This creates accounts, an event, reservations, pledges, votes and an address request.
+   It writes a private invite to the clipboard.
+
+The production service uses wishraid.service behind Caddy.
+Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.
+Restart wishraid after changes. Password accounts and Google accounts are separate.
+There is no password recovery. The database stores shipping and payment details in plain text.
+Protect the database and backups. The app uses the shop image URL directly.
+Shops that omit Open Graph data or block requests cannot supply previews.

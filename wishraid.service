@@ -1,0 +1,16 @@
+[Unit]
+Description=WishRaid
+After=network.target
+[Service]
+DynamicUser=yes
+StateDirectory=wishraid
+WorkingDirectory=/opt/wishraid
+Environment=ORIGIN=https://wishraid.169.58.64.150.sslip.io
+Environment=DB=/var/lib/wishraid/wish.db
+EnvironmentFile=-/etc/wishraid.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+[Install]
+WantedBy=multi-user.target

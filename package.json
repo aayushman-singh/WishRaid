@@ -1,0 +1,27 @@
+{
+  "name": "wishraid",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/chakra-petch": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "google-auth-library": "^11.4.0",
+    "ipaddr.js": "^2.5.0",
+    "parse5": "^8.1.1"
+  },
+  "devDependencies": {
+    "@antithesishq/bombadil": "^0.8.1",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3"
+  },
+  "private": true
+}

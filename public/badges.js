@@ -50,31 +50,100 @@ export function emblem(badge) {
   ).join("");
   return `<span class="emblem ${badge.won ? "bright" : badge.secret ? "shadow mystery" : "shadow"}" aria-hidden="true"><svg viewBox="0 0 64 64"><g stroke="#231435" stroke-width="2" stroke-linejoin="round" paint-order="stroke fill">${art[badge.id]}</g></svg>${particles}</span>`;
 }
+const icons = {
+  WhatsApp:
+    "M12 2a10 10 0 0 0-8.7 15L2 22l5.2-1.3A10 10 0 1 0 12 2Zm0 1.9a8.1 8.1 0 1 1-4.4 14.9l-3 .8.8-3a8.1 8.1 0 0 1 6.6-12Zm-3.6 3c-1.7 1.1-1.3 3.5.1 5.5 1.7 2.4 5.9 5.8 8.1 3.8.6-.6.9-1.8.6-2l-2.5-1.3c-.6-.2-1.1 1.5-1.7 1.2a8 8 0 0 1-3.5-3.2c-.3-.6 1.2-1.1.9-1.8L9.5 7c-.2-.4-.8-.3-1.1-.1Z",
+  Telegram:
+    "M21.8 4.3 18.6 20c-.2 1-1 1.1-1.8.6l-5.1-3.8-2.5 2.5c-.3.3-.5.5-1 .5l.4-5.2 9.5-8.5c.4-.4-.1-.6-.6-.3L5.9 13.2l-5-1.6c-1.1-.4-1.1-1.1.2-1.6L20.5 3c.9-.3 1.5.2 1.3 1.3Z",
+  X: "M2 2h6.1l5.3 7.1L19.5 2H22l-7.4 8.6L22 22h-6.2L10 14l-6.7 8H1l7.9-9.5L2 2Zm3.3 1.8 11.5 16.4h2L7.2 3.8Z",
+  Facebook:
+    "M14 23V13h3.4l.6-4h-4V6.6C14 5.4 14.4 5 16 5h2V1.4C17.4 1.2 16 1 14.5 1 11.3 1 9.6 3 9.6 6v3H6v4h3.6v10Z",
+};
+export function destinations(badge, origin) {
+  const url = origin + badge.path;
+  const text = "I earned the " + badge.name + " badge on DibsOnDat!";
+  const u = encodeURIComponent(url),
+    t = encodeURIComponent(text);
+  return {
+    url,
+    text,
+    links: {
+      WhatsApp: "https://wa.me/?text=" + t + "%20" + u,
+      Telegram: "https://t.me/share/url?url=" + u + "&text=" + t,
+      X: "https://twitter.com/intent/tweet?text=" + t + "&url=" + u,
+      Facebook: "https://www.facebook.com/sharer/sharer.php?u=" + u,
+    },
+  };
+}
+function social(b, full = false) {
+  if (!b.won) return "";
+  const { links, url } = destinations(b, location.origin);
+  return `<div class="social" role="group" aria-label="Share ${b.name}">${Object.entries(
+    links,
+  )
+    .map(
+      ([label, href]) =>
+        `<a href="${href}" target="_blank" rel="noopener noreferrer" aria-label="Share on ${label}" title="Share on ${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${icons[label]}"/></svg></a>`,
+    )
+    .join(
+      "",
+    )}<button type="button" class="more-share">${full ? "Copy link" : "Share"}</button></div>${full ? `<div class="media">${navigator.share ? '<button class="native" type="button">More apps</button>' : ""}<a href="${url}.png" download="DibsOnDat-${b.id}.png">Save image</a></div><p class="sharehint">Only the badge name and artwork are shared.</p>` : ""}`;
+}
+export function bindShare(root, dialog, b, notify, full = false) {
+  if (!b.won) return;
+  const { url, text } = destinations(b, location.origin);
+  root.querySelector(".more-share").onclick = async () => {
+    if (!full) return previewBadge(dialog, b, notify);
+    try {
+      await navigator.clipboard.writeText(url);
+      notify("Badge link copied");
+    } catch (error) {
+      notify(error.message);
+    }
+  };
+  const native = root.querySelector(".native");
+  if (native)
+    native.onclick = async () => {
+      try {
+        await navigator.share({ title: b.name, text, url });
+      } catch (err) {
+        if (err.name !== "AbortError") notify(err.message);
+      }
+    };
+}
 export function achievementGrid(badges) {
   return `<h2>Achievements</h2><div class="medals">${badges
     .map(
       (
         b,
-      ) => `<button type="button" class="medal ${b.won ? "won" : ""}" data-action="previewBadge" data-id="${b.id}" aria-haspopup="dialog">
- ${emblem(b)}<span class="legend"><small>${b.won ? "Earned" : b.secret ? "Secret" : "Locked"}</small><strong>${b.secret ? "???" : b.name}</strong><span>${b.secret ? "Hidden until earned" : b.goal}</span></span></button>`,
+      ) => `<div class="badge-tile"><button type="button" class="medal ${b.won ? "won" : ""}" data-action="previewBadge" data-id="${b.id}" aria-haspopup="dialog">
+ ${emblem(b)}<span class="legend"><small>${b.won ? "Earned" : b.secret ? "Secret" : "Locked"}</small><strong>${b.secret ? "???" : b.name}</strong><span>${b.secret ? "Hidden until earned" : b.goal}</span></span></button>${social(b)}</div>`,
     )
     .join("")}</div>`;
 }
-export function previewBadge(dialog, badge) {
+export function previewBadge(dialog, badge, notify) {
   dialog.querySelector("div").innerHTML =
-    `<div class="showcase">${emblem(badge)}<small>${badge.won ? "Earned" : badge.secret ? "Secret achievement" : "Locked"}</small><h2>${badge.secret ? "???" : badge.name}</h2><p>${badge.secret ? "The badge and its story will appear when you unlock it." : badge.goal}</p></div>`;
+    `<div class="showcase">${emblem(badge)}<small>${badge.won ? "Earned" : badge.secret ? "Secret achievement" : "Locked"}</small><h2>${badge.secret ? "???" : badge.name}</h2><p>${badge.secret ? "The badge and its story will appear when you unlock it." : badge.goal}</p>${social(badge, true)}</div>`;
+  bindShare(dialog, dialog, badge, notify, true);
   dialog.showModal();
 }
-export function celebrate(badge) {
+export function celebrate(badge, dialog, notify) {
   const banner = document.createElement("div");
   banner.className = "award-pop";
   banner.setAttribute("role", "status");
   document.body.append(banner);
-  banner.innerHTML = `${emblem(badge)}<div><small>Badge unlocked!</small><strong>${badge.name}</strong></div>`;
-  return new Promise((resolve) =>
-    setTimeout(() => {
+  banner.innerHTML = `${emblem(badge)}<div><small>Badge unlocked!</small><strong>${badge.name}</strong>${social(badge)}</div><button class="dismiss" aria-label="Dismiss badge">×</button>`;
+  bindShare(banner, dialog, badge, notify);
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
       banner.remove();
       resolve();
-    }, 4400),
-  );
+    };
+    const timer = setTimeout(finish, 9500);
+    banner.querySelector(".dismiss").onclick = finish;
+    banner.addEventListener("click", (e) => {
+      if (e.target.closest(".more-share")) finish();
+    });
+  });
 }

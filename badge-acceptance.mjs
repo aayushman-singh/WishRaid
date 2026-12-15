@@ -51,7 +51,47 @@ try {
   console.log(await p.locator("[data-gift]").getAttribute("data-gift"));
   await p.waitForTimeout(930);
   await p.screenshot({ path: "award.png" });
-  await pop.waitFor({ state: "detached" });
+  await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const shortcuts = await pop
+    .locator(".social a")
+    .evaluateAll((a) => a.map((x) => x.href));
+  assert.deepEqual(
+    shortcuts.map((s) => new URL(s).hostname),
+    ["wa.me", "t.me", "twitter.com", "www.facebook.com"],
+  );
+  await pop.locator(".more-share").click();
+  await p.locator("dialog .more-share").click();
+  await p.getByText("Badge link copied").waitFor();
+  const card = await p.evaluate(() => navigator.clipboard.readText());
+  assert(
+    card.startsWith(site + "badge/") &&
+      !card.includes("?") &&
+      !card.includes("#"),
+  );
+  for (const href of shortcuts) assert(decodeURIComponent(href).includes(card));
+  const download = p.waitForEvent("download");
+  await p.locator("dialog a[download]").click();
+  assert.equal(await (await download).failure(), null);
+  await p.keyboard.press("Escape");
+  const publicCard = await browser.newPage();
+  await publicCard.goto(card);
+  assert.equal(
+    await publicCard
+      .locator('meta[property="og:image"]')
+      .getAttribute("content"),
+    card + ".png",
+  );
+  assert.equal(
+    await publicCard.locator("img").evaluate((img) => img.naturalWidth),
+    1200,
+  );
+  assert(
+    !(await publicCard.content()).includes(
+      new URL(list).searchParams.get("event"),
+    ),
+  );
+  console.log(card);
+  await publicCard.close();
   await p.getByRole("button", { name: "Publish list" }).click();
   await p.waitForSelector("[data-action=share]");
   await p.goto(site);
@@ -59,7 +99,14 @@ try {
   assert.equal(await p.locator(".xp .earned").count(), 1);
   assert.equal(await p.locator(".award-pop").count(), 0);
   await p.locator(".medals").screenshot({ path: "medals.png" });
-  await p.locator(".medal.won").click();
+  assert.equal(await p.locator(".medals .social").count(), 1);
+  assert.deepEqual(
+    await p
+      .locator(".medals .social a")
+      .evaluateAll((a) => a.map((x) => x.href)),
+    shortcuts,
+  );
+  await p.locator(".medals .more-share").click();
   await p.waitForSelector(".showcase .bright");
   await p.keyboard.press("Escape");
   const g = await account(390, "reduce");
@@ -79,6 +126,11 @@ try {
       .evaluate((el) => el.getAnimations({ subtree: true }).length),
     0,
   );
+  await g.screenshot({ path: "mobile-share.png" });
+  await g.locator(".award-pop .more-share").click();
+  await g.locator("dialog .social").waitFor();
+  await g.screenshot({ path: "share-dialog.png" });
+  await g.keyboard.press("Escape");
   await g.getByRole("button", { name: "Release reservation" }).click();
   await g.waitForSelector("[data-action=reserve]");
   await g.goto(site);
@@ -110,6 +162,10 @@ try {
   }
   await pop.waitFor();
   assert.equal(await pop.locator("strong").innerText(), "Treasure trove");
+  await p.locator(".award-pop .dismiss").click();
+  p.once("dialog", (d) => d.accept());
+  await p.getByRole("button", { name: "Make private" }).click();
+  await p.waitForSelector("[data-action=invite]");
   console.log("Badge PASS");
 } finally {
   await browser.close();

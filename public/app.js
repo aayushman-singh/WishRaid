@@ -1,4 +1,9 @@
-import { achievementGrid, previewBadge, celebrate } from "./badges.js";
+import {
+  achievementGrid,
+  previewBadge,
+  celebrate,
+  bindShare,
+} from "./badges.js";
 import { occasions } from "./occasions.js";
 import { names, character, characterIndex, hills } from "./characters.js";
 import { art } from "./art.js";
@@ -603,7 +608,7 @@ async function showAwards() {
       const current = state;
       const { badge, more } = await api("claimBadges");
       current.hasAwards = more;
-      if (badge) await celebrate(badge);
+      if (badge) await celebrate(badge, dialog, notice);
     }
   } catch (error) {
     notice(error.message);
@@ -620,6 +625,9 @@ async function render() {
     : button("login", "Sign in");
   if (!event) {
     main.innerHTML = home();
+    main
+      .querySelectorAll(".badge-tile")
+      .forEach((tile, i) => bindShare(tile, dialog, state.badges[i], notice));
     if ($("#occasion"))
       $("#occasion").onchange = (e) => {
         const name = e.target.value;
@@ -666,7 +674,7 @@ async function render() {
 async function run(action, data = {}, el) {
   try {
     if (action === "previewBadge")
-      return previewBadge(dialog, state.badges[Number(data.id)]);
+      return previewBadge(dialog, state.badges[Number(data.id)], notice);
     if (action === "preset") return applyPreset(data.preset);
     if (action === "choose") {
       pendingGift = el.closest("[data-gift]").dataset.gift;

@@ -66,6 +66,18 @@ app.use((req, res, next) => {
   });
   next();
 });
+app.get("/badge/:code", (req, res) => {
+  const image = req.params.code.endsWith(".png");
+  const code = image ? req.params.code.slice(0, -4) : req.params.code;
+  const badge = honors.shared(code);
+  if (!badge) return res.status(404).send("Badge unavailable.");
+  if (image) return res.sendFile(badge.id + ".png", { root: "cards" });
+  const url = origin + "/badge/" + code;
+  const title = badge.name + " · DibsOnDat";
+  res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>${title}</title><meta name="robots" content="noindex">
+ <meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="Badge unlocked on DibsOnDat"><meta property="og:image" content="${url}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${url}.png"><link rel="stylesheet" href="/style.css"></head><body><main class="publicBadge"><img src="${url}.png" alt="Badge unlocked · ${badge.name}"><a class="button" href="/">Explore DibsOnDat →</a></main></body></html>`);
+});
 app.use(express.static("public"));
 for (const font of ["chakra-petch", "space-grotesk"])
   app.use(

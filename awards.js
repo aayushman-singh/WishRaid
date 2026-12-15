@@ -1,4 +1,4 @@
-const catalog = [
+export const catalog = [
   ["Wish maker", "Add your first wish."],
   ["Team player", "Pledge to a group gift."],
   ["Party leader", "Become the group buyer."],
@@ -18,6 +18,25 @@ export function awards(db, vault) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS awards(name TEXT PRIMARY KEY,content TEXT NOT NULL)",
   );
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS badge_links(id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL)",
+  );
+  const register = db.prepare(
+    "INSERT OR IGNORE INTO badge_links(id,code) VALUES(?,?)",
+  );
+  const codes = catalog.map((_, i) => {
+    register.run(i, crypto.randomUUID());
+    return db.prepare("SELECT code FROM badge_links WHERE id=?").get(i).code;
+  });
+  function shared(code) {
+    const id = codes.indexOf(code);
+    return id < 0 ? null : { id, name: catalog[id][0] };
+  }
+  function display(earned) {
+    return collection(earned).map((b) =>
+      b.won ? { ...b, path: "/badge/" + codes[b.id] } : b,
+    );
+  }
   const get = db.prepare("SELECT content FROM awards WHERE name=?");
   const put = db.prepare("INSERT OR REPLACE INTO awards VALUES (?,?)");
   function read(name) {
@@ -66,7 +85,7 @@ export function awards(db, vault) {
   function status(name, full = false) {
     const { earned, pending } = read(name);
     return {
-      badges: full ? collection(earned) : undefined,
+      badges: full ? display(earned) : undefined,
       hasAwards: pending.length > 0,
     };
   }
@@ -76,9 +95,9 @@ export function awards(db, vault) {
     const id = data.pending.shift();
     write(name, data);
     return {
-      badge: collection(data.earned)[id],
+      badge: display(data.earned)[id],
       more: data.pending.length > 0,
     };
   }
-  return { record, status, claim };
+  return { record, status, claim, shared };
 }

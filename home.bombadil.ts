@@ -6,6 +6,8 @@ import {
 } from "@antithesishq/bombadil/browser";
 
 const ready = extract(({ document }) => {
+  if (document.querySelector("dialog[open]"))
+    return document.querySelectorAll("dialog .showcase .emblem").length === 1;
   const forms = document.querySelectorAll("main [data-op=add]");
   if (document.querySelector("main .tabs")) {
     if (forms.length || document.querySelectorAll(".account").length !== 1)
@@ -18,7 +20,7 @@ const ready = extract(({ document }) => {
       );
     if (document.querySelector(".camp"))
       return (
-        document.querySelectorAll(".medal").length === 4 &&
+        document.querySelectorAll(".medal").length === 8 &&
         !document.querySelector(".create")
       );
     if (document.querySelector(".picker"))
@@ -37,9 +39,11 @@ export const eventNavigation = always(() => ready.current);
 const links = extract(({ document }) =>
   Array.from(
     document.querySelectorAll(
-      document.querySelector(".account[open]")
-        ? ".account summary, .account a"
-        : '.account summary, .eventlink, .camp .next, nav a[href="/?view=events"], .tabs a[href="/?view=events"], .tabs a[href="/?view=home"], .presets button',
+      document.querySelector("dialog[open]")
+        ? "dialog .close"
+        : document.querySelector(".account[open]")
+          ? ".account summary, .account a"
+          : '.medal, .account summary, .eventlink, .camp .next, nav a[href="/?view=events"], .tabs a[href="/?view=events"], .tabs a[href="/?view=home"], .presets button',
     ),
   )
     .filter(

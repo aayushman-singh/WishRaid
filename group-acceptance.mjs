@@ -92,3 +92,36 @@ await host("rotate");
 invite = (await host("read")).invite;
 assert.equal((await view(b)).total, 0);
 console.log("Expired pledges released");
+const dashboard = async (p) => p("read", { event: null });
+const awards = (await dashboard(a)).badges;
+assert.deepEqual(
+  awards.filter((badge) => badge.won).map((badge) => badge.name),
+  ["Team player", "Party leader", "First dibs", "High five"],
+);
+assert.deepEqual(
+  (await dashboard(host)).badges
+    .filter((badge) => badge.won)
+    .map((badge) => badge.name),
+  ["Wish maker"],
+);
+assert.equal(
+  (await dashboard(host)).badges.filter(
+    (badge) => badge.secret && !badge.name && !badge.goal,
+  ).length,
+  3,
+);
+const revealed = [];
+for (let i = 0; i < 4; i++) {
+  const { badge, more } = await a("claimBadges");
+  revealed.push(badge.name);
+  assert.equal(more, i < 3);
+}
+assert.deepEqual(revealed, [
+  "First dibs",
+  "Team player",
+  "High five",
+  "Party leader",
+]);
+assert.deepEqual(await a("claimBadges"), { more: false });
+assert.equal((await dashboard(a)).hasAwards, false);
+console.log("Permanent badges, secret goals and one-time reveals passed");

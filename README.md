@@ -9,7 +9,10 @@ Use Friends to request or accept a connection, send a private message, or save a
 Open the avatar menu and select Character & birthday to choose a character. You can share your birth month and day with accepted friends.
 Leave both fields private to remove your birthday. The app encrypts profile data.
 Use Account settings to change the nickname on Home or hide your private wall.
-Home shows achievements and thank-you cards for gifts you helped send.
+Home shows eight achievements and thank-you cards for gifts you helped send.
+Select a badge to see a larger preview. Three badges hide their names and goals until you earn them.
+Badges stay on your account after you release a reservation or leave a group.
+The app announces each new badge once. Turn on reduced motion on your device to disable badge animation.
 The wall also shows up to five notes from current friends in your last 100 inbox entries.
 Use Write a wall note under Friends to send one. Private messages stay in the inbox.
 Open an event to see its wishlist. The level banner suggests a step for your next event.
@@ -60,6 +63,7 @@ Sharing payment details locks the group. Verify the payment details separately. 
 6. Run `node community-acceptance.mjs` to check friends, invitations, messaging, roulette and character selection on the live site.
 7. Run `node inventory-acceptance.mjs` to import two products, change a priority and check both sort orders.
 8. Run `node events-acceptance.mjs` to check all presets and open a past event on the live site.
+9. Run `node badge-acceptance.mjs` for live badge previews, announcements, reduced motion and reservation release.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

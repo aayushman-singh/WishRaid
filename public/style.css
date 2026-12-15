@@ -1768,3 +1768,92 @@ a.quest:hover {
     padding: 0 6px;
   }
 }
+.browse {
+  display: block;
+  width: fit-content;
+  margin: 24px 0 0;
+  font: 700 17px Game;
+}
+.event-tabs,
+.followbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+.event-tabs {
+  border-bottom: 1px solid #494364;
+}
+.event-tabs a {
+  font: 700 17px Game;
+  color: #c9c4e0;
+  text-decoration: none;
+  padding: 10px 4px;
+  border-bottom: 3px solid transparent;
+}
+.event-tabs a[aria-current] {
+  color: #ffe16a;
+  border-color: #ffe16a;
+}
+.directory {
+  max-width: 860px;
+  margin: 0 auto 60px;
+}
+.public-event {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #211f3a;
+  border: 1px solid #454269;
+  border-radius: 16px;
+  margin: 12px 0;
+  padding: 0 16px 0 0;
+}
+.public-event:focus-within,
+.public-event:hover {
+  border-color: #81f4ce;
+}
+.public-event .quest {
+  flex: 1;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+.public-event .quest i {
+  color: #81f4ce;
+}
+.public-event span,
+.directory p,
+.visibility {
+  color: #c9c4e0;
+  font-size: 15px;
+}
+.visibility {
+  margin-top: 0;
+}
+.public-event .quiet {
+  flex: none;
+}
+@media (max-width: 560px) {
+  .event-tabs {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .event-tabs a {
+    font-size: 14px;
+    padding: 9px 0;
+  }
+  .public-event {
+    padding: 0 0 12px;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+  .public-event .quest {
+    flex: 1 0 100%;
+  }
+  .public-event .quiet,
+  .public-event small {
+    margin-left: 76px;
+  }
+}

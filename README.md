@@ -4,6 +4,11 @@ Each event has one wishlist. The owner can publish the event or share a private 
 Anyone who has the correct link can read the list. Sign in to reserve or pledge.
 The host sees names only for shipping requests. Group members see each other and their pledges.
 Select Refresh to get new messages and votes. The inbox shows the last 100 notices and messages.
+Under My events, select Public events to search all public wishlists by title or public host name.
+Anyone can browse this directory. Hosts can set their public name in Account settings.
+An empty public name keeps the listing searchable by title only. Your sign-in name stays out of the directory.
+Sign in and select Follow to save an event under Following. Hosts cannot see who follows them.
+Following gives no access to private events or delivery addresses. Making an event private removes its followers.
 My events lists your events, invitations and past events. Dates use India Standard Time.
 Use Friends to request or accept a connection, send a private message, or save a group.
 Open the avatar menu and select Character & birthday to choose a character. You can share your birth month and day with accepted friends.
@@ -13,6 +18,9 @@ Home shows eight achievements and thank-you cards for gifts you helped send.
 Select a badge to see a larger preview. Three badges hide their names and goals until you earn them.
 Badges stay on your account after you release a reservation or leave a group.
 The app announces each new badge once. Turn on reduced motion on your device to disable badge animation.
+Select a platform on the unlock banner or an earned badge to open its share page.
+The share link is the same for everyone with that badge. It contains no account or event information.
+Select Share to copy the link or save the image. Run `node build-cards.mjs` after badge artwork or title changes.
 The wall also shows up to five notes from current friends in your last 100 inbox entries.
 Use Write a wall note under Friends to send one. Private messages stay in the inbox.
 Open an event to see its wishlist. The level banner suggests a step for your next event.
@@ -63,7 +71,8 @@ Sharing payment details locks the group. Verify the payment details separately. 
 6. Run `node community-acceptance.mjs` to check friends, invitations, messaging, roulette and character selection on the live site.
 7. Run `node inventory-acceptance.mjs` to import two products, change a priority and check both sort orders.
 8. Run `node events-acceptance.mjs` to check all presets and open a past event on the live site.
-9. Run `node badge-acceptance.mjs` for live badge previews, announcements, reduced motion and reservation release.
+9. Run `node badge-acceptance.mjs` for live badge previews, announcements, reduced motion, reservation release and sharing. This check copies a badge link and downloads its image.
+10. Run `node directory-acceptance.mjs` for publication, search, following and private access.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

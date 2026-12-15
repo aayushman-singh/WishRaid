@@ -8,6 +8,13 @@ import {
 const ready = extract(({ document }) => {
   if (document.querySelector("dialog[open]"))
     return document.querySelectorAll("dialog .showcase .emblem").length === 1;
+  if (document.querySelector(".directory"))
+    return (
+      !!document.querySelector("#search-events") &&
+      !document.querySelector("[data-op=add]")
+    );
+  if (document.querySelector(".badge-tile:has(.medal:not(.won)) .social"))
+    return false;
   const forms = document.querySelectorAll("main [data-op=add]");
   if (document.querySelector("main .tabs")) {
     if (forms.length || document.querySelectorAll(".account").length !== 1)
@@ -43,11 +50,13 @@ const links = extract(({ document }) =>
         ? "dialog .close"
         : document.querySelector(".account[open]")
           ? ".account summary, .account a"
-          : '.medal, .account summary, .eventlink, .camp .next, nav a[href="/?view=events"], .tabs a[href="/?view=events"], .tabs a[href="/?view=home"], .presets button',
+          : '.medal, .badge-tile .more-share, .event-tabs a, .account summary, .tabs a[href="/?view=events"], .tabs a[href="/?view=home"], .presets button',
     ),
   )
     .filter(
       (el) =>
+        el.getBoundingClientRect().top >= 0 &&
+        el.getBoundingClientRect().left >= 0 &&
         el.getBoundingClientRect().height > 0 &&
         el.getBoundingClientRect().bottom < 920,
     )

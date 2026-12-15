@@ -21,6 +21,9 @@ const db = new DatabaseSync(process.env.DB || "wish.db");
 db.exec(
   "CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,hash BLOB); CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER); CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY,body TEXT)",
 );
+db.exec(
+  "CREATE TABLE IF NOT EXISTS follows(name TEXT, event TEXT, PRIMARY KEY(name,event))",
+);
 const q = (s) => db.prepare(s);
 const vault = openVault(
   db,
@@ -214,13 +217,37 @@ app.post(
     const inbox = me && action === "read" ? people.inbox(me) : [];
     const unread = inbox.filter((n) => !n.seen).length;
     if (!b.event && action === "read") {
-      if (!me) return res.json({ lists: [] });
+      const directory = [];
+      if (!me && !b.directory) return res.json({ lists: [] });
+      const followed =
+        b.directory && me
+          ? new Set(
+              q("SELECT event FROM follows WHERE name=?")
+                .all(me)
+                .map((r) => r.event),
+            )
+          : new Set();
+      const hosts = new Map();
       const lists = [],
         tasks = [];
       for (const r of q("SELECT id,body FROM events").all()) {
         const e = vault.read(r.id, r.body);
         const owner = e.owner === me;
         const member = e.members.find((m) => m.name === me);
+        if (b.directory && e.live && member?.access !== "blocked") {
+          if (!hosts.has(e.owner))
+            hosts.set(e.owner, people.profile(e.owner).publicName);
+          directory.push({
+            id: e.id,
+            title: e.title,
+            date: e.date,
+            host: hosts.get(e.owner),
+            owner,
+            following: followed.has(e.id),
+            count: e.gifts.filter((g) => !g.archived).length,
+          });
+        }
+        if (!me) continue;
         if (
           !owner &&
           (!member ||
@@ -277,10 +304,12 @@ app.post(
           });
         }
       }
+      if (!me) return res.json({ directory });
       lists.sort((a, b) => a.date.localeCompare(b.date));
       return res.json({
         me,
         lists,
+        directory,
         tasks,
         ...honors.status(me, true),
         profile: people.profile(me),
@@ -301,6 +330,16 @@ app.post(
     const member = e.members.find((m) => m.name === me);
     const invited = b.invite === e.invite || member?.key === e.invite;
     check(owner || e.live || invited, "This list is private.");
+    if (["follow", "unfollow"].includes(action)) {
+      check(
+        e.live && !owner && member?.access !== "blocked",
+        "This event is unavailable.",
+      );
+      if (action === "follow")
+        q("INSERT OR IGNORE INTO follows VALUES(?,?)").run(me, e.id);
+      else q("DELETE FROM follows WHERE name=? AND event=?").run(me, e.id);
+      return reply();
+    }
     const notices = new Map();
     function notify(name, text) {
       if (name !== me) notices.set(name, { event: e.id, title: e.title, text });
@@ -346,6 +385,10 @@ app.post(
       db.exec("BEGIN IMMEDIATE");
       try {
         q("UPDATE events SET body=? WHERE id=?").run(vault.seal(e.id, e), e.id);
+        if (action === "publish" && !e.live)
+          q("DELETE FROM follows WHERE event=?").run(e.id);
+        if (action === "access" && b.access === "blocked")
+          q("DELETE FROM follows WHERE name=? AND event=?").run(b.name, e.id);
         honors.record(e);
         for (const [name, content] of notices) people.notify(name, content);
         db.exec("COMMIT");
@@ -361,6 +404,11 @@ app.post(
       const result = {
         me,
         ...(me && honors.status(me)),
+        host: e.live || owner ? people.profile(e.owner).publicName : undefined,
+        following:
+          me &&
+          e.live &&
+          !!q("SELECT 1 FROM follows WHERE name=? AND event=?").get(me, e.id),
         description: e.description,
         look: me ? people.profile(me).look : undefined,
         title,

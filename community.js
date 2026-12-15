@@ -59,6 +59,13 @@ export function community(db, vault) {
       const data = profile(me);
       if (action === "settings") {
         data.nickname = b.nickname === "" ? "" : field("nickname", 30);
+        if (b.publicName !== undefined) {
+          data.publicName = b.publicName === "" ? "" : field("publicName", 60);
+          check(
+            !data.publicName.includes("@"),
+            "Use a public name without an email address.",
+          );
+        }
         check(["show", "hide"].includes(b.wall), "Choose a wall setting.");
         data.wall = b.wall;
       } else {

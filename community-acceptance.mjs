@@ -13,7 +13,7 @@ async function account(width) {
   await p.fill("dialog [name=name]", name);
   await p.fill("dialog [name=password]", randomUUID());
   await click(p, "Create account");
-  await see(p, "Create an event");
+  await see(p, "Achievements");
   console.log(name);
   return { p, name };
 }
@@ -21,12 +21,31 @@ try {
   const { p: h, name: host } = await account(390);
   const { p: g, name: guest } = await account(1280);
   const go = (p, view) => p.goto(site + "/?view=" + view);
-  await h.getByText("Character & birthday", { exact: true }).click();
+  for (const page of [h, g]) {
+    await page.locator(".account summary").click();
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".account[open]").count(), 0);
+    await page.locator(".account summary").click();
+    await page.getByRole("link", { name: "Character & birthday" }).click();
+    await page.waitForSelector(".picker");
+    assert(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          [...document.querySelectorAll(".picker label")].every(
+            (el) => el.getBoundingClientRect().right <= innerWidth,
+          ),
+      ),
+    );
+    await page.screenshot({
+      path: "profile-" + page.viewportSize().width + ".png",
+    });
+  }
   await h.locator(".picker input[value='3']").check();
   await click(h, "Save profile");
   await see(h, "Profile saved");
   await h.reload();
-  await h.getByText("Character & birthday", { exact: true }).click();
+  await h.waitForSelector(".picker");
   assert(await h.locator(".picker input[value='3']").isChecked());
   await go(g, "friends");
   await g.fill("main [name=name]", host);
@@ -40,14 +59,39 @@ try {
   await click(h, "Save group");
   await see(h, "Delete group");
   await h.getByText("Private message", { exact: true }).click();
-  await h.fill("[name=message]", "Checking private delivery");
+  await h.fill("[data-op=direct] [name=message]", "Checking private delivery");
   await click(h, "Send privately");
   await see(h, "Sent");
+  await h.getByText("Write a wall note").click();
+  await h.fill("[data-op=wall] [name=message]", "Checking wall delivery");
+  await click(h, "Send note");
+  await h.waitForSelector("[data-op=wall]", { state: "hidden" });
+  await g.goto(site);
+  await see(g, "Checking wall delivery");
+  assert(
+    !(await g.locator("main").innerText()).includes(
+      "Checking private delivery",
+    ),
+  );
+  await g.screenshot({ path: "wall.png", fullPage: true });
+  await g.locator(".account summary").click();
+  await g.getByRole("link", { name: "Account settings" }).click();
+  await g.fill("[name=nickname]", guest);
+  await g.selectOption("select[name=wall]", "hide");
+  await click(g, "Save settings");
+  await see(g, "Settings saved");
+  await g.goto(site);
+  await see(g, "Achievements");
+  assert.equal(await g.locator(".wall").count(), 0);
+  await go(g, "settings");
+  await g.selectOption("select[name=wall]", "show");
+  await click(g, "Save settings");
+  await see(g, "Settings saved");
   await go(g, "inbox");
   await see(g, "Checking private delivery");
   await click(g, "Mark all read");
   await g.locator("[data-action=seen]").waitFor({ state: "detached" });
-  await h.goto(site);
+  await go(h, "events");
   await h.fill("[name=title]", "DibsOnDat invitation check");
   await h.fill(
     "[name=date]",
@@ -101,7 +145,7 @@ try {
     await h.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
   await h.screenshot({ path: "friends.png" });
-  await h.goto(site);
+  await go(h, "events");
   await see(h, "Create an event");
   await h.screenshot({ path: "events.png" });
   console.log("Community PASS");

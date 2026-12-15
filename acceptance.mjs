@@ -18,12 +18,16 @@ async function account() {
   await fill(p, "password", randomUUID());
   await p.frameLocator("aside iframe").getByRole("button").waitFor();
   await click(p, "Create account");
-  await see(p, "Create an event");
+  await see(p, "Achievements");
   console.log(name);
   return p;
 }
 try {
   const a = await account();
+  await a.getByRole("link", { name: "My events" }).click();
+  await a.getByRole("button", { name: "Wedding" }).click();
+  const description = await a.inputValue("[name=description]");
+  assert(description.includes("married"));
   await fill(a, "title", "DibsOnDat acceptance");
   await fill(
     a,
@@ -81,6 +85,7 @@ try {
   });
   await publicPage.goto(a.url());
   await see(publicPage, "This list is private");
+  assert(!(await publicPage.locator("body").innerText()).includes(description));
   await a.bringToFront();
   await a.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await click(a, "Copy private invite");
@@ -89,6 +94,8 @@ try {
   assert(url.startsWith(a.url() + "#"));
   await b.goto(url);
   await see(b, "Reserve solo");
+  await see(b, description);
+  assert.equal(await b.locator("[data-op=description]").count(), 0);
   await click(a, "Publish list");
   await see(a, "Copy public link");
   const opened = Date.now();

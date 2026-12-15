@@ -11,7 +11,9 @@ try {
   await p.fill("dialog [name=password]", randomUUID());
   await p.locator("[data-op=register] button").click();
   await p.locator(".next").click();
-  assert(await p.locator("[name=title]:focus").count());
+  await p.locator("[name=title]:focus").waitFor();
+  await p.locator("#occasion").selectOption({ label: "Diwali" });
+  assert.match(await p.inputValue("[name=description]"), /Diwali/);
   await p.getByRole("button", { name: "My birthday" }).click();
   assert.equal(await p.inputValue("[name=title]"), "My birthday");
   assert.equal(await p.inputValue("[name=date]"), "");
@@ -23,6 +25,15 @@ try {
   await p.waitForSelector("[data-op=add]");
   console.log(name, p.url());
   const list = p.url();
+  await p.getByText("Edit description").click();
+  await p.fill(
+    "[name=description]",
+    "Checking edits to the birthday description.",
+  );
+  await p.getByRole("button", { name: "Save description" }).click();
+  await p.waitForSelector(".about:has-text('Checking edits')");
+  await p.reload();
+  await p.waitForSelector(".about:has-text('Checking edits')");
   const cards = p.locator("[data-gift]");
   for (const link of [
     "https://www.apple.com/in/shop/buy-airpods/airpods-pro-3",
@@ -31,7 +42,8 @@ try {
     const count = await cards.count();
     await p.setViewportSize({ width: count ? 390 : 1280, height: 844 });
     await p.goto("https://dibsondat.aayushman.dev/");
-    await p.locator(".eventlink").waitFor();
+    await p.locator(".next").waitFor();
+    assert.equal(await p.locator(".eventlink").count(), 0);
     assert.equal(await p.locator("[name=link]").count(), 0);
     await p.screenshot({ path: "events-" + count + ".png" });
     await p.locator(".next").click();
@@ -73,7 +85,7 @@ try {
   assert.equal(await cards.first().getAttribute("data-gift"), important);
   await p.screenshot({ path: "sorted.png", fullPage: true });
   await p.goto("https://dibsondat.aayushman.dev/");
-  await p.locator(".another summary").click();
+  await p.getByRole("link", { name: "My events" }).click();
   await p.fill("[name=title]", "Second event");
   await p.fill(
     "[name=date]",
@@ -86,6 +98,7 @@ try {
   console.log(second);
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto("https://dibsondat.aayushman.dev/");
+  await p.getByRole("link", { name: "My events" }).click();
   await p.locator(".eventlink").nth(1).waitFor();
   await p.screenshot({ path: "two-events.png" });
   await p.locator(".eventlink").filter({ hasText: "Second event" }).click();

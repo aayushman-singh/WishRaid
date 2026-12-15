@@ -4,11 +4,12 @@ Each event has one wishlist. The owner can publish the event or share a private 
 Anyone who has the correct link can read the list. Sign in to reserve or pledge.
 The host sees names only for shipping requests. Group members see each other and their pledges.
 Select Refresh to get new messages and votes. The inbox shows the last 100 notices and messages.
-The calendar lists events that you host or join. Dates use India Standard Time.
+My events lists your events, invitations and past events. Dates use India Standard Time.
 Use Friends to request or accept a connection, send a private message, or save a group.
 Select a character on the home page. You can share your birth month and day with accepted friends.
 Leave both fields private to remove your birthday. The app encrypts profile data.
-The home page shows upcoming birthdays, events and gift tasks.
+Open an event to see its wishlist. The level banner suggests a step for your next event.
+Select My birthday when you create an event to use your saved birthday. Check the date before you create the list.
 Friends shows the gifts you helped deliver to each friend.
 Sort wishes by priority or price. Guests can select a gift before sign-in and confirm the reservation after sign-in.
 A group invitation gives each current member access to that event.
@@ -16,10 +17,10 @@ Removing a friend does not revoke a previous invitation. Expire the invite to re
 A friend who buys a gift can see your shipping address. Deny address overrides this access for the event.
 The Add friend control on a shipping request grants event access only.
 
-1. Paste a product purchase link. The shop must publish the name, photo and price in Indian rupees.
+1. Open your event and paste a product purchase link under Add to my list. The shop must publish the name, photo and price in Indian rupees.
 2. Give guests the event link. A private invite grants access to anyone who has it.
 3. Ask buyers to send a shipping request. Verify their identity outside the app before you select Add friend.
-4. Enter the shipping address under Party access and shipping. Only approved solo buyers and selected group buyers get it.
+4. Enter the shipping address under Event access and shipping. Only approved solo buyers and selected group buyers get it.
 
 Use Edit wish to add size, colour, priority and a pledge deadline.
 Archiving hides the wish from new guests. Restore it to make it available again.

@@ -13,7 +13,7 @@ async function account(width) {
   await p.fill("dialog [name=name]", name);
   await p.fill("dialog [name=password]", randomUUID());
   await click(p, "Create account");
-  await see(p, "Create a wishlist");
+  await see(p, "Create an event");
   console.log(name);
   return { p, name };
 }
@@ -49,7 +49,10 @@ try {
   await g.locator("[data-action=seen]").waitFor({ state: "detached" });
   await h.goto(site);
   await h.fill("[name=title]", "DibsOnDat invitation check");
-  await h.fill("[name=date]", new Date().toISOString().slice(0, 10));
+  await h.fill(
+    "[name=date]",
+    new Date(Date.now() + 19800000).toISOString().slice(0, 10),
+  );
   await click(h, "Create private list");
   await h.waitForSelector("[data-op=add]");
   console.log(h.url());
@@ -99,8 +102,8 @@ try {
   );
   await h.screenshot({ path: "friends.png" });
   await h.goto(site);
-  await see(h, "Create a wishlist");
-  await h.screenshot({ path: "parties.png" });
+  await see(h, "Create an event");
+  await h.screenshot({ path: "events.png" });
   console.log("Community PASS");
 } finally {
   await browser.close();

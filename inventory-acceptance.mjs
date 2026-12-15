@@ -10,8 +10,15 @@ try {
   await p.fill("dialog [name=name]", name);
   await p.fill("dialog [name=password]", randomUUID());
   await p.locator("[data-op=register] button").click();
-  await p.fill("[name=title]", "DibsOnDat sorting check");
-  await p.fill("[name=date]", new Date().toISOString().slice(0, 10));
+  await p.locator(".next").click();
+  assert(await p.locator("[name=title]:focus").count());
+  await p.getByRole("button", { name: "My birthday" }).click();
+  assert.equal(await p.inputValue("[name=title]"), "My birthday");
+  assert.equal(await p.inputValue("[name=date]"), "");
+  await p.fill(
+    "[name=date]",
+    new Date(Date.now() + 19800000).toISOString().slice(0, 10),
+  );
   await p.locator("[data-op=create] button").click();
   await p.waitForSelector("[data-op=add]");
   console.log(name, p.url());
@@ -24,6 +31,17 @@ try {
     const count = await cards.count();
     await p.setViewportSize({ width: count ? 390 : 1280, height: 844 });
     await p.goto("https://dibsondat.aayushman.dev/");
+    await p.locator(".eventlink").waitFor();
+    assert.equal(await p.locator("[name=link]").count(), 0);
+    await p.screenshot({ path: "events-" + count + ".png" });
+    await p.locator(".next").click();
+    await p.waitForURL(list);
+    await p.waitForSelector(
+      count ? "[data-action=invite]:focus" : "[name=link]:focus",
+    );
+    await p.getByRole("link", { name: "My events" }).click();
+    await p.locator(".eventlink").filter({ hasText: "My birthday" }).click();
+    await p.waitForURL(list);
     const submit = p.locator("[data-op=add] button");
     await submit.waitFor();
     assert(
@@ -33,7 +51,7 @@ try {
           document.documentElement.scrollWidth <= innerWidth,
       ),
     );
-    await p.screenshot({ path: "home-add-" + count + ".png" });
+    await p.screenshot({ path: "event-add-" + count + ".png" });
     await p.fill("[name=link]", link);
     await p.locator("[data-op=add] button").click();
     await p.waitForURL(list);
@@ -55,8 +73,12 @@ try {
   assert.equal(await cards.first().getAttribute("data-gift"), important);
   await p.screenshot({ path: "sorted.png", fullPage: true });
   await p.goto("https://dibsondat.aayushman.dev/");
+  await p.locator(".another summary").click();
   await p.fill("[name=title]", "Second event");
-  await p.fill("[name=date]", new Date().toISOString().slice(0, 10));
+  await p.fill(
+    "[name=date]",
+    new Date(Date.now() + 19800000).toISOString().slice(0, 10),
+  );
   await p.locator("[data-op=create] button").click();
   await p.waitForSelector(".eventtitle");
   const second = p.url();
@@ -64,10 +86,10 @@ try {
   console.log(second);
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto("https://dibsondat.aayushman.dev/");
-  const destination = p.locator("select[name=event]");
-  assert.equal(await destination.inputValue(), "");
-  assert(await destination.evaluate((el) => !el.validity.valid));
-  await destination.selectOption(new URL(second).searchParams.get("event"));
+  await p.locator(".eventlink").nth(1).waitFor();
+  await p.screenshot({ path: "two-events.png" });
+  await p.locator(".eventlink").filter({ hasText: "Second event" }).click();
+  await p.waitForURL(second);
   await p.fill(
     "[name=link]",
     "https://www.boat-lifestyle.com/products/airdopes-141",

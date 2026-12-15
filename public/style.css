@@ -548,7 +548,7 @@ h2 {
   margin: 8px 0 16px;
   line-height: 1;
 }
-.campcopy > div:last-child {
+.earnedbadges {
   font-size: 15px;
 }
 .sprite {
@@ -1067,7 +1067,7 @@ a.quest:hover {
   .camp h1 {
     font-size: 28px;
   }
-  .campcopy > div:last-child {
+  .earnedbadges {
     font-size: 13px;
   }
   .champ {
@@ -1125,9 +1125,7 @@ a.quest:hover {
   .quest strong {
     max-width: 80px;
   }
-  .hub:has(h2:first-child + .empty) .create {
-    grid-row: 1;
-  }
+
   .create {
     padding: 18px;
   }
@@ -1186,21 +1184,64 @@ a.quest:hover {
   margin: 0 0 10px;
   font-size: 24px;
 }
-.addwish form > a,
-.addwish form > label:has(select) {
-  grid-column: 1 / -1;
-  overflow-wrap: anywhere;
+
+.waypoint {
+  margin: 16px 0 6px;
+  font-size: 14px;
+  color: #fff4d2;
 }
-.addwish form > a {
+.next {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  text-decoration: none;
+  text-shadow: none;
+  font: 700 17px Game;
+}
+.next span,
+.eventlink i {
+  font-size: 22px;
+  line-height: 1;
+}
+.eventlink i {
   color: #81f4ce;
-  justify-self: start;
 }
-main > .create {
-  margin-bottom: 22px;
+.eventlink:hover,
+.eventlink:focus-visible {
+  background: #302b50;
 }
-@media (min-width: 850px) {
-  main > .create form {
-    grid-template-columns: 1fr 1fr auto;
-    align-items: end;
+.management .row button:focus,
+.next:focus-visible {
+  outline: 3px solid #81f4ce;
+  outline-offset: 5px;
+}
+.hub {
+  margin-top: 14px;
+}
+.hub > div {
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .next {
+    padding: 10px 12px;
+    gap: 6px;
+    font-size: 16px;
   }
+  .camp {
+    margin-top: 12px;
+  }
+  .champ {
+    bottom: 18%;
+  }
+  .eventlink strong {
+    max-width: 64px;
+  }
+}
+.another > summary {
+  border: 1px solid #625988;
+  background: #302b50;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font: 700 18px Game;
 }

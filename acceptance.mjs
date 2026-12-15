@@ -12,20 +12,24 @@ async function account() {
   p.setDefaultTimeout(30000);
   p.on("pageerror", console.error);
   await p.goto(site);
-  await click(p, "Add to my list");
+  await click(p, "Create my event");
   const name = "accept-" + randomUUID().slice(0, 10);
   await fill(p, "name", name);
   await fill(p, "password", randomUUID());
   await p.frameLocator("aside iframe").getByRole("button").waitFor();
   await click(p, "Create account");
-  await see(p, "Create a wishlist");
+  await see(p, "Create an event");
   console.log(name);
   return p;
 }
 try {
   const a = await account();
   await fill(a, "title", "DibsOnDat acceptance");
-  await fill(a, "date", new Date().toISOString().slice(0, 10));
+  await fill(
+    a,
+    "date",
+    new Date(Date.now() + 19800000).toISOString().slice(0, 10),
+  );
   await click(a, "Create private list");
   await a.waitForSelector("[data-op=add]");
   console.log(a.url());
@@ -188,7 +192,7 @@ try {
   await click(c, "Request shipping details");
   await see(c, "Request sent");
   await a.reload();
-  await a.getByText("Party access and shipping").click();
+  await a.getByText("Event access and shipping").click();
   await see(a, "DibsOnDat shipping access check");
   await a.fill("[data-op=reply] [name=message]", "Private request check");
   await click(a, "Reply privately");

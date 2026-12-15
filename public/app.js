@@ -71,7 +71,7 @@ dialog.oncancel = () => {
 };
 function home() {
   if (!state.me)
-    return `<div class="hero">${hills}<div class="intro"><h1>Your wishlist.<br>Party mode.</h1><p>Share one list. Friends can reserve gifts or split the cost without spoiling the surprise.</p>${button("register", "Start my list　 ›")}</div><div class="treasure">${art}</div></div>
+    return `<div class="hero">${hills}<div class="intro"><h1>Your wishlist.<br>Party mode.</h1><p>Sign in to add gifts with a product link. Friends can reserve gifts or split the cost without spoiling the surprise.</p>${button("register", "Add to my list")}</div><div class="treasure">${art}</div></div>
  <h2>How to play</h2><div class="grid">${[
    [
      "Paste a link",
@@ -180,8 +180,10 @@ function basecamp() {
   const quests = state.tasks.filter(
     (t) => !["Delivered", "Archived"].includes(t.status),
   );
+  const owned = state.lists.filter((list) => list.owner);
+  const create = `<section class="create"><h2>Create a wishlist</h2>${form("create", input("title", "List name") + input("date", "Event date", "date"), "Create private list")}<p>Only people with your invitation can open the list until you publish it.</p></section>`;
   const player = state.me.split("@")[0];
-  return `<div class="camp">${hills}<div class="campcopy"><small>Level ${1 + state.badges.length} · ${state.badges.length} of 4 badges</small>
+  return `${owned.length ? addWish(owned) : create}<div class="camp">${hills}<div class="campcopy"><small>Level ${1 + state.badges.length} · ${state.badges.length} of 4 badges</small>
  <h1>${esc(player)}</h1><div class="xp" aria-label="Badges earned">${[0, 1, 2, 3].map((i) => `<i class="${i < state.badges.length ? "earned" : ""}"></i>`).join("")}</div>
  <div>${lines(state.badges.map((x) => `<span class="badge">✦ ${esc(x)}</span>`)) || "Your first wish earns a badge."}</div></div>
  <div class="champ">${character(state.me, state.profile.look)}</div></div>
@@ -189,7 +191,7 @@ function basecamp() {
  <div class="hub"><div><h2>Coming up</h2>${lines(next.map(calendarItem)) || '<p class="empty">Start a party or add friends to see their birthdays here.</p>'}
  ${previous.length ? `<details><summary>Past parties · ${previous.length}</summary>${lines(previous.map(calendarItem))}</details>` : ""}
  <h2>Active quests · ${quests.length}</h2>${lines(quests.map(taskCard)) || '<p class="empty">Your reservations and group gifts will appear here.</p>'}</div>
- <section class="create"><h2>New party</h2>${form("create", input("title", "List name") + input("date", "Event date", "date"), "Create private list")}<p>Only people with your invitation can open the list until you publish it.</p></section></div>`;
+ ${owned.length ? create : ""}</div>`;
 }
 function dashboard() {
   const { friends, incoming, outgoing, circles } = state.contacts;
@@ -302,14 +304,26 @@ function settlement(g, p) {
     : " · Pending";
 }
 
+function addWish(lists) {
+  let target = "";
+  if (lists?.length === 1) {
+    const [list] = lists;
+    target =
+      hidden("event", list.id) +
+      `<a href="/?event=${list.id}">View ${esc(list.title)} ›</a>`;
+  } else if (lists) {
+    target = `<label>Wishlist<select name="event" required><option value="">Choose your list</option>${lines(lists.map((list) => `<option value="${list.id}">${esc(list.title)} · ${esc(list.date)}</option>`))}</select></label>`;
+  }
+  return `<section class="addwish"><h2>Add to my list</h2>${form("add", target + '<label>Product link<textarea rows="1" name="link" inputmode="url" autocomplete="off" spellcheck="false" required maxlength="2048" placeholder="Paste a shop link"></textarea></label>', "Import gift")}</section>`;
+}
+
 function ownerTools() {
-  return `<section class="management"><div class="row">${button("publish", state.live ? "Make private" : "Publish list")}${state.live ? button("share", "Copy public link") : button("invite", "Copy private invite")}</div>
+  return `${addWish()}<section class="management"><div class="row">${button("publish", state.live ? "Make private" : "Publish list")}${state.live ? button("share", "Copy public link") : button("invite", "Copy private invite")}</div>
 
  <details><summary>Party access and shipping · ${state.members.length} requests</summary>
  ${button("rotate", "Expire invite link", 'class="quiet"')}
  ${form("address", `<label>Shipping address<textarea name="address" required>${esc(state.address)}</textarea></label>`, "Save address")}
- ${state.members.map((m) => `<article><strong>${esc(m.name)}</strong> · ${m.access || "Pending"}<p>${esc(m.note)}</p><div class="row">${["denied", "friend", "blocked"].map((a, i) => button("access", ["Deny address", "Add friend", "Block"][i], `data-name="${esc(m.name)}" data-access="${a}"`)).join("")}</div>${thread(m)}${m.access !== "blocked" ? form("reply", hidden("name", m.name) + input("message", "Ask about this request"), "Reply privately") : ""}</article>`).join("")}</details>${invitations()}</section>
- <section class="addwish"><small>Add a wish</small>${form("add", '<label>Product link<textarea rows="1" name="link" inputmode="url" autocomplete="off" spellcheck="false" required maxlength="2048" placeholder="Paste a shop link"></textarea></label>', "Import gift")}</section>`;
+ ${state.members.map((m) => `<article><strong>${esc(m.name)}</strong> · ${m.access || "Pending"}<p>${esc(m.note)}</p><div class="row">${["denied", "friend", "blocked"].map((a, i) => button("access", ["Deny address", "Add friend", "Block"][i], `data-name="${esc(m.name)}" data-access="${a}"`)).join("")}</div>${thread(m)}${m.access !== "blocked" ? form("reply", hidden("name", m.name) + input("message", "Ask about this request"), "Reply privately") : ""}</article>`).join("")}</details>${invitations()}</section>`;
 }
 function guestTools() {
   if (!state.me) return "";
@@ -621,6 +635,8 @@ async function run(action, data = {}, el) {
         gift: el?.closest("article")?.dataset.gift,
       });
       dialog.close();
+      if (action === "add" && !event)
+        return location.assign("/?event=" + data.event);
       if (action === "create") return location.assign("/?event=" + r.id);
       if (action === "logout") return location.assign("/");
     }

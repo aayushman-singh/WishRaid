@@ -13,7 +13,7 @@ async function account(width) {
   await p.fill("dialog [name=name]", name);
   await p.fill("dialog [name=password]", randomUUID());
   await click(p, "Create account");
-  await see(p, "New party");
+  await see(p, "Create a wishlist");
   console.log(name);
   return { p, name };
 }
@@ -99,7 +99,7 @@ try {
   );
   await h.screenshot({ path: "friends.png" });
   await h.goto(site);
-  await see(h, "New party");
+  await see(h, "Create a wishlist");
   await h.screenshot({ path: "parties.png" });
   console.log("Community PASS");
 } finally {

@@ -12,13 +12,13 @@ async function account() {
   p.setDefaultTimeout(30000);
   p.on("pageerror", console.error);
   await p.goto(site);
-  await click(p, "Start my list　 ›");
+  await click(p, "Add to my list");
   const name = "accept-" + randomUUID().slice(0, 10);
   await fill(p, "name", name);
   await fill(p, "password", randomUUID());
   await p.frameLocator("aside iframe").getByRole("button").waitFor();
   await click(p, "Create account");
-  await see(p, "New party");
+  await see(p, "Create a wishlist");
   console.log(name);
   return p;
 }

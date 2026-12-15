@@ -1178,3 +1178,29 @@ a.quest:hover {
     order: 0;
   }
 }
+.addwish {
+  margin: 12px 0 22px;
+  border-top: 3px solid #ffe16a;
+}
+.addwish h2 {
+  margin: 0 0 10px;
+  font-size: 24px;
+}
+.addwish form > a,
+.addwish form > label:has(select) {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.addwish form > a {
+  color: #81f4ce;
+  justify-self: start;
+}
+main > .create {
+  margin-bottom: 22px;
+}
+@media (min-width: 850px) {
+  main > .create form {
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+  }
+}

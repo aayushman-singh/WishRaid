@@ -84,22 +84,154 @@ function home() {
        `<article><small>Quest 0${i + 1}</small><h3>${h}</h3><p>${p}</p></article>`,
    )
    .join("")}</div>`;
-  return `<h1>My parties</h1><div class="grid"><article><small>New party</small>${form("create", input("title", "List name") + input("date", "Event date", "date"), "Create private list")}</article>
- ${state.lists.map((e) => `<article><small>${esc(e.date)}</small><h2><a href="/?event=${e.id}">${esc(e.title)}</a></h2></article>`).join("")}</div>`;
+  return dashboard();
 }
+const quiet = 'class="quiet"';
+const named = (action, text, name) =>
+  button(action, text, quiet + ' data-name="' + esc(name) + '"');
+const hidden = (key, value) =>
+  `<input type="hidden" name="${key}" value="${esc(value)}">`;
+const lines = (items) => items.join("");
+function countdown(date) {
+  const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+  const days = (Date.parse(date) - Date.parse(today)) / 86400000;
+  return days === 0
+    ? "Today"
+    : days < 0
+      ? "Past event"
+      : days === 1
+        ? "Tomorrow"
+        : days + " days left";
+}
+function dashboard() {
+  const { friends, incoming, outgoing, circles } = state.contacts;
+  const tab = params.get("view") || "parties";
+  const tabs = lines(
+    [
+      ["parties", "My parties"],
+      ["tasks", "My gifts"],
+      ["friends", "Friends"],
+      ["inbox", "Inbox · " + state.unread],
+    ].map(
+      ([key, label]) =>
+        `<a href="/?view=${key}" ${tab === key ? 'aria-current="page"' : ""}>${label}</a>`,
+    ),
+  );
+  const head = `<div class="tabs">${tabs}</div>`;
+  if (tab === "inbox")
+    return (
+      head +
+      `<div class="row"><h2>Inbox</h2>${state.unread ? button("seen", "Mark all read", quiet) : ""}</div>` +
+      (lines(
+        state.inbox.map(
+          (n) =>
+            `<section class="${n.seen ? "" : "unread"}"><small>${esc(new Date(n.created).toLocaleString("en-IN"))}</small><p>${n.from ? "From " + esc(n.from) + " · " : n.to ? "To " + esc(n.to) + " · " : ""}${esc(n.text)}</p>${n.event ? `<a href="/?event=${n.event}">${esc(n.title)}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
+        ),
+      ) || "<p>Your inbox is empty.</p>")
+    );
+  if (tab === "friends")
+    return (
+      head +
+      `<h1>Friends</h1><div class="grid"><article><small>Add a friend</small><p>Friends can see your shipping address when they buy a gift for you.</p>
+ ${form("connect", input("name", "Username or Google email"), "Send request")}
+ ${lines(incoming.map((n) => `<p>${esc(n)} wants to connect.</p><div class="row">${named("accept", "Accept", n)}${named("disconnect", "Decline", n)}</div>`))}
+ ${lines(outgoing.map((n) => `<p>Pending · ${esc(n)}</p>${named("disconnect", "Cancel request", n)}`))}</article>
+ <article><small>My friends · ${friends.length}</small>${lines(friends.map((n) => `<h3>${esc(n)}</h3>${direct(n)}${named("disconnect", "Remove friend", n)}`)) || "<p>Accept a request to start a conversation.</p>"}</article>
+ <article><small>Friend groups</small>${friends.length ? form("circle", input("label", "Group name") + lines(friends.map((n) => `<label class="check"><input type="checkbox" name="names" value="${esc(n)}">${esc(n)}</label>`)), "Save group") : "<p>Add friends to invite them together.</p>"}
+ ${lines(circles.map((c) => `<h3>${esc(c.label)}</h3><p>${esc(c.members.join(", "))}</p>${button("dropCircle", "Delete group", quiet + ' data-label="' + esc(c.label) + '"')}`))}</article></div>`
+    );
+  if (tab === "tasks")
+    return (
+      head +
+      `<h1>My gifts</h1><div class="grid">${lines(state.tasks.map((t) => `<article><small>${esc(t.status)}</small><h3>${esc(t.gift)}</h3>${t.amount ? money.format(t.amount) : ""}${t.expiresAt ? "<p>Reserved until " + esc(new Date(t.expiresAt).toLocaleString("en-IN")) + "</p>" : ""}${t.deadline ? "<p>Pledge deadline · " + esc(t.deadline) + "</p>" : ""}<p><a href="/?event=${t.id}">${esc(t.title)}</a></p></article>`)) || "<p>Reserve a gift or join a group to track it here.</p>"}</div>`
+    );
+  return (
+    head +
+    `<div class="partyhead"><div><small>Party calendar</small><h1>My parties</h1>${lines(state.badges.map((x) => `<span class="badge">✦ ${esc(x)}</span>`))}</div>${art}</div>
+ <div class="grid"><article><small>New party</small>${form("create", input("title", "List name") + input("date", "Event date", "date"), "Create private list")}</article>
+ ${lines(state.lists.map((e) => `<article class="calendar"><small>${esc(countdown(e.date))}</small><h2><a href="/?event=${e.id}">${esc(e.title)}</a></h2><p>${esc(e.date)} · ${e.owner ? "Hosting" : "Invited"}</p></article>`))}</div>`
+  );
+}
+function direct(name) {
+  return (
+    "<details><summary>Private message</summary>" +
+    form(
+      "direct",
+      hidden("name", name) + input("message", "Message"),
+      "Send privately",
+    ) +
+    "</details>"
+  );
+}
+function invitations() {
+  return `<details><summary>Invite friends</summary>${lines(state.friends.map((n) => `<p>${named("inviteFriends", "Invite " + esc(n), n)}</p>`)) || '<p><a href="/?view=friends">Add friends</a> to send private invitations.</p>'}
+ ${lines(state.circles.map((c) => button("inviteFriends", "Invite group · " + esc(c.label), quiet + ' data-circle="' + esc(c.label) + '"')))}</details>`;
+}
+function thread(m) {
+  return lines(
+    (m.thread || []).map(
+      (v) => `<p>${v.host ? "Host" : "Guest"} · ${esc(v.text)}</p>`,
+    ),
+  );
+}
+function games() {
+  if (!state.me || state.owner || state.access === "blocked") return "";
+  return `<section><details><summary>Gift roulette</summary>${form("roulette", input("amount", "Maximum budget (₹)"), "Pick an available gift")}<div id="pick"></div></details>
+ ${state.missions ? `<details><summary>Secret missions</summary><p>Invited guests can see your account name and ideas. The host cannot.</p>${lines(state.missions.map((m) => `<p>${esc(m.name)} · ${esc(m.text)}</p>`))}${form("mission", input("message", "Plan a surprise"), "Share idea")}</details>` : ""}</section>`;
+}
+function preferences(g) {
+  const options = ["Would love", "Must have", "Nice to have"]
+    .map((v) => `<option ${g.priority === v ? "selected" : ""}>${v}</option>`)
+    .join("");
+  const reveal = g.reveal
+    ? g.opened
+      ? `<div class="reveal"><small>Gift unlocked</small><p>${esc(g.card || "Your gift has arrived!")}</p>${g.thanks ? "Thank-you sent" : form("thanks", input("message", "Thank the senders"), "Send thank-you")}</div>`
+      : button("open", "✦ Open my gift")
+    : "";
+  return (
+    reveal +
+    `<details><summary>Edit wish</summary>${form("edit", `<label>Priority<select name="priority">${options}</select></label><label>Size, colour or notes<textarea maxlength="500" name="note">${esc(g.note ?? "")}</textarea></label><label>Pledge deadline · optional<input type="date" name="deadline" max="${esc(state.date)}" value="${esc(g.deadline ?? "")}"></label>`, "Save wish")}${button(g.archived ? "restore" : "archive", g.archived ? "Restore wish" : "Archive wish", quiet)}</details>`
+  );
+}
+function tracking(g) {
+  if (g.delivered) return "<p>Delivered</p>";
+  if (g.purchased)
+    return (
+      "<p>Purchased</p>" +
+      form("card", input("message", "Anonymous gift card"), "Save card") +
+      (g.card ? "<p>" + esc(g.card) + "</p>" : "") +
+      button("deliver", "Mark delivered")
+    );
+  return g.archived ? "" : button("purchase", "Mark purchased");
+}
+function settlement(g, p) {
+  if (!g.upi || g.buyer === p.name) return "";
+  if (p.received) return " · Received";
+  if (p.sent)
+    return (
+      " · Sent" +
+      (g.buyer === state.me
+        ? named("received", "Confirm receipt from " + esc(p.name), p.name)
+        : "")
+    );
+  return p.name === state.me
+    ? button("sent", "I sent " + money.format(p.amount))
+    : " · Pending";
+}
+
 function ownerTools() {
   return `<section><div class="row">${button("publish", state.live ? "Make private" : "Publish list")}${state.live ? button("share", "Copy public link") : button("invite", "Copy private invite")}</div>
  <p>Public events let any signed-in guest participate. Private events require the invite link. Only approved friends who buy a gift get your address.</p>
  <details><summary>Party access and shipping · ${state.members.length} requests</summary>
  ${button("rotate", "Expire invite link", 'class="quiet"')}
  ${form("address", `<label>Shipping address<textarea name="address" required>${esc(state.address)}</textarea></label>`, "Save address")}
- ${state.members.map((m) => `<article><strong>${esc(m.name)}</strong> · ${m.access || "Pending"}<p>${esc(m.note)}</p><div class="row">${["guest", "friend", "blocked"].map((a, i) => button("access", ["Allow guest", "Add friend", "Block"][i], `data-name="${esc(m.name)}" data-access="${a}"`)).join("")}</div></article>`).join("")}</details></section>
+ ${state.members.map((m) => `<article><strong>${esc(m.name)}</strong> · ${m.access || "Pending"}<p>${esc(m.note)}</p><div class="row">${["denied", "friend", "blocked"].map((a, i) => button("access", ["Deny address", "Add friend", "Block"][i], `data-name="${esc(m.name)}" data-access="${a}"`)).join("")}</div>${thread(m)}${m.access !== "blocked" ? form("reply", hidden("name", m.name) + input("message", "Ask about this request"), "Reply privately") : ""}</article>`).join("")}</details>${invitations()}</section>
  <section><small>Add a wish</small>${form("add", '<label>Product link<textarea rows="1" name="link" inputmode="url" autocomplete="off" spellcheck="false" required maxlength="2048" placeholder="Paste a shop link"></textarea></label>', "Import gift")}</section>`;
 }
 function guestTools() {
   if (!state.me) return button("login", "Sign in to join");
   if (state.access === "blocked") return "Access denied.";
-  return `<section>Only the owner sees your request and account name. Do not mention the gift.
+  return `<section>${thread(state)}Only the owner sees your request and account name. Do not mention the gift.
  ${form("request", input("note", "Introduce yourself or ask for shipping details"), "Request shipping details")}</section>`;
 }
 function election(g) {
@@ -137,35 +269,62 @@ const money = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 2,
 });
 function controls(g) {
+  if (state.owner) return preferences(g);
   if (g.total === undefined) return "";
   if (g.reserved && !g.mine) return "<p>Reserved</p>";
   const shipping = g.address
     ? `<p>Ship to ${esc(g.address)}</p>`
     : "<p>Ask the owner for shipping details above.</p>";
-  if (g.mine) return shipping + button("release", "Release reservation");
+  if (g.mine)
+    return (
+      shipping +
+      tracking(g) +
+      (g.purchased
+        ? ""
+        : (g.expiresAt
+            ? "<p>Reserved until " +
+              new Date(g.expiresAt).toLocaleString("en-IN") +
+              "</p>"
+            : "") + button("release", "Release reservation", quiet))
+    );
+  if (g.purchased && !g.team) return "<p>Purchased</p>";
   const left = Math.round((g.price - g.total) * 100) / 100;
   const bar = `<progress value="${g.total}" max="${g.price}"></progress>${money.format(left)} left`;
   if (!g.team)
     return (
-      (g.total ? "" : button("reserve", "Reserve solo")) +
+      (g.total
+        ? ""
+        : button("reserve", "Reserve solo") +
+          "<p>Reserve for 48 hours. Mark purchased to keep the gift claimed.</p>") +
       bar +
-      (left
-        ? `<details><summary>Pitch in</summary>Contributors see your account name. You can read new messages after you join. Payments happen outside DibsOnDat.${form("pledge", input("amount", "Your pledge (₹)"), "Pledge")}</details>`
-        : "Fully pledged")
+      (left && !g.closed
+        ? `<details><summary>Pitch in</summary>Contributors see your account name. You can read new messages after you join. Payments happen outside DibsOnDat.${form("pledge", input("amount", "Your pledge (₹)") + '<details><summary>Split equally</summary><label>People still to pledge<input inputmode="numeric" name="count"></label>' + button("split", "Calculate my share", quiet + ' data-left="' + left + '"') + "</details>", "Pledge")}</details>`
+        : left
+          ? "Pledges closed"
+          : "Fully pledged")
     );
   return (
     bar +
     g.team
-      .map((p) => `<p>${esc(p.name)} · ${money.format(p.amount)}</p>`)
+      .map(
+        (p) =>
+          `<p>${esc(p.name)} · ${money.format(p.amount)}${settlement(g, p)}</p>`,
+      )
       .join("") +
-    (!left && !g.buyer ? election(g) : "") +
+    (!g.closed && !g.archived && !g.buyer
+      ? "<details><summary>Change pledge</summary>" +
+        form("change", input("amount", "New pledge (₹)"), "Update pledge") +
+        "</details>"
+      : "") +
+    (!g.archived && !left && !g.buyer ? election(g) : "") +
     (g.buyer ? "<p>Buyer · " + esc(g.buyer) + "</p>" : "") +
-    (g.buyer === state.me && !g.upi
+    (g.buyer === state.me && !g.upi && !g.purchased && !g.archived
       ? button("withdraw", "Withdraw as buyer", 'class="quiet"')
       : "") +
     (g.buyer === state.me
       ? shipping +
-        (g.upi
+        tracking(g) +
+        (g.upi || (g.archived && !g.purchased)
           ? ""
           : form(
               "payment",
@@ -191,7 +350,9 @@ function controls(g) {
             ([key, v]) => "<p>" + key.toUpperCase() + " · " + esc(v) + "</p>",
           )
           .join("")}`
-      : button("leave", "Leave group", 'class="quiet"')) +
+      : g.purchased
+        ? ""
+        : button("leave", "Leave group", 'class="quiet"')) +
     "<h3>Group chat</h3><p>New members see messages sent after they join. Messages stay when you leave.</p>" +
     g.messages.map((m) => `<p>${esc(m.name)} · ${esc(m.text)}</p>`).join("") +
     form("chat", input("message", "Message"), "Send")
@@ -200,15 +361,15 @@ function controls(g) {
 async function render() {
   state = await api("read");
   nav.innerHTML = state.me
-    ? `<a href="/">My parties</a>${esc(state.me)}${button("logout", "Sign out")}`
+    ? `${event ? `<a href="/">My parties</a><a href="/?view=inbox">Inbox (${state.unread})</a>` : ""}<span>${esc(state.me)}</span>${button("logout", "Sign out")}`
     : button("login", "Sign in");
   if (!event) {
     main.innerHTML = home();
     return;
   }
-  main.innerHTML = `<small>${state.live ? "Public" : "Private"} · ${esc(state.date)}</small><h1>${esc(state.title)}</h1>
- ${state.owner ? ownerTools() : guestTools()}<div class="row"><h2>Wishlist · ${state.gifts.length}</h2>${button("refresh", "Refresh", 'class="quiet"')}</div>
- <div class="grid">${state.gifts.map((g) => `<article data-gift="${g.id}"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""><h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${esc(g.title)} ↗</a></h3><small data-price="${g.price}">${money.format(g.price)}</small>${g.outOfStock ? "<p>Out of stock at import. Check the shop before buying.</p>" : ""}<div class="stack">${controls(g)}</div></article>`).join("")}</div>`;
+  main.innerHTML = `<small>${state.live ? "Public" : "Private"} · ${esc(state.date)} · ${esc(countdown(state.date))}</small><h1>${esc(state.title)}</h1>
+ ${state.owner ? ownerTools() : guestTools() + games()}<div class="row"><h2>Wishlist · ${state.gifts.filter((g) => !g.archived).length}</h2>${button("refresh", "Refresh", 'class="quiet"')}</div>
+ <div class="grid">${state.gifts.map((g) => `<article data-gift="${g.id}">${g.archived ? "<p>Archived by owner. Stop new purchases.</p>" : ""}<img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""><h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${esc(g.title)} ↗</a></h3>${g.priority ? "<p>" + esc(g.priority) + "</p>" : ""}${g.note ? "<p>" + esc(g.note) + "</p>" : ""}${g.deadline ? "<p>Pledge by " + esc(g.deadline) + " · IST</p>" : ""}${g.thanks ? "<p>Thank-you · " + esc(g.thanks) + "</p>" : ""}<small data-price="${g.price}">${money.format(g.price)}</small>${g.outOfStock ? "<p>Out of stock at import. Check the shop before buying.</p>" : ""}<div class="stack">${controls(g)}</div></article>`).join("")}</div>`;
 }
 async function run(action, data = {}, el) {
   try {
@@ -228,9 +389,60 @@ async function run(action, data = {}, el) {
         (action === "publish" && state.live) ||
         (action === "access" && data.access === "blocked")) &&
       !confirm(
-        "Guests who lose access will lose their reservations and pledges. Groups that shared payment details stay locked. Continue?",
+        "Guests who lose access lose open reservations and pledges. Purchases and groups with payment details stay locked. Continue?",
       )
     )
+      return;
+    if (action === "roulette") {
+      const eligible = state.gifts.filter(
+        (g) =>
+          !g.archived &&
+          !g.reserved &&
+          !g.purchased &&
+          !g.total &&
+          !g.outOfStock &&
+          g.price <= Number(data.amount),
+      );
+      if (!eligible.length) throw Error("No available gifts in this budget.");
+      const g = eligible[Math.floor(Math.random() * eligible.length)];
+      $("#pick").innerHTML =
+        '<p class="reveal">✦ ' +
+        esc(g.title) +
+        " · " +
+        money.format(g.price) +
+        "</p>";
+      document
+        .querySelectorAll(".picked")
+        .forEach((x) => x.classList.remove("picked"));
+      const card = document.querySelector('[data-gift="' + g.id + '"]');
+      card.classList.add("picked");
+      card.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (action === "split") {
+      const count = el.form.elements.count.value.trim();
+      if (
+        !/^\d+$/.test(count) ||
+        +count < 2 ||
+        +count > Number(data.left) * 100
+      )
+        throw Error("Choose at least two people and allow one paisa each.");
+      el.form.elements.amount.value = (
+        Math.ceil(Math.round(data.left * 100) / Number(count)) / 100
+      ).toFixed(2);
+      el.form.elements.amount.focus();
+      return;
+    }
+    const confirmations = {
+      purchase: "Confirm you bought this gift. This locks the reservation.",
+      deliver:
+        "Confirm delivery. The host can open the anonymous card from the event date.",
+      sent: "Confirm you sent the money outside DibsOnDat.",
+      received: "Confirm the money has reached your account.",
+      archive:
+        "Hide this gift from new guests? Existing buyers and contributors can still see it.",
+    };
+    if (Object.hasOwn(confirmations, action) && !confirm(confirmations[action]))
       return;
     if (el) el.disabled = true;
     if (action === "add") el.textContent = "Fetching gift…";
@@ -242,10 +454,16 @@ async function run(action, data = {}, el) {
       dialog.close();
       if (action === "create") return location.assign("/?event=" + r.id);
       if (action === "logout") return location.assign("/");
-      if (action === "request") notice("Request sent");
     }
     await render();
-    if (["access", "address", "rotate"].includes(action))
+    if (action === "request") notice("Request sent");
+    if (
+      ["inviteFriends", "direct", "reply", "mission", "thanks"].includes(action)
+    )
+      notice("Sent");
+    if (action === "mission")
+      $('[data-op="mission"]').closest("details").open = true;
+    if (["access", "address", "rotate", "reply"].includes(action))
       $("details").open = true;
   } catch (err) {
     notice(err.message);
@@ -260,11 +478,10 @@ document.onclick = (e) => {
 };
 document.onsubmit = (e) => {
   e.preventDefault();
-  run(
-    e.target.dataset.op,
-    Object.fromEntries(new FormData(e.target)),
-    e.submitter,
-  );
+  const formData = new FormData(e.target);
+  const fields = Object.fromEntries(formData);
+  if (e.target.dataset.op === "circle") fields.names = formData.getAll("names");
+  run(e.target.dataset.op, fields, e.submitter);
 };
 try {
   config = await (await fetch("/config")).json();

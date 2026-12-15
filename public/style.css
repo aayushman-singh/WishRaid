@@ -188,6 +188,7 @@ form,
   gap: 18px;
   margin: 16px 0;
 }
+select,
 input,
 textarea {
   display: block;
@@ -323,6 +324,7 @@ label,
   margin-top: -14px;
   font-size: 13px;
 }
+select,
 input,
 textarea {
   color: #fff7e7;
@@ -339,6 +341,7 @@ textarea[name="link"] {
   resize: none;
   overflow: hidden;
 }
+select:focus,
 input:focus,
 textarea:focus {
   outline: none;
@@ -372,5 +375,160 @@ button:disabled {
   }
   dialog h2 {
     font-size: 24px;
+  }
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px;
+  background: #201d3b;
+  border: 1px solid #464168;
+  border-radius: 16px;
+}
+.tabs a {
+  flex: 1;
+  text-align: center;
+  font: 700 17px Game;
+  text-decoration: none;
+  padding: 11px 14px;
+  color: #dbd4f4;
+  border-radius: 11px;
+  white-space: nowrap;
+}
+.tabs a[aria-current] {
+  background: #81f4ce;
+  color: #15132c;
+}
+.tabs a:hover {
+  outline: 1px solid #81f4ce;
+}
+.partyhead {
+  margin: 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 5%;
+  background: radial-gradient(
+    ellipse at 84% 100%,
+    #784dae,
+    #342366 60%,
+    #28204f
+  );
+  border-radius: 20px;
+  border: 1px solid #68519d;
+}
+.partyhead svg {
+  width: min(33%, 190px);
+}
+.partyhead h1 {
+  margin: 8px 0;
+  font-size: clamp(34px, 6vw, 70px);
+}
+.badge {
+  display: inline-block;
+  margin: 5px 6px 0 0;
+  color: #ffe16a;
+  font: 700 15px Game;
+}
+.calendar {
+  border-top: 4px solid #ff7399;
+}
+.calendar h2 {
+  margin: 16px 0;
+}
+.calendar a {
+  text-decoration: none;
+  color: #fff7e7;
+}
+.calendar a:hover {
+  text-decoration: underline;
+}
+.unread {
+  border-left: 4px solid #ffe16a;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: #81f4ce;
+  margin: 0;
+}
+.picked,
+.reveal {
+  outline: 3px solid #ffe16a;
+  outline-offset: 4px;
+}
+.reveal {
+  padding: 18px;
+  border-radius: 12px;
+  background: #382965;
+}
+button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal,
+  .picked {
+    animation: unlock 0.45s ease-out;
+  }
+  @keyframes unlock {
+    0% {
+      transform: scale(0.93);
+      opacity: 0.5;
+    }
+    65% {
+      transform: scale(1.015);
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 560px) {
+  .tabs a {
+    flex-basis: 43%;
+    font-size: 15px;
+  }
+  nav {
+    max-width: 100%;
+    gap: 10px;
+  }
+  .partyhead svg {
+    width: 29%;
+  }
+  .partyhead h1 {
+    font-size: 31px;
+  }
+}
+
+nav span {
+  max-width: min(44vw, 320px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+[data-op="pledge"] details {
+  margin: 0;
+}
+[data-op="pledge"] details button {
+  margin-top: 12px;
+}
+@media (max-width: 540px) {
+  header:has(.brand + nav span) {
+    gap: 8px;
+  }
+  header:has(.brand + nav span) nav {
+    width: 100%;
+  }
+  .calendar {
+    padding: 20px;
   }
 }

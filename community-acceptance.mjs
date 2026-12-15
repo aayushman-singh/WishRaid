@@ -21,6 +21,13 @@ try {
   const { p: h, name: host } = await account(390);
   const { p: g, name: guest } = await account(1280);
   const go = (p, view) => p.goto(site + "/?view=" + view);
+  await h.getByText("Character & birthday", { exact: true }).click();
+  await h.locator(".picker input[value='3']").check();
+  await click(h, "Save profile");
+  await see(h, "Profile saved");
+  await h.reload();
+  await h.getByText("Character & birthday", { exact: true }).click();
+  assert(await h.locator(".picker input[value='3']").isChecked());
   await go(g, "friends");
   await g.fill("main [name=name]", host);
   await click(g, "Send request");
@@ -44,7 +51,7 @@ try {
   await h.fill("[name=title]", "DibsOnDat invitation check");
   await h.fill("[name=date]", new Date().toISOString().slice(0, 10));
   await click(h, "Create private list");
-  await see(h, "Add a wish");
+  await h.waitForSelector("[data-op=add]");
   console.log(h.url());
   await h.fill(
     "[name=link]",
@@ -82,7 +89,7 @@ try {
   );
   await go(g, "tasks");
   await see(g, "Reserved");
-  await g.getByRole("link", { name: "DibsOnDat invitation check" }).click();
+  await g.locator("a.quest").click();
   await click(g, "Release reservation");
   await see(g, "Reserve solo");
   await go(h, "friends");

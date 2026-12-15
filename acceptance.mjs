@@ -27,7 +27,7 @@ try {
   await fill(a, "title", "DibsOnDat acceptance");
   await fill(a, "date", new Date().toISOString().slice(0, 10));
   await click(a, "Create private list");
-  await see(a, "Add a wish");
+  await a.waitForSelector("[data-op=add]");
   console.log(a.url());
   assert.equal(await a.locator("[name=price]").count(), 0);
   await fill(a, "link", "https://www.apple.com/in/airpods-pro/");
@@ -72,7 +72,9 @@ try {
   await see(a, "Wishlist · 1");
   const b = await account(),
     c = await account();
-  const publicPage = await browser.newPage();
+  const publicPage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
   await publicPage.goto(a.url());
   await see(publicPage, "This list is private");
   await a.bringToFront();
@@ -85,8 +87,30 @@ try {
   await see(b, "Reserve solo");
   await click(a, "Publish list");
   await see(a, "Copy public link");
-  await publicPage.reload();
+  const opened = Date.now();
+  await publicPage.goto(a.url());
   await see(publicPage, "AirPods Pro");
+  await publicPage.screenshot({ path: "inventory.png" });
+  const start = Date.now();
+  await click(publicPage, "Sign in to reserve");
+  await publicPage.locator('dialog [data-action="register"]').click();
+  const newGuest = "guest-" + randomUUID().slice(0, 9);
+  console.log(newGuest);
+  await fill(publicPage, "name", newGuest);
+  await fill(publicPage, "password", randomUUID());
+  await publicPage.frameLocator("aside iframe").getByRole("button").waitFor();
+  await click(publicPage, "Create account");
+  await publicPage.locator(".picked [data-action=reserve]").waitFor();
+  await click(publicPage, "Reserve solo");
+  await see(publicPage, "Reserved until");
+  console.log(
+    "Account creation and reservation in ms",
+    Date.now() - start,
+    "from navigation",
+    Date.now() - opened,
+  );
+  await click(publicPage, "Release reservation");
+  await see(publicPage, "Reserve solo");
   await c.goto(a.url());
   await see(c, "Reserve solo");
   await click(b, "Reserve solo");
@@ -123,6 +147,7 @@ try {
     assert.equal(await field.inputValue(), amount);
     await click(p, "Pledge");
     await see(p, "Group chat");
+    await p.locator(".contributor .sprite").first().waitFor();
   }
   await click(c, "Volunteer to buy");
   await see(c, "Pass");
@@ -158,6 +183,7 @@ try {
       .then((t) => /votes|Reserved|pledged/.test(t))),
   );
   assert.equal(await a.locator("section details article").count(), 0);
+  await click(c, "Ask for shipping details");
   await fill(c, "note", "DibsOnDat shipping access check");
   await click(c, "Request shipping details");
   await see(c, "Request sent");

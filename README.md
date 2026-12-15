@@ -6,6 +6,11 @@ The host sees names only for shipping requests. Group members see each other and
 Select Refresh to get new messages and votes. The inbox shows the last 100 notices and messages.
 The calendar lists events that you host or join. Dates use India Standard Time.
 Use Friends to request or accept a connection, send a private message, or save a group.
+Select a character on the home page. You can share your birth month and day with accepted friends.
+Leave both fields private to remove your birthday. The app encrypts profile data.
+The home page shows upcoming birthdays, events and gift tasks.
+Friends shows the gifts you helped deliver to each friend.
+Sort wishes by priority or price. Guests can select a gift before sign-in and confirm the reservation after sign-in.
 A group invitation gives each current member access to that event.
 Removing a friend does not revoke a previous invitation. Expire the invite to revoke access.
 A friend who buys a gift can see your shipping address. Deny address overrides this access for the event.
@@ -45,8 +50,8 @@ Sharing payment details locks the group. Verify the payment details separately. 
    It writes a private invite to the clipboard.
 5. Run `node group-acceptance.mjs` to check five contributors on the live site.
    This creates a private event and checks chat access, votes and reservation release.
-
-6. Run `node community-acceptance.mjs` to check friends, invitations, messaging and roulette on the live site.
+6. Run `node community-acceptance.mjs` to check friends, invitations, messaging, roulette and character selection on the live site.
+7. Run `node inventory-acceptance.mjs` to import two products, change a priority and check both sort orders.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

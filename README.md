@@ -6,10 +6,16 @@ The host sees names only for shipping requests. Group members see each other and
 Select Refresh to get new messages and votes. The inbox shows the last 100 notices and messages.
 My events lists your events, invitations and past events. Dates use India Standard Time.
 Use Friends to request or accept a connection, send a private message, or save a group.
-Select a character on the home page. You can share your birth month and day with accepted friends.
+Open the avatar menu and select Character & birthday to choose a character. You can share your birth month and day with accepted friends.
 Leave both fields private to remove your birthday. The app encrypts profile data.
+Use Account settings to change the nickname on Home or hide your private wall.
+Home shows achievements and thank-you cards for gifts you helped send.
+The wall also shows up to five notes from current friends in your last 100 inbox entries.
+Use Write a wall note under Friends to send one. Private messages stay in the inbox.
 Open an event to see its wishlist. The level banner suggests a step for your next event.
 Select My birthday when you create an event to use your saved birthday. Check the date before you create the list.
+Choose a preset or select More occasions to fill in the event name and description.
+Owners can change the description on the event page. Anyone with event access can read it.
 Friends shows the gifts you helped deliver to each friend.
 Sort wishes by priority or price. Guests can select a gift before sign-in and confirm the reservation after sign-in.
 A group invitation gives each current member access to that event.
@@ -53,6 +59,7 @@ Sharing payment details locks the group. Verify the payment details separately. 
    This creates a private event and checks chat access, votes and reservation release.
 6. Run `node community-acceptance.mjs` to check friends, invitations, messaging, roulette and character selection on the live site.
 7. Run `node inventory-acceptance.mjs` to import two products, change a priority and check both sort orders.
+8. Run `node events-acceptance.mjs` to check all presets and open a past event on the live site.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

@@ -457,12 +457,6 @@ button {
   }
 }
 
-nav span {
-  max-width: min(44vw, 320px);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
 [data-op="pledge"] details {
   margin: 0;
 }
@@ -596,18 +590,25 @@ h2 {
   box-shadow: inset 0 -2px #f19249;
 }
 .profile {
-  width: fit-content;
-  max-width: 100%;
+  max-width: 840px;
+  margin: 28px auto;
+  overflow-wrap: anywhere;
 }
-.profile[open] {
-  width: 100%;
-  padding: 16px;
-  background: #211e39;
-  border-radius: 14px;
+.profile h2 {
+  margin-top: 0;
 }
 .profile form {
-  grid-template-columns: 1.45fr 1fr auto;
-  align-items: end;
+  gap: 26px;
+}
+.profile form button {
+  justify-self: start;
+}
+.profile.settings {
+  max-width: 600px;
+}
+.profile p {
+  margin: 0;
+  color: #ddd7ed;
 }
 fieldset {
   min-width: 0;
@@ -1026,7 +1027,6 @@ a.quest:hover {
   }
 }
 @media (max-width: 940px) {
-  .profile form,
   .hub {
     grid-template-columns: 1fr;
   }
@@ -1129,18 +1129,6 @@ a.quest:hover {
   .create {
     padding: 18px;
   }
-  nav:has(span) {
-    gap: 8px;
-  }
-  nav span {
-    max-width: 35vw;
-  }
-  nav:has(a) span {
-    display: none;
-  }
-  header:has(nav a) nav {
-    width: 100%;
-  }
 }
 
 .camp .hills,
@@ -1163,12 +1151,7 @@ a.quest:hover {
   .hero .hills {
     mask-image: none;
   }
-  header:has(nav span) nav {
-    width: 100%;
-  }
-  nav span {
-    max-width: 60vw;
-  }
+
   .roster .populated {
     order: -1;
   }
@@ -1238,10 +1221,212 @@ a.quest:hover {
     max-width: 64px;
   }
 }
-.another > summary {
-  border: 1px solid #625988;
-  background: #302b50;
-  border-radius: 12px;
-  padding: 14px 18px;
-  font: 700 18px Game;
+
+.account {
+  position: relative;
+  margin: 0;
+  z-index: 6;
+}
+.account summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #302952;
+  padding: 5px 10px;
+  border: 1px solid #7565aa;
+  border-radius: 16px;
+  list-style: none;
+}
+.account summary::-webkit-details-marker {
+  display: none;
+}
+.account summary .sprite {
+  height: 36px;
+}
+.account[open] summary {
+  border-color: #81f4ce;
+}
+.account[open] b {
+  transform: rotate(180deg);
+}
+.account > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  display: grid;
+  min-width: 228px;
+  background: #262240;
+  border: 1px solid #7663a5;
+  padding: 8px;
+  border-radius: 16px;
+  box-shadow: 0 12px 36px #08051abc;
+}
+.account a,
+.account button {
+  font: 700 16px Game;
+  text-align: left;
+  text-decoration: none;
+  padding: 13px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff7e7;
+  background: none;
+  box-shadow: none;
+}
+.account button {
+  color: #ffadc7;
+}
+.account a:hover,
+.account button:hover {
+  background: #423962;
+}
+.picker input {
+  margin: 0;
+}
+.picker label {
+  gap: 8px;
+  padding: 14px 4px;
+  font-size: 15px;
+}
+.picker .sprite {
+  height: 56px;
+}
+.medals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.medal {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 18px;
+}
+.medal h3 {
+  margin: 2px 0 4px;
+  font-size: 19px;
+}
+.medal p,
+.wall p {
+  margin: 0;
+  color: #c9c4e0;
+  font-size: 15px;
+}
+.medal small {
+  color: #b9b4cf;
+  font-size: 12px;
+}
+.medal i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #373356;
+  border: 3px solid #615b86;
+  box-shadow:
+    0 4px #15102f,
+    inset 0 0 0 3px #211d3e;
+  color: #aaa4d0;
+  border-radius: 50%;
+  font: 26px Game;
+  flex: none;
+  width: 50px;
+  height: 50px;
+}
+.medal.won {
+  background: linear-gradient(120deg, #42304d, #24203f);
+  border-color: #a87c50;
+}
+.won i {
+  background: #ffda63;
+  color: #7a3d21;
+  box-shadow:
+    0 4px #a65334,
+    inset 0 0 0 3px #ed953e;
+  border-color: #ffe998;
+}
+.won small {
+  color: #ffe16a;
+}
+.wall {
+  margin-top: 0;
+  border-top: 3px solid #ff99c9;
+  overflow-wrap: anywhere;
+}
+.wall p {
+  margin: 10px 0 14px;
+}
+.wall blockquote {
+  margin: 16px 0;
+  padding: 12px 0;
+  border-top: 1px solid #534671;
+  font-size: 14px;
+}
+.wall blockquote b {
+  color: #ffb3d7;
+}
+.events {
+  grid-template-columns: minmax(0, 1.2fr) minmax(370px, 1fr);
+}
+.presets button {
+  font-size: 15px;
+  margin: 0 6px 9px 0;
+  padding: 8px 11px;
+}
+.presets button:focus {
+  color: #81f4ce;
+}
+.about {
+  overflow-wrap: anywhere;
+  margin: 18px 0;
+}
+.about p {
+  white-space: pre-wrap;
+  margin: 6px 0;
+}
+.editabout {
+  margin: 12px 0 16px;
+}
+@media (max-width: 940px) {
+  .events {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .events .create {
+    grid-row: 1;
+  }
+  .events:has(.eventlink) .create {
+    grid-row: auto;
+  }
+}
+@media (max-width: 720px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .tabs a {
+    padding: 9px 0;
+    font-size: 14px;
+  }
+  .tabs a:nth-child(4) {
+    grid-column: 1/3;
+  }
+  .events:has(.eventlink) .create {
+    grid-row: 2;
+  }
+  nav:has(> a) {
+    width: 100%;
+  }
+  .medals {
+    grid-template-columns: 1fr;
+  }
+  .medal {
+    padding: 12px 16px;
+  }
+  .picker label {
+    font-size: 13px;
+  }
+  .hub {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

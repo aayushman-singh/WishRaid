@@ -55,22 +55,29 @@ export function community(db, vault) {
       }));
   }
   function handle(me, action, b, field) {
-    if (action === "profile") {
-      const { birthday, look } = b;
-      check(
-        typeof birthday === "string" &&
-          (!birthday ||
-            (/^\d\d-\d\d$/.test(birthday) &&
-              Number.isFinite(Date.parse("2000-" + birthday)) &&
-              new Date("2000-" + birthday).toISOString().slice(5, 10) ===
-                birthday)),
-        "Choose a valid month and day.",
-      );
-      check(
-        typeof look === "string" && /^[0-5]$/.test(look),
-        "Choose a character.",
-      );
-      const data = { birthday, look: Number(look) };
+    if (action === "profile" || action === "settings") {
+      const data = profile(me);
+      if (action === "settings") {
+        data.nickname = b.nickname === "" ? "" : field("nickname", 30);
+        check(["show", "hide"].includes(b.wall), "Choose a wall setting.");
+        data.wall = b.wall;
+      } else {
+        const { birthday, look } = b;
+        check(
+          typeof birthday === "string" &&
+            (!birthday ||
+              (/^\d\d-\d\d$/.test(birthday) &&
+                Number.isFinite(Date.parse("2000-" + birthday)) &&
+                new Date("2000-" + birthday).toISOString().slice(5, 10) ===
+                  birthday)),
+          "Choose a valid month and day.",
+        );
+        check(
+          typeof look === "string" && /^[0-5]$/.test(look),
+          "Choose a character.",
+        );
+        Object.assign(data, { birthday, look: Number(look) });
+      }
       q("INSERT OR REPLACE INTO profiles VALUES(?,?)").run(
         me,
         vault.seal("profile:" + me, data),
@@ -87,6 +94,7 @@ export function community(db, vault) {
         "accept",
         "disconnect",
         "direct",
+        "wall",
         "circle",
         "dropCircle",
       ].includes(action)
@@ -114,11 +122,11 @@ export function community(db, vault) {
     }
     const target = field("name", 254);
     check(target !== me, "Choose another account.");
-    if (action === "direct") {
+    if (action === "direct" || action === "wall") {
       check(friends.includes(target), "Add this friend first.");
       const message = field("message", 500);
-      notify(target, { from: me, text: message });
-      notify(me, { to: target, text: message });
+      notify(target, { from: me, text: message, wall: action === "wall" });
+      notify(me, { to: target, text: message, wall: action === "wall" });
     } else if (action === "connect") {
       check(
         q("SELECT 1 FROM users WHERE name=?").get(target),

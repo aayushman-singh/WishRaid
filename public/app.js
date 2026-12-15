@@ -1,3 +1,4 @@
+import { occasions } from "./occasions.js";
 import { names, character, characterIndex, hills } from "./characters.js";
 import { art } from "./art.js";
 const $ = (s) => document.querySelector(s),
@@ -136,7 +137,7 @@ function profileEditor() {
       const value = String(i + 1).padStart(2, "0");
       return `<option value="${value}" ${chosen === value ? "selected" : ""}>${labels ? labels[i] : i + 1}</option>`;
     }).join("");
-  return `<details class="profile"><summary>Character &amp; birthday</summary>
+  return `<section class="profile"><h2>Character &amp; birthday</h2>
  ${form(
    "profile",
    `<fieldset><legend>Your character</legend><div class="picker">${lines(names.map((n, i) => `<label><input type="radio" name="look" value="${i}" ${i === (look ?? characterIndex(state.me)) ? "checked" : ""}>${character(state.me, i)}<span>${n}</span></label>`))}</div></fieldset>
@@ -145,14 +146,14 @@ function profileEditor() {
  <label>Day<select name="day"><option value="">Private</option>${options(31, null, birthday?.slice(3))}</select></label></div></fieldset>`,
    "Save profile",
  )}
- </details>`;
+ <p>Leave both fields private to hide your birthday. Friends see the month and day only.</p></section>`;
 }
 function friendCard(n) {
   const person = state.roster.find((p) => p.name === n);
   const history = state.tasks.filter((t) => t.recipient === n);
   return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(n)}</h3>${person.birthday ? dayText(nextBirthday(person.birthday)) + " · " + countdown(nextBirthday(person.birthday)) : ""}</div></div>
  ${history.length ? `<details><summary>Your gifts to this friend · ${history.length}</summary>${lines(history.map((t) => `<p>${esc(t.gift)} · ${esc(t.date)}</p>`))}</details>` : ""}
- ${direct(n)}${named("disconnect", "Remove friend", n)}</div>`;
+ ${direct(n)}<details><summary>Write a wall note</summary>${form("wall", hidden("name", n) + input("message", "Note for their private wall"), "Send note")}</details>${named("disconnect", "Remove friend", n)}</div>`;
 }
 function taskCard(t) {
   return `<a class="quest" href="/?event=${t.id}&gift=${t.giftId}"><img alt="" referrerpolicy="no-referrer" src="${esc(t.image)}"><div><small>${esc(t.status)}${t.amount ? " · " + money.format(t.amount) : ""}</small><b>${esc(t.gift)}</b><span>${esc(t.title)}</span>
@@ -170,6 +171,87 @@ function calendarItem(e) {
     ? `<div class="quest">${body}</div>`
     : `<a class="quest eventlink" href="/?event=${e.id}">${body}<i aria-hidden="true">›</i></a>`;
 }
+function descriptionInput(value = "") {
+  return `<label>Description (optional)<textarea name="description" maxlength="2000" rows="4" placeholder="What are you celebrating? What should guests know?">${esc(value)}</textarea></label><span class="hint">Anyone with access to the event can read this.</span>`;
+}
+function presets() {
+  const choices = Object.keys(occasions);
+  return `<fieldset class="presets"><legend>Start with a preset</legend>${lines(choices.slice(0, 4).map((name) => button("preset", esc(name), `class="quiet" data-preset="${esc(name)}"`)))}<select aria-label="More occasions" id="occasion"><option value="">More occasions…</option>${lines(choices.slice(4).map((name) => `<option>${esc(name)}</option>`))}</select></fieldset>`;
+}
+function applyPreset(name) {
+  const title = $(".create [name=title]"),
+    description = $(".create [name=description]"),
+    date = $(".create [name=date]");
+  const edited =
+    (title.value && title.value !== title.dataset.preset) ||
+    (description.value && description.value !== description.dataset.preset);
+  if (
+    edited &&
+    !confirm("Replace the event name and description with this preset?")
+  )
+    return;
+  title.dataset.preset = title.value = name;
+  description.dataset.preset = description.value = occasions[name];
+  if (!date.value || date.value === date.dataset.preset) {
+    date.dataset.preset = date.value =
+      name === "My birthday" && state.profile.birthday
+        ? nextBirthday(state.profile.birthday)
+        : "";
+  }
+  date.focus();
+}
+function eventsPage() {
+  const today = indiaDate();
+  const current = state.lists.filter((e) => e.date >= today);
+  const past = state.lists.filter((e) => e.date < today).reverse();
+  const owned = current.filter((e) => e.owner);
+  const invited = current.filter((e) => !e.owner);
+  return `<div class="hub events"><div><h2>My events</h2>
+ ${lines(owned.map(calendarItem)) || '<p class="empty">No upcoming events. Create one to start a wishlist.</p>'}
+ ${invited.length ? `<h2>Invitations</h2>${lines(invited.map(calendarItem))}` : ""}
+ <h2>Past events</h2><div class="past">${lines(past.map(calendarItem)) || '<p class="empty">No past events yet.</p>'}</div></div>
+ <section class="create"><h2>Create an event</h2>${presets()}${form("create", input("title", "Event name") + input("date", "Event date", "date") + descriptionInput(), "Create private list")}<p>Each event has one wishlist. You can invite friends or publish it later.</p></section></div>`;
+}
+function accountSettings() {
+  return `<section class="profile settings"><h2>Account settings</h2><small>Signed in as</small><p>${esc(state.me)}</p>
+ ${form(
+   "settings",
+   `<label>Nickname on Home<input name="nickname" maxlength="30" value="${esc(state.profile.nickname || "")}" placeholder="${esc(state.me.split("@")[0])}"></label>
+ <label>Private wall<select name="wall"><option value="show">Show on Home</option><option value="hide" ${state.profile.wall === "hide" ? "selected" : ""}>Hide on Home</option></select></label>
+ <p>Only you can see your wall. Notes also appear in your inbox.</p>`,
+   "Save settings",
+ )}
+ <a href="/?view=profile">Edit character and birthday →</a></section>`;
+}
+function achievements() {
+  const badges = [
+    ["Wish maker", "Add a gift to your wishlist.", "★"],
+    ["Team player", "Pledge to a group gift.", "♥"],
+    ["Party leader", "Become the group buyer.", "♛"],
+    ["Gift courier", "Help deliver a gift.", "✦"],
+  ];
+  return `<h2>Achievements</h2><div class="medals">${lines(
+    badges.map(([name, goal, icon]) => {
+      const earned = state.badges.includes(name);
+      return `<article class="medal ${earned ? "won" : ""}"><i aria-hidden="true">${icon}</i><div><small>${earned ? "Earned" : "Locked"}</small><h3>${name}</h3><p>${goal}</p></div></article>`;
+    }),
+  )}</div>`;
+}
+function wall() {
+  if (state.profile.wall === "hide") return "";
+  const notes = state.inbox.filter(
+    (n) => n.wall && n.from && state.contacts.friends.includes(n.from),
+  );
+  const thanks = state.tasks.filter((t) => t.thanks);
+  return `<h2>My wall</h2><section class="wall"><small>Only you can see this</small>
+ ${lines(thanks.map((t) => `<blockquote><b>Thank you · ${esc(t.gift)}</b><p>${esc(t.thanks)}</p><a href="/?event=${t.id}&gift=${t.giftId}">View gift ›</a></blockquote>`))}
+ ${lines(notes.slice(0, 5).map((n) => `<blockquote><b>${esc(n.from)}</b> · ${esc(new Date(n.created).toLocaleDateString("en-IN"))}<p>${esc(n.text)}</p></blockquote>`))}
+ ${notes.length || thanks.length ? '<a href="/?view=inbox">Open inbox ›</a>' : '<p>Notes from friends and thank-you cards for gifts you helped send will appear here.</p><a href="/?view=friends">Write to a friend →</a>'}</section>`;
+}
+function accountMenu() {
+  return `<details class="account"><summary aria-label="Account menu">${character(state.me, event ? state.look : state.profile.look)}<b aria-hidden="true">⌄</b></summary>
+ <div><a href="/?view=profile">Character &amp; birthday</a><a href="/?view=settings">Account settings</a>${button("logout", "Sign out")}</div></details>`;
+}
 function basecamp() {
   const birthdays = state.roster
     .filter((p) => p.birthday)
@@ -179,45 +261,38 @@ function basecamp() {
       birthday: true,
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
-  const today = indiaDate();
-  const events = [...state.lists].sort((a, b) => a.date.localeCompare(b.date));
-  const current = events.filter((e) => e.date >= today);
-  const past = events.filter((e) => e.date < today).reverse();
-  const owned = current.filter((e) => e.owner);
-  const invited = current.filter((e) => !e.owner);
   const quests = state.tasks.filter(
     (t) => !["Delivered", "Archived"].includes(t.status),
   );
-  const player = state.me.split("@")[0];
-  const focus = owned[0];
+  const player = state.profile.nickname || state.me.split("@")[0];
+  const focus = state.lists.find((e) => e.owner && e.date >= indiaDate());
   const step = focus
     ? `<a class="button next" href="/?event=${focus.id}&step=${focus.count ? "share" : "add"}">${focus.count ? "Share wishlist" : "Add first gift"} <span aria-hidden="true">→</span></a>`
-    : button(
-        "newEvent",
-        "Create event <span aria-hidden='true'>→</span>",
-        'class="next"',
-      );
-  const create = `<section class="create">${owned.length ? "" : "<h2>Create an event</h2>"}${button("birthday", "My birthday", 'class="quiet"')}${form("create", input("title", "Event name") + input("date", "Event date", "date"), "Create private list")}<p>Each event has one wishlist. You can invite friends or publish it later.</p></section>`;
+    : '<a class="button next" href="/?view=events&step=create">Create event <span aria-hidden="true">→</span></a>';
   return `<div class="camp">${hills}<div class="campcopy"><small>Level ${1 + state.badges.length} · ${state.badges.length} of 4 badges</small>
  <h1>${esc(player)}</h1><div class="xp" aria-label="Badges earned">${[0, 1, 2, 3].map((i) => `<i class="${i < state.badges.length ? "earned" : ""}"></i>`).join("")}</div>
  <div class="earnedbadges">${lines(state.badges.map((x) => `<span class="badge">✦ ${esc(x)}</span>`)) || "Your first wish earns a badge."}</div>
  <div class="waypoint">Next${focus ? " · " + esc(focus.title) : ""}</div>${step}</div>
  <div class="champ">${character(state.me, state.profile.look)}</div></div>
- <div class="hub"><div>
- ${owned.length ? `<h2>My events</h2>${lines(owned.map(calendarItem))}` : create}
- ${invited.length ? `<h2>Invitations</h2>${lines(invited.map(calendarItem))}` : ""}
- ${past.length ? `<details><summary>Past events · ${past.length}</summary>${lines(past.map(calendarItem))}</details>` : ""}
- ${birthdays.length ? `<h2>Friends’ birthdays</h2>${lines(birthdays.map(calendarItem))}` : ""}
- ${quests.length ? `<h2>Active quests · ${quests.length}</h2>${lines(quests.map(taskCard))}` : ""}
- </div><div>${owned.length ? `<details class="another"><summary>Create an event</summary>${create}</details>` : ""}${profileEditor()}</div></div>`;
+ <div class="hub"><div>${achievements()}
+ ${quests.length ? `<h2>Active quests</h2>${lines(quests.map(taskCard))}` : ""}
+ </div><div>${wall()}${birthdays.length ? `<h2>Friends’ birthdays</h2>${lines(birthdays.map(calendarItem))}` : ""}</div></div>`;
 }
 function dashboard() {
   const { friends, incoming, outgoing, circles } = state.contacts;
-  const tab = ["tasks", "friends", "inbox"].includes(params.get("view"))
+  const tab = [
+    "tasks",
+    "friends",
+    "inbox",
+    "events",
+    "profile",
+    "settings",
+  ].includes(params.get("view"))
     ? params.get("view")
-    : "events";
+    : "home";
   const tabs = lines(
     [
+      ["home", "Home"],
       ["events", "My events"],
       ["tasks", "My gifts"],
       ["friends", "Friends"],
@@ -228,6 +303,9 @@ function dashboard() {
     ),
   );
   const head = `<div class="tabs">${tabs}</div>`;
+  if (tab === "profile") return head + profileEditor();
+  if (tab === "settings") return head + accountSettings();
+  if (tab === "events") return head + eventsPage();
   if (tab === "inbox")
     return (
       head +
@@ -235,7 +313,7 @@ function dashboard() {
       (lines(
         state.inbox.map(
           (n) =>
-            `<section class="${n.seen ? "" : "unread"}"><small>${esc(new Date(n.created).toLocaleString("en-IN"))}</small><p>${n.from ? "From " + esc(n.from) + " · " : n.to ? "To " + esc(n.to) + " · " : ""}${esc(n.text)}</p>${n.event ? `<a href="/?event=${n.event}">${esc(n.title)}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
+            `<section class="${n.seen ? "" : "unread"}"><small>${esc(new Date(n.created).toLocaleString("en-IN"))}</small><p>${n.wall ? "Wall note · " : ""}${n.from ? "From " + esc(n.from) + " · " : n.to ? "To " + esc(n.to) + " · " : ""}${esc(n.text)}</p>${n.event ? `<a href="/?event=${n.event}">${esc(n.title)}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
         ),
       ) || "<p>Your inbox is empty.</p>")
     );
@@ -530,13 +608,30 @@ function animateGift(id) {
 async function render() {
   state = await api("read");
   nav.innerHTML = state.me
-    ? `${event ? `<a href="/">My events</a><a href="/?view=inbox">Inbox (${state.unread})</a>` : ""}<span>${esc(state.me)}</span>${button("logout", "Sign out")}`
+    ? `${event ? `<a href="/?view=events">My events</a><a href="/?view=inbox">Inbox (${state.unread})</a>` : ""}${accountMenu()}`
     : button("login", "Sign in");
   if (!event) {
     main.innerHTML = home();
+    if ($("#occasion"))
+      $("#occasion").onchange = (e) => {
+        const name = e.target.value;
+        e.target.value = "";
+        if (name) applyPreset(name);
+      };
+    if (
+      state.me &&
+      params.get("view") === "events" &&
+      params.get("step") === "create"
+    ) {
+      $(".create [name=title]").focus();
+      params.delete("step");
+      history.replaceState(null, "", "/?" + params);
+    }
     return;
   }
   main.innerHTML = `<div class="eventtitle"><div><small>${state.live ? "Public" : "Private"} · ${esc(dayText(state.date))} · ${esc(countdown(state.date))}</small><h1>${esc(state.title)}</h1></div>${art}</div>
+ ${state.description ? `<div class="about"><small>About this event</small><p>${esc(state.description)}</p></div>` : ""}
+ ${state.owner ? `<details class="editabout"><summary>${state.description ? "Edit" : "Add"} description</summary>${form("description", descriptionInput(state.description), "Save description")}</details>` : ""}
  ${state.owner ? ownerTools() : games()}
  <div class="row inventoryhead"><h2>Wishlist · ${state.gifts.filter((g) => !g.archived).length}</h2><div><select aria-label="Sort gifts" id="sort"><option value="priority">Priority first</option><option value="price">Lowest price</option></select>${button("refresh", "Refresh", quiet)}</div></div>
  <div class="grid inventory">${inventory()}</div>${state.owner ? "" : guestTools()}`;
@@ -562,19 +657,7 @@ async function render() {
 }
 async function run(action, data = {}, el) {
   try {
-    if (action === "newEvent" || action === "birthday") {
-      const title = $(".create [name=title]");
-      const date = $(".create [name=date]");
-      if (action === "birthday") {
-        title.value = "My birthday";
-        if (state.profile.birthday)
-          date.value = nextBirthday(state.profile.birthday);
-      }
-      $(".create").scrollIntoView({ block: "center" });
-      return (action === "birthday" ? date : title).focus({
-        preventScroll: true,
-      });
-    }
+    if (action === "preset") return applyPreset(data.preset);
     if (action === "choose") {
       pendingGift = el.closest("[data-gift]").dataset.gift;
       return auth("login");
@@ -673,6 +756,8 @@ async function run(action, data = {}, el) {
       if (action === "logout") return location.assign("/");
     }
     await render();
+    if (action === "description") notice("Description saved");
+    if (action === "settings") notice("Settings saved");
     if (action === "profile") notice("Profile saved");
     if (action === "open") animateGift(el.closest("article").dataset.gift);
     if (action === "reserve") {
@@ -681,13 +766,20 @@ async function run(action, data = {}, el) {
     }
     if (action === "request") notice("Request sent");
     if (
-      ["inviteFriends", "direct", "reply", "mission", "thanks"].includes(action)
+      [
+        "inviteFriends",
+        "wall",
+        "direct",
+        "reply",
+        "mission",
+        "thanks",
+      ].includes(action)
     )
       notice("Sent");
     if (action === "mission")
       $('[data-op="mission"]').closest("details").open = true;
     if (["access", "address", "rotate", "reply"].includes(action))
-      $("details").open = true;
+      $(".management details").open = true;
   } catch (err) {
     notice(err.message);
   } finally {
@@ -695,7 +787,16 @@ async function run(action, data = {}, el) {
     if (action === "add") el.textContent = "Import gift";
   }
 }
+document.addEventListener("keydown", (e) => {
+  const menu = $(".account[open]");
+  if (menu && e.key === "Escape") {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  }
+});
 document.onclick = (e) => {
+  const menu = $(".account[open]");
+  if (menu && !menu.contains(e.target)) menu.open = false;
   const el = e.target.closest("[data-action]");
   if (el) run(el.dataset.action, { ...el.dataset }, el);
 };

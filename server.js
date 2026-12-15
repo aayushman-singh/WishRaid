@@ -171,12 +171,20 @@ app.post(
     if (me && people.handle(me, action, b, field)) return reply();
     if (action === "preview")
       return res.json(await preview(field("link", 2048)));
+    const description = () => {
+      check(
+        typeof b.description === "string" && b.description.length <= 2000,
+        "Use up to 2,000 characters for the description.",
+      );
+      return b.description.trim();
+    };
     if (action === "create") {
       endOfDay(field("date"));
       const e = {
         id: id(),
         owner: me,
         title: field("title"),
+        description: b.description === undefined ? "" : description(),
         date: field("date"),
         invite: id(),
         live: false,
@@ -231,6 +239,7 @@ app.post(
             title,
             gift: g.title,
             giftId: g.id,
+            thanks: g.thanks,
             image: g.image,
             date,
             recipient:
@@ -267,10 +276,10 @@ app.post(
         tasks,
         badges: [...badges],
         profile: people.profile(me),
-        roster: contacts.friends.map((name) => ({
-          name,
-          ...people.profile(name),
-        })),
+        roster: contacts.friends.map((name) => {
+          const { look, birthday } = people.profile(name);
+          return { name, look, birthday };
+        }),
         contacts,
         inbox,
         unread,
@@ -342,6 +351,8 @@ app.post(
       const { title, date, live } = e;
       const result = {
         me,
+        description: e.description,
+        look: me ? people.profile(me).look : undefined,
         title,
         date,
         live,
@@ -400,6 +411,9 @@ app.post(
     }
     if (owner) {
       switch (action) {
+        case "description":
+          e.description = description();
+          break;
         case "inviteFriends": {
           const names = b.circle
             ? contacts.circles.find((c) => c.label === b.circle)?.members
@@ -416,7 +430,7 @@ app.post(
             );
             if (m) m.key = e.invite;
             else e.members.push({ name, key: e.invite, access: "guest" });
-            notify(name, "You have a party invitation.");
+            notify(name, "You have an event invitation.");
           }
           break;
         }

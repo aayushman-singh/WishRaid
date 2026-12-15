@@ -1297,56 +1297,264 @@ a.quest:hover {
   gap: 12px;
 }
 .medal {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
+  text-align: left;
   margin: 0;
-  padding: 18px;
+  padding: 16px;
+  color: #f4eeff;
+  border: 1px solid #454269;
+  border-radius: 16px;
+  box-shadow: none;
+  background:
+    radial-gradient(circle at 46px 50%, #3c365f, transparent 45%), #221f3c;
 }
-.medal h3 {
-  margin: 2px 0 4px;
-  font-size: 19px;
+.medal:hover,
+.medal:focus-visible {
+  border-color: #a492ff;
 }
-.medal p,
+.medal.won {
+  background:
+    radial-gradient(circle at 18% 48%, #724457, transparent 52%),
+    linear-gradient(120deg, #402d4c, #272039);
+  border-color: #a87c50;
+}
+.legend {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.legend strong {
+  font: 700 19px/1.2 Game;
+}
+.legend span,
 .wall p {
-  margin: 0;
+  font: 500 15px/1.38 Space;
   color: #c9c4e0;
-  font-size: 15px;
 }
 .medal small {
-  color: #b9b4cf;
+  color: #aaa4ca;
   font-size: 12px;
 }
-.medal i {
+.medal:has(.shadow) .legend strong {
+  color: #e7e0ff;
+}
+.won small,
+.award-pop small,
+.showcase:has(.bright) small {
+  color: #ffe16a;
+}
+.emblem {
   position: relative;
   display: grid;
   place-items: center;
-  background: #373356;
-  border: 3px solid #615b86;
-  box-shadow:
-    0 4px #15102f,
-    inset 0 0 0 3px #211d3e;
-  color: #aaa4d0;
-  border-radius: 50%;
-  font: 26px Game;
+  width: 72px;
+  aspect-ratio: 1;
   flex: none;
-  width: 50px;
-  height: 50px;
+  isolation: isolate;
 }
-.medal.won {
-  background: linear-gradient(120deg, #42304d, #24203f);
-  border-color: #a87c50;
+.emblem svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 0 #170e2f) drop-shadow(0 0 6px #ffba6355);
 }
-.won i {
-  background: #ffda63;
-  color: #7a3d21;
+.emblem.shadow svg {
+  filter: saturate(0.18) brightness(0.39) drop-shadow(0 0 1.5px #a99bff)
+    drop-shadow(0 0 6px #957afa66);
+  opacity: 0.84;
+}
+.emblem.mystery svg {
+  filter: brightness(0) saturate(0) drop-shadow(0 0 1.5px #c5abff)
+    drop-shadow(0 0 6px #957afa88);
+  opacity: 0.77;
+}
+.emblem i {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 10%;
+  height: 10%;
+  background: #fff2b5;
+  clip-path: polygon(
+    50% 0,
+    63% 37%,
+    100% 50%,
+    63% 63%,
+    50% 100%,
+    37% 63%,
+    0 50%,
+    37% 37%
+  );
+  transform: rotate(var(--angle)) translateY(-500%);
+  opacity: 0;
+  pointer-events: none;
+}
+.shadow i {
+  background: #c9bfff;
+}
+.emblem i:nth-child(3n) {
+  opacity: 0.7;
+}
+.showcase {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 20px 0 0;
+  background: radial-gradient(ellipse at 50% 36%, #534282, transparent 61%);
+}
+.showcase .emblem {
+  width: min(160px, 45vw);
+  margin: 18px 0 32px;
+}
+.showcase h2 {
+  margin: 6px 0;
+}
+.showcase p {
+  color: #d9d0f5;
+  margin: 4px 0;
+}
+.award-pop {
+  position: fixed;
+  z-index: 15;
+  pointer-events: none;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 28px 12px 20px;
+  width: max-content;
+  max-width: 94vw;
+  background: radial-gradient(circle at 16% 50%, #84485c, #392954 38%, #201a39);
+  border: 2px solid #ffda78;
   box-shadow:
-    0 4px #a65334,
-    inset 0 0 0 3px #ed953e;
-  border-color: #ffe998;
+    0 6px 0 #98572b,
+    0 16px 40px #08051a99;
+  border-radius: 20px;
 }
-.won small {
-  color: #ffe16a;
+.award-pop strong {
+  display: block;
+  font: 700 22px Game;
+}
+.award-pop small {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .emblem svg {
+    animation: sway 5s ease-in-out infinite;
+  }
+  .medal:nth-child(even) svg {
+    animation-delay: -2.2s;
+  }
+  .medal:nth-child(3n) svg {
+    animation-delay: -1.4s;
+  }
+  .emblem i {
+    animation: glint 4.6s var(--delay) infinite;
+  }
+  .medal:hover svg,
+  .medal:focus-visible svg {
+    animation: inspectAward 0.7s ease-out;
+  }
+  .award-pop {
+    animation: arrive 4.4s both;
+  }
+  .award-pop svg,
+  .showcase .bright svg {
+    animation: prize 0.85s cubic-bezier(0.19, 0.7, 0.34, 1.22) both;
+  }
+  .award-pop .emblem i,
+  .showcase .bright i {
+    animation:
+      burst 1.25s 0.32s both,
+      glint 2.6s 1.58s infinite;
+  }
+  @keyframes sway {
+    0%,
+    100% {
+      transform: translateY(1px) rotate(-4deg);
+    }
+    50% {
+      transform: translateY(-3px) rotate(4deg);
+    }
+  }
+  @keyframes glint {
+    0%,
+    56%,
+    100% {
+      opacity: 0;
+      scale: 0.5;
+    }
+    72% {
+      opacity: 1;
+      scale: 1.05;
+    }
+  }
+  @keyframes inspectAward {
+    0% {
+      transform: rotate(-4deg);
+    }
+    45% {
+      transform: rotate(9deg) scale(1.16);
+    }
+    100% {
+      transform: rotate(-4deg);
+    }
+  }
+  @keyframes arrive {
+    0%,
+    100% {
+      opacity: 0;
+      transform: translateY(-130%);
+    }
+    10%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes prize {
+    0% {
+      transform: scale(0.18) rotate(-40deg);
+      filter: brightness(0);
+    }
+    48% {
+      transform: scale(1.18) rotate(8deg);
+      filter: brightness(1.9) drop-shadow(0 0 12px #ffe672);
+    }
+    100% {
+      transform: scale(1) rotate(0);
+    }
+  }
+  @keyframes burst {
+    0% {
+      opacity: 0;
+      transform: rotate(var(--angle)) translateY(-240%);
+    }
+    28% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(var(--angle)) translateY(-820%);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .medal {
+    transition: none;
+  }
+  .medal:hover {
+    transform: none;
+  }
 }
 .wall {
   margin-top: 0;

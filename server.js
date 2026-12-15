@@ -1,3 +1,4 @@
+import { awards } from "./awards.js";
 import { openVault } from "./vault.js";
 import { community } from "./community.js";
 import {
@@ -26,6 +27,7 @@ const vault = openVault(
   process.env.DB ? process.env.WISH_KEY : "wish.db.key",
 );
 const people = community(db, vault);
+const honors = awards(db, vault);
 const origin = process.env.ORIGIN || "http://localhost:3548",
   google = process.env.GOOGLE_CLIENT_ID;
 function resetElection(g) {
@@ -168,6 +170,7 @@ app.post(
       return reply();
     }
     if (action !== "read") check(me, "Sign in first.");
+    if (action === "claimBadges") return res.json(honors.claim(me));
     if (me && people.handle(me, action, b, field)) return reply();
     if (action === "preview")
       return res.json(await preview(field("link", 2048)));
@@ -201,8 +204,7 @@ app.post(
     if (!b.event && action === "read") {
       if (!me) return res.json({ lists: [] });
       const lists = [],
-        tasks = [],
-        badges = new Set();
+        tasks = [];
       for (const r of q("SELECT id,body FROM events").all()) {
         const e = vault.read(r.id, r.body);
         const owner = e.owner === me;
@@ -224,16 +226,10 @@ app.post(
           count: e.gifts.filter((g) => !g.archived).length,
           live: e.live,
         });
-        if (owner) {
-          if (e.gifts.length) badges.add("Wish maker");
-          continue;
-        }
+        if (owner) continue;
         for (const g of e.gifts) {
           const pledge = g.team.find((p) => p.name === me);
           if (g.solo !== me && !pledge) continue;
-          if (pledge) badges.add("Team player");
-          if (g.buyer === me) badges.add("Party leader");
-          if (g.delivered) badges.add("Gift courier");
           tasks.push({
             id,
             title,
@@ -274,7 +270,7 @@ app.post(
         me,
         lists,
         tasks,
-        badges: [...badges],
+        ...honors.status(me, true),
         profile: people.profile(me),
         roster: contacts.friends.map((name) => {
           const { look, birthday } = people.profile(name);
@@ -338,6 +334,7 @@ app.post(
       db.exec("BEGIN IMMEDIATE");
       try {
         q("UPDATE events SET body=? WHERE id=?").run(vault.seal(e.id, e), e.id);
+        honors.record(e);
         for (const [name, content] of notices) people.notify(name, content);
         db.exec("COMMIT");
       } catch (error) {
@@ -351,6 +348,7 @@ app.post(
       const { title, date, live } = e;
       const result = {
         me,
+        ...(me && honors.status(me)),
         description: e.description,
         look: me ? people.profile(me).look : undefined,
         title,

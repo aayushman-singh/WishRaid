@@ -1,3 +1,4 @@
+import { achievementGrid, previewBadge, celebrate } from "./badges.js";
 import { occasions } from "./occasions.js";
 import { names, character, characterIndex, hills } from "./characters.js";
 import { art } from "./art.js";
@@ -44,6 +45,7 @@ let googleStatus = "Loading Google sign-in…";
 function showGoogle() {
   if (!dialog.open || !config.google) return;
   const slot = $("aside");
+  if (!slot) return;
   slot.textContent = googleStatus;
   if (!googleStatus)
     window.google.accounts.id.renderButton(slot, {
@@ -223,20 +225,6 @@ function accountSettings() {
  )}
  <a href="/?view=profile">Edit character and birthday →</a></section>`;
 }
-function achievements() {
-  const badges = [
-    ["Wish maker", "Add a gift to your wishlist.", "★"],
-    ["Team player", "Pledge to a group gift.", "♥"],
-    ["Party leader", "Become the group buyer.", "♛"],
-    ["Gift courier", "Help deliver a gift.", "✦"],
-  ];
-  return `<h2>Achievements</h2><div class="medals">${lines(
-    badges.map(([name, goal, icon]) => {
-      const earned = state.badges.includes(name);
-      return `<article class="medal ${earned ? "won" : ""}"><i aria-hidden="true">${icon}</i><div><small>${earned ? "Earned" : "Locked"}</small><h3>${name}</h3><p>${goal}</p></div></article>`;
-    }),
-  )}</div>`;
-}
 function wall() {
   if (state.profile.wall === "hide") return "";
   const notes = state.inbox.filter(
@@ -264,17 +252,18 @@ function basecamp() {
   const quests = state.tasks.filter(
     (t) => !["Delivered", "Archived"].includes(t.status),
   );
+  const earned = state.badges.filter((b) => b.won);
   const player = state.profile.nickname || state.me.split("@")[0];
   const focus = state.lists.find((e) => e.owner && e.date >= indiaDate());
   const step = focus
     ? `<a class="button next" href="/?event=${focus.id}&step=${focus.count ? "share" : "add"}">${focus.count ? "Share wishlist" : "Add first gift"} <span aria-hidden="true">→</span></a>`
     : '<a class="button next" href="/?view=events&step=create">Create event <span aria-hidden="true">→</span></a>';
-  return `<div class="camp">${hills}<div class="campcopy"><small>Level ${1 + state.badges.length} · ${state.badges.length} of 4 badges</small>
- <h1>${esc(player)}</h1><div class="xp" aria-label="Badges earned">${[0, 1, 2, 3].map((i) => `<i class="${i < state.badges.length ? "earned" : ""}"></i>`).join("")}</div>
- <div class="earnedbadges">${lines(state.badges.map((x) => `<span class="badge">✦ ${esc(x)}</span>`)) || "Your first wish earns a badge."}</div>
+  return `<div class="camp">${hills}<div class="campcopy"><small>Level ${1 + earned.length} · ${earned.length} of ${state.badges.length} badges</small>
+ <h1>${esc(player)}</h1><div class="xp" aria-label="Badges earned">${state.badges.map((_, i) => `<i class="${i < earned.length ? "earned" : ""}"></i>`).join("")}</div>
+ <div class="earnedbadges">${lines(earned.slice(-3).map((x) => `<span class="badge">✦ ${esc(x.name)}</span>`)) || "Your first wish earns a badge."}</div>
  <div class="waypoint">Next${focus ? " · " + esc(focus.title) : ""}</div>${step}</div>
  <div class="champ">${character(state.me, state.profile.look)}</div></div>
- <div class="hub"><div>${achievements()}
+ <div class="hub"><div>${achievementGrid(state.badges)}
  ${quests.length ? `<h2>Active quests</h2>${lines(quests.map(taskCard))}` : ""}
  </div><div>${wall()}${birthdays.length ? `<h2>Friends’ birthdays</h2>${lines(birthdays.map(calendarItem))}` : ""}</div></div>`;
 }
@@ -605,8 +594,27 @@ function animateGift(id) {
   card.append(stage);
   setTimeout(() => stage.remove(), 1550);
 }
+let announcing = false;
+async function showAwards() {
+  if (announcing || document.hidden || !state?.hasAwards) return;
+  announcing = true;
+  try {
+    while (state.hasAwards && !document.hidden) {
+      const current = state;
+      const { badge, more } = await api("claimBadges");
+      current.hasAwards = more;
+      if (badge) await celebrate(badge);
+    }
+  } catch (error) {
+    notice(error.message);
+  } finally {
+    announcing = false;
+  }
+}
+document.addEventListener("visibilitychange", showAwards);
 async function render() {
   state = await api("read");
+  showAwards();
   nav.innerHTML = state.me
     ? `${event ? `<a href="/?view=events">My events</a><a href="/?view=inbox">Inbox (${state.unread})</a>` : ""}${accountMenu()}`
     : button("login", "Sign in");
@@ -657,6 +665,8 @@ async function render() {
 }
 async function run(action, data = {}, el) {
   try {
+    if (action === "previewBadge")
+      return previewBadge(dialog, state.badges[Number(data.id)]);
     if (action === "preset") return applyPreset(data.preset);
     if (action === "choose") {
       pendingGift = el.closest("[data-gift]").dataset.gift;

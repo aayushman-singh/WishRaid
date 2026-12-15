@@ -7,6 +7,8 @@ StateDirectory=wishraid
 WorkingDirectory=/opt/wishraid
 Environment=ORIGIN=https://dibsondat.aayushman.dev
 Environment=DB=/var/lib/wishraid/wish.db
+LoadCredential=key:/etc/wishraid.key
+Environment=WISH_KEY=%d/key
 EnvironmentFile=-/etc/wishraid.env
 ExecStart=/usr/bin/node server.js
 Restart=on-failure

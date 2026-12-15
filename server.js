@@ -1,3 +1,14 @@
+import { openVault } from "./vault.js";
+import { community } from "./community.js";
+import {
+  paise,
+  total,
+  endOfDay,
+  expire,
+  describe,
+  updateWish,
+  recordProgress,
+} from "./gifting.js";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { DatabaseSync } from "node:sqlite";
@@ -10,6 +21,11 @@ db.exec(
   "CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,hash BLOB); CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER); CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY,body TEXT)",
 );
 const q = (s) => db.prepare(s);
+const vault = openVault(
+  db,
+  process.env.DB ? process.env.WISH_KEY : "wish.db.key",
+);
+const people = community(db, vault);
 const origin = process.env.ORIGIN || "http://localhost:3548",
   google = process.env.GOOGLE_CLIENT_ID;
 function resetElection(g) {
@@ -33,8 +49,8 @@ function releaseInaccessible(e) {
       .map((m) => m.name),
   );
   for (const g of e.gifts) {
-    if (removed.has(g.solo)) delete g.solo;
-    if (!g.upi) removeContributors(g, removed);
+    if (!g.purchased && removed.has(g.solo)) delete g.solo;
+    if (!g.purchased && !g.upi) removeContributors(g, removed);
   }
 }
 const app = express();
@@ -152,9 +168,11 @@ app.post(
       return reply();
     }
     if (action !== "read") check(me, "Sign in first.");
+    if (me && people.handle(me, action, b, field)) return reply();
     if (action === "preview")
       return res.json(await preview(field("link", 2048)));
     if (action === "create") {
+      endOfDay(field("date"));
       const e = {
         id: id(),
         owner: me,
@@ -166,33 +184,91 @@ app.post(
         members: [],
         gifts: [],
       };
-      q("INSERT INTO events VALUES(?,?)").run(e.id, JSON.stringify(e));
+      q("INSERT INTO events VALUES(?,?)").run(e.id, vault.seal(e.id, e));
       return res.json({ id: e.id });
     }
+    const contacts = me ? people.contacts(me) : null;
+    const inbox = me && action === "read" ? people.inbox(me) : [];
+    const unread = inbox.filter((n) => !n.seen).length;
     if (!b.event && action === "read") {
-      const lists = me
-        ? q("SELECT body FROM events")
-            .all()
-            .map((r) => JSON.parse(r.body))
-            .filter(
-              (e) =>
-                e.owner === me ||
-                e.members.some(
-                  (m) => m.name === me && (e.live || m.key === e.invite),
-                ),
-            )
-            .map(({ id, title, date }) => ({ id, title, date }))
-        : [];
-      return res.json({ me, lists });
+      if (!me) return res.json({ lists: [] });
+      const lists = [],
+        tasks = [],
+        badges = new Set();
+      for (const r of q("SELECT id,body FROM events").all()) {
+        const e = vault.read(r.id, r.body);
+        const owner = e.owner === me;
+        const member = e.members.find((m) => m.name === me);
+        if (
+          !owner &&
+          (!member ||
+            member.access === "blocked" ||
+            (!e.live && member.key !== e.invite))
+        )
+          continue;
+        expire(e);
+        const { id, title, date } = e;
+        lists.push({ id, title, date, owner });
+        if (owner) {
+          if (e.gifts.length) badges.add("Wish maker");
+          continue;
+        }
+        for (const g of e.gifts) {
+          const pledge = g.team.find((p) => p.name === me);
+          if (g.solo !== me && !pledge) continue;
+          if (pledge) badges.add("Team player");
+          if (g.buyer === me) badges.add("Party leader");
+          if (g.delivered) badges.add("Gift courier");
+          tasks.push({
+            id,
+            title,
+            gift: g.title,
+            expiresAt: g.expiresAt,
+            deadline: g.deadline,
+            amount: pledge?.amount,
+            status: g.delivered
+              ? "Delivered"
+              : g.purchased
+                ? "Purchased"
+                : g.archived
+                  ? "Archived"
+                  : g.solo === me
+                    ? "Reserved"
+                    : g.buyer === me
+                      ? "Buy for group"
+                      : pledge?.received
+                        ? "Payment confirmed"
+                        : pledge?.sent
+                          ? "Awaiting receipt"
+                          : g.upi
+                            ? "Payment due"
+                            : "Pledged",
+          });
+        }
+      }
+      lists.sort((a, b) => a.date.localeCompare(b.date));
+      return res.json({
+        me,
+        lists,
+        tasks,
+        badges: [...badges],
+        contacts,
+        inbox,
+        unread,
+      });
     }
-    const row = q("SELECT body FROM events WHERE id=?").get(field("event"));
+    const row = q("SELECT id,body FROM events WHERE id=?").get(field("event"));
     check(row, "List unavailable.");
-    const e = JSON.parse(row.body),
+    const e = vault.read(row.id, row.body),
       owner = e.owner === me;
-
+    expire(e);
     const member = e.members.find((m) => m.name === me);
     const invited = b.invite === e.invite || member?.key === e.invite;
     check(owner || e.live || invited, "This list is private.");
+    const notices = new Map();
+    function notify(name, text) {
+      if (name !== me) notices.set(name, { event: e.id, title: e.title, text });
+    }
     const save = () => {
       if (!owner && !member && action !== "request")
         e.members.push({
@@ -201,12 +277,48 @@ app.post(
           key: invited ? e.invite : null,
         });
       else if (member && invited) member.key = e.invite;
-      q("UPDATE events SET body=? WHERE id=?").run(JSON.stringify(e), e.id);
+      const groupActions = {
+        pledge: "A new pledge arrived.",
+        change: "A pledge changed.",
+        leave: "Someone left the group.",
+        chat: "New group message.",
+        volunteer: "A buyer volunteered.",
+        vote: "The buyer vote changed.",
+        pass: "A contributor passed.",
+        payment: "Payment details are ready.",
+        purchase: "The buyer purchased the gift.",
+        deliver: "The gift arrived.",
+        withdraw: "The buyer withdrew.",
+        thanks: "You received a thank-you card.",
+        edit: "The host updated this wish.",
+        archive: "The host archived this wish.",
+        restore: "The host restored this wish.",
+      };
+      if (gift && Object.hasOwn(groupActions, action)) {
+        for (const name of [gift.solo, ...gift.team.map((p) => p.name)])
+          if (name) notify(name, gift.title + " · " + groupActions[action]);
+      }
+      if (action === "deliver")
+        notify(e.owner, "A gift arrived. Open it on the event date.");
+      if (action === "sent")
+        notify(
+          gift.buyer,
+          "A contributor reported a transfer. Check your account.",
+        );
+      if (action === "received")
+        notify(b.name, "The buyer confirmed your transfer.");
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        q("UPDATE events SET body=? WHERE id=?").run(vault.seal(e.id, e), e.id);
+        for (const [name, content] of notices) people.notify(name, content);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
       return reply();
     };
     const gift = e.gifts.find((g) => g.id === b.gift);
-    const paise = (value) => Math.round(value * 100);
-    const total = (g) => g.team.reduce((n, p) => n + paise(p.amount), 0);
     if (action === "read") {
       const { title, date, live } = e;
       const result = {
@@ -215,55 +327,79 @@ app.post(
         date,
         live,
         owner,
+        unread,
         access: member?.access,
+        friends: owner ? contacts.friends : undefined,
+        circles: owner ? contacts.circles : undefined,
+        thread:
+          !owner && member?.access !== "blocked" ? member?.thread : undefined,
+        missions:
+          !owner && me && invited && member?.access !== "blocked"
+            ? (e.missions || [])
+                .filter((m) => m.key === e.invite)
+                .map(({ text, name }) => ({ text, name }))
+            : undefined,
         invited: b.invite === e.invite,
       };
       if (owner)
         Object.assign(result, {
           members: e.members
             .filter((m) => m.note)
-            .map(({ name, note, access }) => ({ name, note, access })),
+            .map(({ name, note, access, thread }) => ({
+              name,
+              note,
+              access,
+              thread,
+            })),
           invite: e.invite,
           address: e.address,
         });
-      result.gifts = e.gifts.map((g) => {
-        const { id, title, image, link, price } = g;
-        const item = {
-          id,
-          title,
-          image,
-          link,
-          price,
-          outOfStock: g.outOfStock,
-        };
-        if (owner || !me || member?.access === "blocked") return item;
-        const mine = g.team.find((p) => p.name === me);
-        Object.assign(item, {
-          reserved: !!g.solo,
-          mine: g.solo === me,
-          total: total(g) / 100,
-        });
-        if (mine)
-          Object.assign(item, {
-            team: g.team.map(({ name, amount, ready, vote }) => ({
-              name,
-              amount,
-              ready,
-              vote,
-            })),
-            buyer: g.buyer,
-
-            messages: g.messages.slice(mine.joinedAtMessage),
-            upi: g.upi,
-          });
-        if (member?.access === "friend" && (item.mine || g.buyer === me))
-          item.address = e.address;
-        return item;
-      });
+      const trusted =
+        member?.access === "friend" ||
+        (contacts?.friends.includes(e.owner) && member?.access !== "denied");
+      result.gifts = e.gifts
+        .map((g) =>
+          describe(
+            g,
+            me,
+            owner,
+            member?.access === "blocked",
+            trusted ? e.address : undefined,
+            e.date,
+          ),
+        )
+        .filter(Boolean);
       return res.json(result);
     }
     if (owner) {
       switch (action) {
+        case "inviteFriends": {
+          const names = b.circle
+            ? contacts.circles.find((c) => c.label === b.circle)?.members
+            : [b.name];
+          check(
+            names?.length && names.every((n) => contacts.friends.includes(n)),
+            "Choose a friend or group.",
+          );
+          for (const name of names) {
+            const m = e.members.find((m) => m.name === name);
+            check(
+              m?.access !== "blocked",
+              "Remove blocked guests from the invitation.",
+            );
+            if (m) m.key = e.invite;
+            else e.members.push({ name, key: e.invite, access: "guest" });
+            notify(name, "You have a party invitation.");
+          }
+          break;
+        }
+        case "reply": {
+          const m = e.members.find((m) => m.name === b.name);
+          check(m?.note && m.access !== "blocked", "Request unavailable.");
+          (m.thread ??= []).push({ host: true, text: field("message", 500) });
+          notify(m.name, "The host replied to your shipping request.");
+          break;
+        }
         case "publish":
           e.live = !e.live;
           break;
@@ -276,10 +412,12 @@ app.post(
         case "access": {
           const m = e.members.find((m) => m.name === b.name);
           check(
-            m && ["guest", "friend", "blocked"].includes(b.access),
+            m?.note &&
+              ["guest", "friend", "blocked", "denied"].includes(b.access),
             "Invalid access.",
           );
           m.access = b.access;
+          notify(m.name, "The host updated your shipping request.");
           break;
         }
         case "add": {
@@ -303,10 +441,22 @@ app.post(
           break;
         }
         default:
-          check(false, "Owner action unavailable.");
+          updateWish(gift, action, b, field, e.date);
       }
       if (["access", "rotate", "publish"].includes(action))
         releaseInaccessible(e);
+      return save();
+    }
+    if (action === "mission") {
+      check(
+        invited && member?.access !== "blocked",
+        "Use a private invitation for secret missions.",
+      );
+      (e.missions ??= []).push({
+        text: field("message", 350),
+        name: me,
+        key: e.invite,
+      });
       return save();
     }
     if (action === "request") {
@@ -316,13 +466,28 @@ app.post(
         access: "guest",
         key: invited ? e.invite : null,
       };
-      m.note = field("note", 300);
+      const note = field("note", 300);
+      if (m.note) (m.thread ??= []).push({ host: false, text: note });
+      else m.note = note;
+      notify(e.owner, "A guest sent a shipping request.");
       if (!member) e.members.push(m);
       return save();
     }
     check(member?.access !== "blocked" && gift, "Request access first.");
     const g = gift;
+    if (recordProgress(g, me, action, b, field)) return save();
+    if (g.purchased)
+      check(["chat", "payment"].includes(action), "Already purchased.");
+    if (g.archived)
+      check(
+        ["chat", "leave", "release"].includes(action) ||
+          (g.purchased && action === "payment"),
+        "The owner archived this gift.",
+      );
+    if (g.deadline && ["pledge", "change"].includes(action))
+      check(Date.now() <= endOfDay(g.deadline), "Pledges are closed.");
     if (action === "release" && g.solo === me) {
+      delete g.expiresAt;
       delete g.solo;
       return save();
     }
@@ -330,20 +495,26 @@ app.post(
     if (action === "reserve") {
       check(!g.team.length, "Group already started.");
       g.solo = me;
+      g.expiresAt = Date.now() + 48 * 3600000;
       return save();
     }
     const mine = g.team.find((p) => p.name === me);
-    if (action === "pledge") {
+    if (action === "pledge" || action === "change") {
       const amount = Number(b.amount);
       check(
         !g.buyer &&
-          !mine &&
+          (action === "change" ? !!mine : !mine) &&
           /^\d+(\.\d{1,2})?$/.test(String(b.amount)) &&
           amount > 0 &&
-          paise(amount) + total(g) <= paise(g.price),
+          paise(amount) + total(g) - (mine ? paise(mine.amount) : 0) <=
+            paise(g.price),
         "Check pledge amount or refresh this list.",
       );
-      g.team.push({ name: me, amount, joinedAtMessage: g.messages.length });
+      if (mine) {
+        mine.amount = amount;
+        resetElection(g);
+      } else
+        g.team.push({ name: me, amount, joinedAtMessage: g.messages.length });
       return save();
     }
     check(mine, "Join the group first.");

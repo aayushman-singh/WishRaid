@@ -16,6 +16,7 @@ async function account() {
   const name = "accept-" + randomUUID().slice(0, 10);
   await fill(p, "name", name);
   await fill(p, "password", randomUUID());
+  await p.frameLocator("aside iframe").getByRole("button").waitFor();
   await click(p, "Create account");
   await see(p, "New party");
   console.log(name);
@@ -57,6 +58,18 @@ try {
   await click(a, "Import gift");
   await see(a, "This gift is already on the list.");
   assert.equal(await a.locator("[data-gift]").count(), 1);
+  await a.getByText("Edit wish", { exact: true }).click();
+  await a.selectOption("[name=priority]", "Must have");
+  await a.fill("[name=note]", "DibsOnDat wishlist acceptance");
+  await click(a, "Save wish");
+  await a.locator("[data-gift] > p").filter({ hasText: "Must have" }).waitFor();
+  await a.getByText("Edit wish", { exact: true }).click();
+  a.once("dialog", (d) => d.accept());
+  await click(a, "Archive wish");
+  await see(a, "Archived by owner");
+  await a.getByText("Edit wish", { exact: true }).click();
+  await click(a, "Restore wish");
+  await see(a, "Wishlist · 1");
   const b = await account(),
     c = await account();
   const publicPage = await browser.newPage();
@@ -78,6 +91,10 @@ try {
   await see(c, "Reserve solo");
   await click(b, "Reserve solo");
   await see(b, "Release reservation");
+  await see(b, "Reserved until");
+  await see(b, "DibsOnDat wishlist acceptance");
+  b.once("dialog", (d) => d.dismiss());
+  await click(b, "Mark purchased");
   await c.reload();
   await see(c, "Reserved");
   await click(b, "Release reservation");
@@ -90,8 +107,17 @@ try {
         ? Math.floor(price / 2) + 0.25
         : price - Math.floor(price / 2) - 0.25
     ).toFixed(2);
-    await fill(p, "amount", amount);
-    const field = p.locator("[name=amount]");
+    if (p === b) {
+      await p.getByText("Split equally", { exact: true }).click();
+      await p.fill("[name=count]", "2");
+      await click(p, "Calculate my share");
+      assert.equal(
+        Number(await p.inputValue("[data-op=pledge] [name=amount]")),
+        Math.ceil(price * 50) / 100,
+      );
+    }
+    await p.fill("[data-op=pledge] [name=amount]", amount);
+    const field = p.locator("[data-op=pledge] [name=amount]");
     await field.hover();
     await p.mouse.wheel(0, 150);
     assert.equal(await field.inputValue(), amount);
@@ -131,13 +157,18 @@ try {
       .innerText()
       .then((t) => /votes|Reserved|pledged/.test(t))),
   );
-  assert.equal(await a.locator("details article").count(), 0);
+  assert.equal(await a.locator("section details article").count(), 0);
   await fill(c, "note", "DibsOnDat shipping access check");
   await click(c, "Request shipping details");
   await see(c, "Request sent");
   await a.reload();
-  await a.locator("summary").click();
+  await a.getByText("Party access and shipping").click();
   await see(a, "DibsOnDat shipping access check");
+  await a.fill("[data-op=reply] [name=message]", "Private request check");
+  await click(a, "Reply privately");
+  await see(a, "Private request check");
+  await c.reload();
+  await see(c, "Private request check");
   await click(a, "Add friend");
   await see(a, "· friend");
   a.once("dialog", (d) => d.accept());

@@ -208,7 +208,14 @@ app.post(
           continue;
         expire(e);
         const { id, title, date } = e;
-        lists.push({ id, title, date, owner });
+        lists.push({
+          id,
+          title,
+          date,
+          owner,
+          count: e.gifts.filter((g) => !g.archived).length,
+          live: e.live,
+        });
         if (owner) {
           if (e.gifts.length) badges.add("Wish maker");
           continue;
@@ -223,6 +230,13 @@ app.post(
             id,
             title,
             gift: g.title,
+            giftId: g.id,
+            image: g.image,
+            date,
+            recipient:
+              g.delivered && contacts.friends.includes(e.owner)
+                ? e.owner
+                : undefined,
             expiresAt: g.expiresAt,
             deadline: g.deadline,
             amount: pledge?.amount,
@@ -252,6 +266,11 @@ app.post(
         lists,
         tasks,
         badges: [...badges],
+        profile: people.profile(me),
+        roster: contacts.friends.map((name) => ({
+          name,
+          ...people.profile(name),
+        })),
         contacts,
         inbox,
         unread,
@@ -369,6 +388,14 @@ app.post(
           ),
         )
         .filter(Boolean);
+      const looks = new Map();
+      for (const g of result.gifts) {
+        for (const player of g.team ?? []) {
+          if (!looks.has(player.name))
+            looks.set(player.name, people.profile(player.name).look);
+          player.look = looks.get(player.name);
+        }
+      }
       return res.json(result);
     }
     if (owner) {

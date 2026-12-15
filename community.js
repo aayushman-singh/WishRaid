@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 export function community(db, vault) {
   db.exec(`
+ CREATE TABLE IF NOT EXISTS profiles(name TEXT PRIMARY KEY,content TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS connections(sender TEXT,recipient TEXT,accepted INTEGER,PRIMARY KEY(sender,recipient));
  CREATE TABLE IF NOT EXISTS inbox(id TEXT PRIMARY KEY,recipient TEXT,created INTEGER,seen INTEGER,content TEXT);
  CREATE INDEX IF NOT EXISTS inbox_owner ON inbox(recipient,created);
@@ -16,6 +17,10 @@ export function community(db, vault) {
       Date.now(),
       vault.seal(id, content),
     );
+  }
+  function profile(name) {
+    const row = q("SELECT content FROM profiles WHERE name=?").get(name);
+    return row ? vault.read("profile:" + name, row.content) : {};
   }
   function contacts(me) {
     const friends = [],
@@ -50,6 +55,28 @@ export function community(db, vault) {
       }));
   }
   function handle(me, action, b, field) {
+    if (action === "profile") {
+      const { birthday, look } = b;
+      check(
+        typeof birthday === "string" &&
+          (!birthday ||
+            (/^\d\d-\d\d$/.test(birthday) &&
+              Number.isFinite(Date.parse("2000-" + birthday)) &&
+              new Date("2000-" + birthday).toISOString().slice(5, 10) ===
+                birthday)),
+        "Choose a valid month and day.",
+      );
+      check(
+        typeof look === "string" && /^[0-5]$/.test(look),
+        "Choose a character.",
+      );
+      const data = { birthday, look: Number(look) };
+      q("INSERT OR REPLACE INTO profiles VALUES(?,?)").run(
+        me,
+        vault.seal("profile:" + me, data),
+      );
+      return true;
+    }
     if (action === "seen") {
       q("UPDATE inbox SET seen=1 WHERE recipient=?").run(me);
       return true;
@@ -116,5 +143,5 @@ export function community(db, vault) {
       ).run(me, target, target, me);
     return true;
   }
-  return { notify, contacts, inbox, handle };
+  return { notify, contacts, inbox, handle, profile };
 }

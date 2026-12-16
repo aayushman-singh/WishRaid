@@ -64,23 +64,9 @@ function showGoogle() {
 function auth(action) {
   const login = action === "login";
   $("dialog div").innerHTML =
-    `<h2>${login ? "Sign in" : "Create account"}</h2><aside></aside>${config.google || config.googleSite ? '<div class="divider">or use a password</div>' : ""}
+    `<h2>${login ? "Sign in" : "Create account"}</h2><aside></aside>${config.google ? '<div class="divider">or use a password</div>' : ""}
  ${form(action, input("name", "Username") + input("password", "Password", "password") + (login ? "" : '<span class="hint">Use at least 12 characters.</span>'), login ? "Sign in" : "Create account")}
  ${button(login ? "register" : "login", login ? "Create account" : "Sign in instead", 'class="quiet"')}`;
-  if (config.googleSite) {
-    const link = document.createElement("a");
-    link.className = "button";
-    link.href =
-      config.googleSite + location.pathname + location.search + location.hash;
-    const target = new URL(link.href);
-    target.searchParams.set("signin", "google");
-    link.href = target.href;
-    link.textContent = "Sign in on the previous site";
-    $("dialog aside").append(
-      "Google has not approved the new address yet. ",
-      link,
-    );
-  }
   if (!dialog.open) dialog.showModal();
   showGoogle();
 }
@@ -927,8 +913,6 @@ try {
     document.head.append(script);
   }
   await render();
-  if (config.google && params.get("signin") === "google" && !state.me)
-    auth("login");
 } catch (err) {
   main.textContent = err.message;
 }

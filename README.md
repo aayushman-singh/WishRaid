@@ -78,10 +78,7 @@ Sharing payment details locks the group. Verify the payment details separately. 
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.
-During the domain change, LEGACY_ORIGIN in the systemd migration.conf file keeps Google sign-in on the previous site.
-Both sites use the same database. Each site has its own session cookie.
-After Google accepts the new origin, remove the migration file, reload systemd and restart wishraid.
-Check Google sign-in before you redirect the previous host. Keep the request path and query in the redirect.
+The previous domains redirect to Wishmallow. The redirect keeps the path and query.
 Restart wishraid after changes. Password accounts and Google accounts are separate.
 There is no password recovery. The app encrypts event records and inbox contents with AES-256-GCM. Account names, relationships and session records remain outside that encryption.
 Keep a separate secure backup of /etc/wishraid.key. Loss of this key prevents access to events and messages.

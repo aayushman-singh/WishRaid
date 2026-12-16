@@ -32,8 +32,7 @@ const vault = openVault(
 const people = community(db, vault);
 const honors = awards(db, vault);
 const origin = process.env.ORIGIN || "http://localhost:3548",
-  google = process.env.GOOGLE_CLIENT_ID,
-  legacy = process.env.LEGACY_ORIGIN;
+  google = process.env.GOOGLE_CLIENT_ID;
 function resetElection(g) {
   delete g.buyer;
   for (const p of g.team) {
@@ -89,11 +88,7 @@ for (const font of ["chakra-petch", "space-grotesk"])
     "/" + font,
     express.static("node_modules/@fontsource/" + font + "/files"),
   );
-app.get("/config", (req, res) => {
-  if (google && legacy && req.headers.host === new URL(origin).host)
-    return res.json({ origin, googleSite: legacy });
-  res.json({ origin, google });
-});
+app.get("/config", (_, res) => res.json({ origin, google }));
 app.use(express.json({ limit: "16kb" }));
 app.post(
   "/api",
@@ -109,11 +104,7 @@ app.post(
   }),
   async (req, res) => {
     check(
-      (req.headers.origin === origin ||
-        (legacy &&
-          req.headers.origin === legacy &&
-          req.headers.host === new URL(legacy).host)) &&
-        req.is("application/json"),
+      req.headers.origin === origin && req.is("application/json"),
       "Invalid request origin.",
     );
     const b = req.body,

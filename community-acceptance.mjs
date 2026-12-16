@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
-const site = "https://dibsondat.aayushman.dev";
+const site = "https://wishmallow.aayushman.dev";
 const browser = await chromium.launch({ channel: "msedge" });
 const click = (p, name) => p.getByRole("button", { name, exact: true }).click();
 const see = (p, name) => p.getByText(name, { exact: false }).first().waitFor();
@@ -9,6 +9,19 @@ async function account(width) {
   const p = await browser.newPage({ viewport: { width, height: 850 } });
   const name = "social-" + randomUUID().slice(0, 8);
   await p.goto(site);
+  await p.waitForSelector(".treasure");
+  await p.evaluate(() => document.fonts.ready);
+  assert.equal(await p.locator(".brand").innerText(), "Wishmallow");
+  assert(
+    await p
+      .locator(".brand img")
+      .evaluate(
+        (image) =>
+          image.naturalWidth > 0 &&
+          image.clientHeight <= 40 &&
+          image.clientWidth === image.clientHeight,
+      ),
+  );
   await p.locator("[data-action=register]").click();
   await p.fill("dialog [name=name]", name);
   await p.fill("dialog [name=password]", randomUUID());
@@ -92,7 +105,7 @@ try {
   await click(g, "Mark all read");
   await g.locator("[data-action=seen]").waitFor({ state: "detached" });
   await go(h, "events");
-  await h.fill("[name=title]", "DibsOnDat invitation check");
+  await h.fill("[name=title]", "Wishmallow invitation check");
   await h.fill(
     "[name=date]",
     new Date(Date.now() + 19800000).toISOString().slice(0, 10),
@@ -111,7 +124,7 @@ try {
   await click(h, "Invite group · Acceptance group");
   await see(h, "Sent");
   await go(g, "inbox");
-  await g.getByRole("link", { name: "DibsOnDat invitation check" }).click();
+  await g.getByRole("link", { name: "Wishmallow invitation check" }).click();
   await see(g, "Secret missions");
   await g.getByText("Secret missions", { exact: true }).click();
   await g.fill("[data-op=mission] [name=message]", "Private mission check");

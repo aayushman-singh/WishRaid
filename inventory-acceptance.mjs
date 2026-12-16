@@ -5,7 +5,7 @@ const browser = await chromium.launch({ channel: "msedge" });
 try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 920 } });
   const name = "items-" + randomUUID().slice(0, 8);
-  await p.goto("https://dibsondat.aayushman.dev/");
+  await p.goto("https://wishmallow.aayushman.dev/");
   await p.locator("[data-action=register]").click();
   await p.fill("dialog [name=name]", name);
   await p.fill("dialog [name=password]", randomUUID());
@@ -41,7 +41,7 @@ try {
   ]) {
     const count = await cards.count();
     await p.setViewportSize({ width: count ? 390 : 1280, height: 844 });
-    await p.goto("https://dibsondat.aayushman.dev/");
+    await p.goto("https://wishmallow.aayushman.dev/");
     await p.locator(".next").waitFor();
     assert.equal(await p.locator(".eventlink").count(), 0);
     assert.equal(await p.locator("[name=link]").count(), 0);
@@ -84,7 +84,7 @@ try {
   await p.selectOption("#sort", "priority");
   assert.equal(await cards.first().getAttribute("data-gift"), important);
   await p.screenshot({ path: "sorted.png", fullPage: true });
-  await p.goto("https://dibsondat.aayushman.dev/");
+  await p.goto("https://wishmallow.aayushman.dev/");
   await p.getByRole("link", { name: "My events" }).click();
   await p.fill("[name=title]", "Second event");
   await p.fill(
@@ -97,7 +97,7 @@ try {
   assert.notEqual(second, list);
   console.log(second);
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.goto("https://dibsondat.aayushman.dev/");
+  await p.goto("https://wishmallow.aayushman.dev/");
   await p.getByRole("link", { name: "My events" }).click();
   await p.locator(".eventlink").nth(1).waitFor();
   await p.screenshot({ path: "two-events.png" });

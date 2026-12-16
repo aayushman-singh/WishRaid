@@ -1,11 +1,11 @@
 [Unit]
-Description=DibsOnDat
+Description=Wishmallow
 After=network.target
 [Service]
 DynamicUser=yes
 StateDirectory=wishraid
 WorkingDirectory=/opt/wishraid
-Environment=ORIGIN=https://dibsondat.aayushman.dev
+Environment=ORIGIN=https://wishmallow.aayushman.dev
 Environment=DB=/var/lib/wishraid/wish.db
 LoadCredential=key:/etc/wishraid.key
 Environment=WISH_KEY=%d/key

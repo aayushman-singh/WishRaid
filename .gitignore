@@ -4,3 +4,4 @@ node_modules/
 *.png
 *.trace
 !cards/*.png
+!public/apple-touch-icon.png

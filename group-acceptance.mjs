@@ -1,7 +1,7 @@
 import { request } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
-const baseURL = "https://dibsondat.aayushman.dev";
+const baseURL = "https://wishmallow.aayushman.dev";
 let event, invite, gift;
 async function client(register) {
   const ctx = await request.newContext({
@@ -32,7 +32,7 @@ console.log(
 );
 event = (
   await host("create", {
-    title: "DibsOnDat group acceptance",
+    title: "Wishmallow group acceptance",
     date: new Date().toISOString().slice(0, 10),
   })
 ).id;
@@ -69,10 +69,10 @@ await a("pledge", { amount: part });
 await a("change", { amount: part - 1 });
 assert.equal((await view(a)).total, part - 1);
 await a("change", { amount: part });
-await a("chat", { message: "DibsOnDat chat access check" });
+await a("chat", { message: "Wishmallow chat access check" });
 await b("pledge", { amount: 1 });
 assert.equal((await view(b)).messages.length, 0);
-await b("chat", { message: "DibsOnDat message retention check" });
+await b("chat", { message: "Wishmallow message retention check" });
 await b("leave");
 assert.equal((await view(a)).messages.length, 2);
 for (const p of [b, c, d, e])

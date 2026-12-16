@@ -43,7 +43,7 @@ export async function preview(link, depth = 0) {
         lookup: (_, opts, cb) => cb(null, address, family),
         autoSelectFamily: false,
         signal: AbortSignal.timeout(8000),
-        headers: { "user-agent": "DibsOnDat/1.0", accept: "text/html" },
+        headers: { "user-agent": "Wishmallow/1.0", accept: "text/html" },
       },
       resolve,
     ).on("error", reject);

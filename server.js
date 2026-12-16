@@ -32,7 +32,8 @@ const vault = openVault(
 const people = community(db, vault);
 const honors = awards(db, vault);
 const origin = process.env.ORIGIN || "http://localhost:3548",
-  google = process.env.GOOGLE_CLIENT_ID;
+  google = process.env.GOOGLE_CLIENT_ID,
+  legacy = process.env.LEGACY_ORIGIN;
 function resetElection(g) {
   delete g.buyer;
   for (const p of g.team) {
@@ -76,10 +77,11 @@ app.get("/badge/:code", (req, res) => {
   if (!badge) return res.status(404).send("Badge unavailable.");
   if (image) return res.sendFile(badge.id + ".png", { root: "cards" });
   const url = origin + "/badge/" + code;
-  const title = badge.name + " · DibsOnDat";
+  const title = badge.name + " · Wishmallow";
   res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
- <title>${title}</title><meta name="robots" content="noindex">
- <meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="Badge unlocked on DibsOnDat"><meta property="og:image" content="${url}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${url}.png"><link rel="stylesheet" href="/style.css"></head><body><main class="publicBadge"><img src="${url}.png" alt="Badge unlocked · ${badge.name}"><a class="button" href="/">Explore DibsOnDat →</a></main></body></html>`);
+ <title>${title}</title><link rel="icon" href="/mallow.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" /><meta name="robots" content="noindex">
+ <meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="Badge unlocked on Wishmallow"><meta property="og:image" content="${url}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${url}.png"><link rel="stylesheet" href="/style.css"></head><body><main class="publicBadge"><img src="${url}.png" alt="Badge unlocked · ${badge.name}"><a class="button" href="/">Explore Wishmallow →</a></main></body></html>`);
 });
 app.use(express.static("public"));
 for (const font of ["chakra-petch", "space-grotesk"])
@@ -87,7 +89,11 @@ for (const font of ["chakra-petch", "space-grotesk"])
     "/" + font,
     express.static("node_modules/@fontsource/" + font + "/files"),
   );
-app.get("/config", (_, res) => res.json({ google }));
+app.get("/config", (req, res) => {
+  if (google && legacy && req.headers.host === new URL(origin).host)
+    return res.json({ origin, googleSite: legacy });
+  res.json({ origin, google });
+});
 app.use(express.json({ limit: "16kb" }));
 app.post(
   "/api",
@@ -103,7 +109,11 @@ app.post(
   }),
   async (req, res) => {
     check(
-      req.headers.origin === origin && req.is("application/json"),
+      (req.headers.origin === origin ||
+        (legacy &&
+          req.headers.origin === legacy &&
+          req.headers.host === new URL(legacy).host)) &&
+        req.is("application/json"),
       "Invalid request origin.",
     );
     const b = req.body,

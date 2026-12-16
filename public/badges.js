@@ -61,7 +61,7 @@ const icons = {
 };
 export function destinations(badge, origin) {
   const url = origin + badge.path;
-  const text = "I earned the " + badge.name + " badge on DibsOnDat!";
+  const text = "I earned the " + badge.name + " badge on Wishmallow!";
   const u = encodeURIComponent(url),
     t = encodeURIComponent(text);
   return {
@@ -87,7 +87,7 @@ function social(b, full = false) {
     )
     .join(
       "",
-    )}<button type="button" class="more-share">${full ? "Copy link" : "Share"}</button></div>${full ? `<div class="media">${navigator.share ? '<button class="native" type="button">More apps</button>' : ""}<a href="${url}.png" download="DibsOnDat-${b.id}.png">Save image</a></div><p class="sharehint">Only the badge name and artwork are shared.</p>` : ""}`;
+    )}<button type="button" class="more-share">${full ? "Copy link" : "Share"}</button></div>${full ? `<div class="media">${navigator.share ? '<button class="native" type="button">More apps</button>' : ""}<a href="${url}.png" download="Wishmallow-${b.id}.png">Save image</a></div><p class="sharehint">Only the badge name and artwork are shared.</p>` : ""}`;
 }
 export function bindShare(root, dialog, b, notify, full = false) {
   if (!b.won) return;

@@ -64,9 +64,23 @@ function showGoogle() {
 function auth(action) {
   const login = action === "login";
   $("dialog div").innerHTML =
-    `<h2>${login ? "Sign in" : "Create account"}</h2><aside></aside>${config.google ? '<div class="divider">or use a password</div>' : ""}
+    `<h2>${login ? "Sign in" : "Create account"}</h2><aside></aside>${config.google || config.googleSite ? '<div class="divider">or use a password</div>' : ""}
  ${form(action, input("name", "Username") + input("password", "Password", "password") + (login ? "" : '<span class="hint">Use at least 12 characters.</span>'), login ? "Sign in" : "Create account")}
  ${button(login ? "register" : "login", login ? "Create account" : "Sign in instead", 'class="quiet"')}`;
+  if (config.googleSite) {
+    const link = document.createElement("a");
+    link.className = "button";
+    link.href =
+      config.googleSite + location.pathname + location.search + location.hash;
+    const target = new URL(link.href);
+    target.searchParams.set("signin", "google");
+    link.href = target.href;
+    link.textContent = "Sign in on the previous site";
+    $("dialog aside").append(
+      "Google has not approved the new address yet. ",
+      link,
+    );
+  }
   if (!dialog.open) dialog.showModal();
   showGoogle();
 }
@@ -541,7 +555,7 @@ function controls(g) {
           "<p class='privacy'>48-hour hold · Hidden from the host</p>") +
       bar +
       (left && !g.closed
-        ? `<details><summary>Pitch in</summary>Contributors see your account name. You can read new messages after you join. Payments happen outside DibsOnDat.${form("pledge", input("amount", "Your pledge (₹)") + '<details><summary>Split equally</summary><label>People still to pledge<input inputmode="numeric" name="count"></label>' + button("split", "Calculate my share", quiet + ' data-left="' + left + '"') + "</details>", "Pledge")}</details>`
+        ? `<details><summary>Pitch in</summary>Contributors see your account name. You can read new messages after you join. Payments happen outside Wishmallow.${form("pledge", input("amount", "Your pledge (₹)") + '<details><summary>Split equally</summary><label>People still to pledge<input inputmode="numeric" name="count"></label>' + button("split", "Calculate my share", quiet + ' data-left="' + left + '"') + "</details>", "Pledge")}</details>`
         : left
           ? "Pledges closed"
           : "Fully pledged")
@@ -586,7 +600,7 @@ function controls(g) {
             ))
       : "") +
     (g.upi
-      ? `<p>Pay outside DibsOnDat. Verify the buyer and payment details before sending money.</p>${Object.entries(
+      ? `<p>Pay outside Wishmallow. Verify the buyer and payment details before sending money.</p>${Object.entries(
           g.upi,
         )
           .map(
@@ -750,7 +764,7 @@ async function run(action, data = {}, el) {
       return auth(action);
     if (["share", "invite"].includes(action)) {
       await navigator.clipboard.writeText(
-        location.origin +
+        config.origin +
           "/?event=" +
           event +
           (action === "invite" ? "#" + state.invite : ""),
@@ -816,7 +830,7 @@ async function run(action, data = {}, el) {
       purchase: "Confirm you bought this gift. This locks the reservation.",
       deliver:
         "Confirm delivery. The host can open the anonymous card from the event date.",
-      sent: "Confirm you sent the money outside DibsOnDat.",
+      sent: "Confirm you sent the money outside Wishmallow.",
       received: "Confirm the money has reached your account.",
       archive:
         "Hide this gift from new guests? Existing buyers and contributors can still see it.",
@@ -913,6 +927,8 @@ try {
     document.head.append(script);
   }
   await render();
+  if (config.google && params.get("signin") === "google" && !state.me)
+    auth("login");
 } catch (err) {
   main.textContent = err.message;
 }

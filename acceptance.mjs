@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-const site = "https://dibsondat.aayushman.dev";
+const site = "https://wishmallow.aayushman.dev";
 const browser = await chromium.launch({ channel: "msedge" });
 const click = (p, text) =>
   p.getByRole("button", { name: text, exact: true }).click();
@@ -28,7 +28,7 @@ try {
   await a.getByRole("button", { name: "Wedding" }).click();
   const description = await a.inputValue("[name=description]");
   assert(description.includes("married"));
-  await fill(a, "title", "DibsOnDat acceptance");
+  await fill(a, "title", "Wishmallow acceptance");
   await fill(
     a,
     "date",
@@ -68,7 +68,7 @@ try {
   assert.equal(await a.locator("[data-gift]").count(), 1);
   await a.getByText("Edit wish", { exact: true }).click();
   await a.selectOption("[name=priority]", "Must have");
-  await a.fill("[name=note]", "DibsOnDat wishlist acceptance");
+  await a.fill("[name=note]", "Wishmallow wishlist acceptance");
   await click(a, "Save wish");
   await a.locator("[data-gift] > p").filter({ hasText: "Must have" }).waitFor();
   await a.getByText("Edit wish", { exact: true }).click();
@@ -127,7 +127,7 @@ try {
   await click(b, "Reserve solo");
   await see(b, "Release reservation");
   await see(b, "Reserved until");
-  await see(b, "DibsOnDat wishlist acceptance");
+  await see(b, "Wishmallow wishlist acceptance");
   b.once("dialog", (d) => d.dismiss());
   await click(b, "Mark purchased");
   await c.reload();
@@ -195,12 +195,12 @@ try {
   );
   assert.equal(await a.locator("section details article").count(), 0);
   await click(c, "Ask for shipping details");
-  await fill(c, "note", "DibsOnDat shipping access check");
+  await fill(c, "note", "Wishmallow shipping access check");
   await click(c, "Request shipping details");
   await see(c, "Request sent");
   await a.reload();
   await a.getByText("Event access and shipping").click();
-  await see(a, "DibsOnDat shipping access check");
+  await see(a, "Wishmallow shipping access check");
   await a.fill("[data-op=reply] [name=message]", "Private request check");
   await click(a, "Reply privately");
   await see(a, "Private request check");

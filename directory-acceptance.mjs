@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
-const site = "https://dibsondat.aayushman.dev/";
+const site = "https://wishmallow.aayushman.dev/";
 const browser = await chromium.launch({ channel: "msedge" });
 async function account(width) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });

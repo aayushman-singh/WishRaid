@@ -1,4 +1,6 @@
-# DibsOnDat
+# Wishmallow
+
+Open [Wishmallow](https://wishmallow.aayushman.dev).
 
 Each event has one wishlist. The owner can publish the event or share a private invitation.
 Anyone who has the correct link can read the list. Sign in to reserve or pledge.
@@ -20,7 +22,7 @@ Badges stay on your account after you release a reservation or leave a group.
 The app announces each new badge once. Turn on reduced motion on your device to disable badge animation.
 Select a platform on the unlock banner or an earned badge to open its share page.
 The share link is the same for everyone with that badge. It contains no account or event information.
-Select Share to copy the link or save the image. Run `node build-cards.mjs` after badge artwork or title changes.
+Select Share to copy the link or save the image. Run `node build-cards.mjs` after changes to the mascot, badge artwork or titles. This also updates the Apple touch icon.
 The wall also shows up to five notes from current friends in your last 100 inbox entries.
 Use Write a wall note under Friends to send one. Private messages stay in the inbox.
 Open an event to see its wishlist. The level banner suggests a step for your next event.
@@ -56,7 +58,7 @@ If everyone responds and only one person volunteers, that person becomes the buy
 Contributors can change votes to resolve a tie.
 The buyer can share a Unified Payments Interface (UPI) ID, bank details, or both.
 Guests who lose access also lose unpurchased solo reservations and unlocked pledges.
-Sharing payment details locks the group. Verify the payment details separately. DibsOnDat moves no money.
+Sharing payment details locks the group. Verify the payment details separately. Wishmallow moves no money.
 
 ## Operation
 
@@ -76,6 +78,10 @@ Sharing payment details locks the group. Verify the payment details separately. 
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.
+During the domain change, LEGACY_ORIGIN in the systemd migration.conf file keeps Google sign-in on the previous site.
+Both sites use the same database. Each site has its own session cookie.
+After Google accepts the new origin, remove the migration file, reload systemd and restart wishraid.
+Check Google sign-in before you redirect the previous host. Keep the request path and query in the redirect.
 Restart wishraid after changes. Password accounts and Google accounts are separate.
 There is no password recovery. The app encrypts event records and inbox contents with AES-256-GCM. Account names, relationships and session records remain outside that encryption.
 Keep a separate secure backup of /etc/wishraid.key. Loss of this key prevents access to events and messages.

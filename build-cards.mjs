@@ -11,6 +11,15 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1200, height: 630 },
   });
+  const icon = readFileSync("public/mallow.svg").toString("base64");
+  const mascot = `<img src="data:image/svg+xml;base64,${icon}" alt="">`;
+  await page.setContent(
+    `<style>body{margin:0;background:#302557}img{width:180px}</style>${mascot}`,
+  );
+  await page.screenshot({
+    path: "public/apple-touch-icon.png",
+    clip: { x: 0, y: 0, width: 180, height: 180 },
+  });
   for (const [id, [title]] of catalog.entries()) {
     await page.setContent(`<!doctype html><style>
  @font-face{font-family:Game;src:url(data:font/woff2;base64,${font})}
@@ -20,9 +29,9 @@ try {
  svg{width:100%;overflow:visible} i{display:none}
  b{color:#8af9dd;font:30px Game;letter-spacing:5px}
  h1{font:86px/1.05 Game;letter-spacing:-3px;margin:20px 0 35px}
- em{color:#ffe166;font-style:normal}
+ img{width:60px;vertical-align:middle} span{color:#ffabc3}
  .spark{position:absolute;color:#ffe590}
- </style><main>${emblem({ id, won: true })}<div><b>BADGE UNLOCKED</b><h1>${title}</h1><em>✦</em> DibsOnDat</div></main>
+ </style><main>${emblem({ id, won: true })}<div><b>BADGE UNLOCKED</b><h1>${title}</h1>${mascot} Wish<span>mallow</span></div></main>
  ${[
    [8, 14],
    [12, 73],

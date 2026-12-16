@@ -13,7 +13,7 @@ try {
   await p.locator(".next").click();
   await p.locator("[name=title]:focus").waitFor();
   await p.locator("#occasion").selectOption({ label: "Diwali" });
-  assert.match(await p.inputValue("[name=description]"), /Diwali/);
+  assert.match(await p.inputValue("textarea[name=description]"), /Diwali/);
   await p.getByRole("button", { name: "My birthday" }).click();
   assert.equal(await p.inputValue("[name=title]"), "My birthday");
   assert.equal(await p.inputValue("[name=date]"), "");
@@ -27,7 +27,7 @@ try {
   const list = p.url();
   await p.getByText("Edit description").click();
   await p.fill(
-    "[name=description]",
+    "textarea[name=description]",
     "Checking edits to the birthday description.",
   );
   await p.getByRole("button", { name: "Save description" }).click();

@@ -26,7 +26,7 @@ try {
   const a = await account();
   await a.getByRole("link", { name: "My events" }).click();
   await a.getByRole("button", { name: "Wedding" }).click();
-  const description = await a.inputValue("[name=description]");
+  const description = await a.inputValue("textarea[name=description]");
   assert(description.includes("married"));
   await fill(a, "title", "Wishmallow acceptance");
   await fill(

@@ -20,7 +20,7 @@ try {
     if (await quick.count()) await quick.click();
     else await p.selectOption("#occasion", { label: preset });
     assert.equal(await p.inputValue("[name=title]"), preset);
-    assert.equal(await p.inputValue("[name=description]"), description);
+    assert.equal(await p.inputValue("textarea[name=description]"), description);
   }
   await p.getByRole("button", { name: "Anniversary" }).click();
   await p.fill(

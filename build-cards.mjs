@@ -14,7 +14,7 @@ try {
   const icon = readFileSync("public/mallow.svg").toString("base64");
   const mascot = `<img src="data:image/svg+xml;base64,${icon}" alt="">`;
   await page.setContent(
-    `<style>body{margin:0;background:#302557}img{width:180px}</style>${mascot}`,
+    `<style>body{margin:0;background:#ffb5c8}img{width:180px}</style>${mascot}`,
   );
   await page.screenshot({
     path: "public/apple-touch-icon.png",
@@ -23,14 +23,14 @@ try {
   for (const [id, [title]] of catalog.entries()) {
     await page.setContent(`<!doctype html><style>
  @font-face{font-family:Game;src:url(data:font/woff2;base64,${font})}
- body{height:100vh;margin:0;background:radial-gradient(circle at 23% 48%,#844b81,transparent 35%),linear-gradient(130deg,#211737,#35255c 50%,#18162f);color:#fff5e4;font:40px Game}
- main{position:absolute;inset:26px;border:2px solid #917aaa;border-radius:40px;display:flex;align-items:center;gap:58px;padding:60px}
+ body{height:100vh;margin:0;background:radial-gradient(circle at 23% 48%,#fff6c4,transparent 35%),linear-gradient(130deg,#fff1d8,#ffb5c8 50%,#ffdae0);color:#381f38;font:40px Game}
+ main{position:absolute;inset:26px;border:2px solid #c24971;border-radius:40px;display:flex;align-items:center;gap:58px;padding:60px}
  .emblem{width:340px;flex:none;filter:drop-shadow(0 15px 0 #22172c) drop-shadow(0 0 42px #ffc56461);transform:rotate(-7deg)}
  svg{width:100%;overflow:visible} i{display:none}
- b{color:#8af9dd;font:30px Game;letter-spacing:5px}
+ b{color:#981645;font:30px Game;letter-spacing:5px}
  h1{font:86px/1.05 Game;letter-spacing:-3px;margin:20px 0 35px}
- img{width:60px;vertical-align:middle} span{color:#ffabc3}
- .spark{position:absolute;color:#ffe590}
+ img{width:60px;vertical-align:middle} span{color:#981645}
+ .spark{position:absolute;color:#c24971}
  </style><main>${emblem({ id, won: true })}<div><b>BADGE UNLOCKED</b><h1>${title}</h1>${mascot} Wish<span>mallow</span></div></main>
  ${[
    [8, 14],

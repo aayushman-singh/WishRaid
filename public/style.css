@@ -1,3 +1,14 @@
+:root {
+  --cream: #fff8ed;
+  --surface: #fffdf8;
+  --blush: #ffedf0;
+  --pink: #ff8eaa;
+  --ink: #381f38;
+  --muted: #69455a;
+  --berry: #981645;
+  --line: #e5b8b9;
+  --edge: #a26376;
+}
 @font-face {
   font-family: Game;
   src: url(/chakra-petch/chakra-petch-latin-700-normal.woff2);
@@ -11,8 +22,7 @@
 }
 body {
   margin: 0;
-  background: #141329;
-  color: #fff7e7;
+  color: var(--ink);
   font:
     17px/1.55 Space,
     sans-serif;
@@ -35,7 +45,7 @@ header {
   padding: 19px 0;
 }
 a {
-  color: #81f4ce;
+  color: var(--berry);
   text-underline-offset: 4px;
   overflow-wrap: anywhere;
 }
@@ -61,20 +71,20 @@ button {
   image-rendering: pixelated;
 }
 .brand b {
-  color: #ffabc3;
+  color: var(--berry);
   font-weight: inherit;
 }
 em {
-  color: #ffe16a;
+  color: var(--berry);
   font-style: normal;
 }
 button,
 .button {
-  background: #ffe16a;
-  color: #18142c;
-  border: 2px solid #141329;
+  background: var(--pink);
+  color: var(--ink);
+  border: 2px solid var(--ink);
   border-radius: 10px;
-  box-shadow: 0 4px #b76a39;
+  box-shadow: 0 4px #993651;
   cursor: pointer;
   padding: 12px 22px;
   font-size: 17px;
@@ -89,21 +99,14 @@ button:active {
 .quiet,
 nav button,
 .close {
-  color: #fff7e7;
-  background: #302b50;
-  border: 1px solid #65588f;
-  box-shadow: 0 3px #0d0c20;
+  color: var(--berry);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: 0 3px #e89ab0;
   padding: 9px 14px;
 }
 .hero {
-  background: radial-gradient(
-    ellipse at 80% 90%,
-    #8256be,
-    #402d77 49%,
-    #28204f 85%
-  );
-  border: 2px solid #68519d;
-  box-shadow: 0 7px #090921;
+  box-shadow: 0 7px #e89ab0;
   border-radius: 24px;
   position: relative;
   overflow: hidden;
@@ -120,7 +123,7 @@ h1 {
 }
 .hero p {
   max-width: min(47%, 425px);
-  color: #e4dafa;
+  color: var(--muted);
   font-size: 19px;
   margin-bottom: 32px;
 }
@@ -128,7 +131,7 @@ small {
   font: bold 13px monospace;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: #84ffdb;
+  color: var(--berry);
 }
 h2 {
   font-size: 30px;
@@ -148,8 +151,8 @@ h3 {
 article,
 dialog,
 section {
-  background: #23213d;
-  border: 1px solid #484364;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 16px;
   color: inherit;
   padding: 24px;
@@ -157,7 +160,7 @@ section {
   min-width: 0;
 }
 article p {
-  color: #c9c4e0;
+  color: var(--muted);
   margin: 8px 0;
 }
 section {
@@ -167,11 +170,11 @@ dialog {
   width: min(424px, 94%);
   padding: 28px;
   border-radius: 22px;
-  box-shadow: 0 20px 70px #09081c80;
-  color: #fff7e7;
+  box-shadow: 0 20px 70px #3e19387a;
+  color: var(--ink);
 }
 dialog::backdrop {
-  background: #0a0921cb;
+  background: #3e19387a;
 }
 .close {
   position: absolute;
@@ -197,13 +200,13 @@ input,
 textarea {
   display: block;
   margin-top: 6px;
-  border: 1px solid #625988;
-  color-scheme: dark;
+  border: 1px solid var(--edge);
+  color-scheme: light;
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
   border-radius: 8px;
-  background: #141329;
+  background: #ffffff;
   color: inherit;
   padding: 13px;
   width: 100%;
@@ -225,8 +228,8 @@ output {
   left: 50%;
   transform: translateX(-50%);
   padding: 16px;
-  background: #ffe16a;
-  color: #141329;
+  background: var(--pink);
+  color: var(--ink);
   border-radius: 10px;
   width: max-content;
   max-width: 90%;
@@ -234,14 +237,14 @@ output {
 }
 progress {
   width: 100%;
-  accent-color: #81f4ce;
+  accent-color: var(--berry);
 }
 details {
   margin: 16px 0;
 }
 summary {
   cursor: pointer;
-  color: #81f4ce;
+  color: var(--berry);
 }
 @media (max-width: 720px) {
   .hero p {
@@ -293,7 +296,7 @@ dialog form {
 dialog .quiet {
   display: block;
   margin: 16px auto 0;
-  color: #81f4ce;
+  color: var(--berry);
   background: none;
   border: 0;
   box-shadow: none;
@@ -303,7 +306,7 @@ dialog .quiet {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #bcb6d6;
+  color: var(--muted);
   font-size: 14px;
   margin: 20px 0;
 }
@@ -312,24 +315,24 @@ dialog .quiet {
   content: "";
   flex: 1;
   height: 1px;
-  background: #4c4668;
+  background: var(--line);
 }
 label,
 .hint {
   display: block;
   font-size: 14px;
-  color: #ded8f3;
+  color: var(--muted);
   min-width: 0;
 }
 .hint {
-  color: #bcb6d6;
+  color: var(--muted);
   margin-top: -14px;
   font-size: 13px;
 }
 select,
 input,
 textarea {
-  color: #fff7e7;
+  color: var(--ink);
   max-width: 100%;
 }
 textarea {
@@ -347,11 +350,11 @@ select:focus,
 input:focus,
 textarea:focus {
   outline: none;
-  box-shadow: 0 0 0 3px #81f4ce26;
-  border-color: #81f4ce;
+  box-shadow: 0 0 0 3px #b2286226;
+  border-color: var(--berry);
 }
 button:focus-visible {
-  outline: 3px solid #81f4ce;
+  outline: 3px solid var(--berry);
   outline-offset: 4px;
 }
 button:disabled {
@@ -385,8 +388,8 @@ button:disabled {
   gap: 6px;
   flex-wrap: wrap;
   padding: 6px;
-  background: #201d3b;
-  border: 1px solid #464168;
+  background: var(--blush);
+  border: 1px solid var(--line);
   border-radius: 16px;
 }
 .tabs a {
@@ -395,27 +398,27 @@ button:disabled {
   font: 700 17px Game;
   text-decoration: none;
   padding: 11px 14px;
-  color: #dbd4f4;
+  color: var(--ink);
   border-radius: 11px;
   white-space: nowrap;
 }
 .tabs a[aria-current] {
-  background: #81f4ce;
-  color: #15132c;
+  background: var(--berry);
+  color: #fff;
 }
 .tabs a:hover {
-  outline: 1px solid #81f4ce;
+  outline: 1px solid var(--berry);
 }
 
 .badge {
   display: inline-block;
   margin: 5px 6px 0 0;
-  color: #ffe16a;
+  color: var(--berry);
   font: 700 15px Game;
 }
 
 .unread {
-  border-left: 4px solid #ffe16a;
+  border-left: 4px solid #ffdb76;
 }
 .check {
   display: flex;
@@ -425,18 +428,18 @@ button:disabled {
 .check input {
   width: 20px;
   height: 20px;
-  accent-color: #81f4ce;
+  accent-color: var(--berry);
   margin: 0;
 }
 .picked,
 .reveal {
-  outline: 3px solid #ffe16a;
+  outline: 3px solid #ffdb76;
   outline-offset: 4px;
 }
 .reveal {
   padding: 18px;
   border-radius: 12px;
-  background: #382965;
+  background: var(--blush);
 }
 button {
   max-width: 100%;
@@ -480,8 +483,7 @@ button {
 }
 
 body {
-  background:
-    radial-gradient(ellipse at top, #242043 0, transparent 56vh), #111023;
+  background: linear-gradient(#fff1e5, var(--cream) 34rem);
   min-height: 100vh;
   padding-bottom: 48px;
 }
@@ -505,19 +507,22 @@ h2 {
   font-size: clamp(46px, 6vw, 78px);
   margin-top: 0;
 }
+.hero h1 span {
+  color: var(--berry);
+}
 .hero,
 .camp {
   background: linear-gradient(
     105deg,
-    #251f49 5%,
-    #493885 54%,
-    #ad66b3 84%,
-    #fb997e
+    #ffe5d5 5%,
+    #ffc2ce 54%,
+    #ff99b3 84%,
+    #ffc594
   );
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid #7962b1;
+  border: 1px solid var(--edge);
   border-radius: 20px;
 }
 .hills {
@@ -594,13 +599,13 @@ h2 {
 }
 .xp i {
   height: 10px;
-  background: #201938;
-  border: 1px solid #aa89da;
+  background: #ffd1da;
+  border: 1px solid #963550;
   flex: 1;
   border-radius: 3px;
 }
 .xp .earned {
-  background: #ffe16a;
+  background: var(--pink);
   border-color: #fff0ae;
   box-shadow: inset 0 -2px #f19249;
 }
@@ -623,7 +628,7 @@ h2 {
 }
 .profile p {
   margin: 0;
-  color: #ddd7ed;
+  color: var(--muted);
 }
 fieldset {
   min-width: 0;
@@ -650,7 +655,7 @@ legend {
   justify-items: center;
   padding: 6px;
   border: 2px solid transparent;
-  background: #15132d;
+  background: var(--blush);
   border-radius: 10px;
   font-size: 13px;
   cursor: pointer;
@@ -664,11 +669,11 @@ legend {
   cursor: pointer;
 }
 .picker label:has(input:checked) {
-  border-color: #81f4ce;
-  background: #343051;
+  border-color: var(--berry);
+  background: #ffd1da;
 }
 .picker label:focus-within {
-  outline: 2px solid #ffe16a;
+  outline: 2px solid #ffdb76;
 }
 .hub {
   display: grid;
@@ -683,7 +688,7 @@ legend {
 .create {
   margin: 8px 0;
   padding: 22px 26px;
-  border-top: 3px solid #ffe16a;
+  border-top: 3px solid #ffdb76;
 }
 .create h2 {
   margin-top: 0;
@@ -693,11 +698,11 @@ legend {
 .privacy,
 .quest span {
   font-size: 15px;
-  color: #bbb6d8;
+  color: var(--muted);
 }
 .empty {
   padding: 20px;
-  border: 1px dashed #5b537b;
+  border: 1px dashed var(--edge);
   border-radius: 14px;
 }
 .log {
@@ -716,15 +721,15 @@ legend {
 }
 .quest {
   padding: 14px;
-  background: #211f3a;
-  border: 1px solid #423e64;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 14px;
   text-decoration: none;
   margin-bottom: 10px;
   color: inherit;
 }
 a.quest:hover {
-  border-color: #81f4ce;
+  border-color: var(--berry);
 }
 .quest div {
   flex: 1;
@@ -737,7 +742,7 @@ a.quest:hover {
 }
 .quest strong {
   font-size: 14px;
-  color: #ffe16a;
+  color: var(--berry);
   text-align: right;
 }
 .quest img {
@@ -745,17 +750,17 @@ a.quest:hover {
   height: 62px;
 }
 .quest .stamp {
-  background: #443568;
+  background: var(--blush);
   min-width: 56px;
   padding: 8px;
-  color: #f9c3ee;
+  color: var(--berry);
   text-align: center;
   font: 700 17px/1.15 Game;
   border-radius: 10px;
 }
 .friend {
   margin: 16px 0;
-  border-top: 1px solid #51496c;
+  border-top: 1px solid var(--line);
   padding: 18px 0 0;
 }
 .friend h3 {
@@ -769,7 +774,7 @@ a.quest:hover {
   box-shadow: none;
   background: none;
   font-size: 14px;
-  color: #cfc5de;
+  color: var(--muted);
   padding: 0;
 }
 .eventtitle {
@@ -777,10 +782,10 @@ a.quest:hover {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: linear-gradient(100deg, #292247, #493579 70%, #644991);
+  background: linear-gradient(100deg, #ffe5d5, #ffd1da 70%, #ffc2ce);
   padding: 14px 4%;
   border-radius: 18px;
-  border: 1px solid #6d5b99;
+  border: 1px solid var(--edge);
 }
 .eventtitle svg {
   width: 125px;
@@ -823,7 +828,7 @@ a.quest:hover {
 }
 .shipping {
   display: block;
-  background: #23213d;
+  background: var(--surface);
   border-radius: 12px;
 }
 .inventoryhead {
@@ -848,21 +853,21 @@ a.quest:hover {
 }
 .slot {
   position: relative;
-  --tier: #827aaa;
+  --tier: #993651;
   border: 1px solid var(--tier);
   border-top: 4px solid var(--tier);
   padding: 15px 17px 18px;
-  background: linear-gradient(#2d294a, #201e38);
-  box-shadow: 0 5px #0b091b;
+  background: linear-gradient(var(--blush), var(--surface));
+  box-shadow: 0 5px #e89ab0;
 }
 .tier1 {
-  --tier: #7be8cf;
+  --tier: #146458;
 }
 .tier2 {
-  --tier: #c893ff;
+  --tier: #733b8a;
 }
 .tier3 {
-  --tier: #ffd66a;
+  --tier: #87400d;
 }
 .slot .rarity {
   position: absolute;
@@ -873,7 +878,7 @@ a.quest:hover {
   margin: 0 0 0 -2px;
   padding: 5px 10px;
   border-radius: 7px;
-  background: #1a1834;
+  background: var(--surface);
   color: var(--tier);
 }
 .slot .photo {
@@ -889,14 +894,14 @@ a.quest:hover {
   margin: 14px 0 6px;
 }
 .slot h3 a {
-  color: #fff7e7;
+  color: var(--ink);
   text-decoration: none;
 }
 .slot h3 a:hover {
   text-decoration: underline;
 }
 .slot [data-price] {
-  color: #ffe16a;
+  color: var(--berry);
   font-size: 23px;
 }
 .slot .stack {
@@ -909,7 +914,7 @@ a.quest:hover {
   margin: 0;
 }
 .stack > details {
-  border-top: 1px solid #4a4467;
+  border-top: 1px solid var(--line);
   padding-top: 12px;
 }
 .stack .privacy {
@@ -918,9 +923,9 @@ a.quest:hover {
 }
 .meter {
   padding: 12px;
-  border: 1px solid #564a76;
+  border: 1px solid var(--edge);
   border-radius: 10px;
-  background: #17152b;
+  background: var(--surface);
 }
 .meter div {
   display: flex;
@@ -932,28 +937,28 @@ a.quest:hover {
   appearance: none;
   height: 12px;
   border: none;
-  background: #40385e;
+  background: var(--line);
   border-radius: 4px;
   overflow: hidden;
 }
 .meter progress::-webkit-progress-bar {
-  background: #40385e;
+  background: var(--line);
 }
 .meter progress::-webkit-progress-value {
   background: repeating-linear-gradient(
     90deg,
-    #81f4ce 0 14px,
-    #4bb69e 14px 16px
+    var(--berry) 0 14px,
+    #dc5373 14px 16px
   );
 }
 .meter progress::-moz-progress-bar {
-  background: #81f4ce;
+  background: var(--berry);
 }
 .taken {
   font: 700 17px Game;
   padding: 12px;
   text-align: center;
-  background: #3b3658;
+  background: var(--blush);
   border-radius: 10px;
 }
 .reveal {
@@ -965,7 +970,7 @@ a.quest:hover {
   inset: 0;
   display: grid;
   place-items: center;
-  background: #332768;
+  background: var(--blush);
   border-radius: 10px;
   pointer-events: none;
   animation: fade 1.5s forwards;
@@ -973,7 +978,7 @@ a.quest:hover {
 .parcel {
   width: 90px;
   height: 66px;
-  background: linear-gradient(90deg, #fa608e 40%, #ffe16a 40% 60%, #fa608e 60%);
+  background: linear-gradient(90deg, #fa608e 40%, #ffdb76 40% 60%, #fa608e 60%);
   box-shadow: 0 5px #ab3666;
   animation: pop 1.5s both;
 }
@@ -981,7 +986,7 @@ a.quest:hover {
   display: block;
   margin: -8px -6px;
   height: 19px;
-  background: linear-gradient(90deg, #ff8dab 40%, #ffe16a 40% 60%, #ff8dab 60%);
+  background: linear-gradient(90deg, #ff8dab 40%, #ffdb76 40% 60%, #ff8dab 60%);
   box-shadow: 0 4px #aa3150;
   animation: lift 1.5s both;
 }
@@ -1062,7 +1067,7 @@ a.quest:hover {
     margin: 24px auto 0;
   }
   .hero {
-    background: linear-gradient(#2d2254, #4f3b8d 62%, #fb997e);
+    background: linear-gradient(#ffe5d5, #ffc2ce 62%, #ffc594);
   }
   .hero .hills {
     width: 178%;
@@ -1151,7 +1156,7 @@ a.quest:hover {
   mask-image: linear-gradient(to right, #0003 0%, #0003 38%, #000 68%);
 }
 .campcopy {
-  text-shadow: 0 2px 2px #201a43;
+  text-shadow: 0 1px var(--cream);
 }
 .campcopy h1 {
   font-size: clamp(32px, 4.2vw, 62px);
@@ -1176,7 +1181,7 @@ a.quest:hover {
 }
 .addwish {
   margin: 12px 0 22px;
-  border-top: 3px solid #ffe16a;
+  border-top: 3px solid #ffdb76;
 }
 .addwish h2 {
   margin: 0 0 10px;
@@ -1186,7 +1191,7 @@ a.quest:hover {
 .waypoint {
   margin: 16px 0 6px;
   font-size: 14px;
-  color: #fff4d2;
+  color: var(--berry);
 }
 .next {
   display: inline-flex;
@@ -1203,15 +1208,15 @@ a.quest:hover {
   line-height: 1;
 }
 .eventlink i {
-  color: #81f4ce;
+  color: var(--berry);
 }
 .eventlink:hover,
 .eventlink:focus-visible {
-  background: #302b50;
+  background: var(--surface);
 }
 .management .row button:focus,
 .next:focus-visible {
-  outline: 3px solid #81f4ce;
+  outline: 3px solid var(--berry);
   outline-offset: 5px;
 }
 .hub {
@@ -1246,9 +1251,9 @@ a.quest:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #302952;
+  background: var(--blush);
   padding: 5px 10px;
-  border: 1px solid #7565aa;
+  border: 1px solid var(--edge);
   border-radius: 16px;
   list-style: none;
 }
@@ -1259,7 +1264,7 @@ a.quest:hover {
   height: 36px;
 }
 .account[open] summary {
-  border-color: #81f4ce;
+  border-color: var(--berry);
 }
 .account[open] b {
   transform: rotate(180deg);
@@ -1270,11 +1275,11 @@ a.quest:hover {
   top: calc(100% + 8px);
   display: grid;
   min-width: 228px;
-  background: #262240;
-  border: 1px solid #7663a5;
+  background: var(--surface);
+  border: 1px solid var(--edge);
   padding: 8px;
   border-radius: 16px;
-  box-shadow: 0 12px 36px #08051abc;
+  box-shadow: 0 12px 36px #3e19387a;
 }
 .account a,
 .account button {
@@ -1284,16 +1289,16 @@ a.quest:hover {
   padding: 13px;
   border: 0;
   border-radius: 9px;
-  color: #fff7e7;
+  color: var(--ink);
   background: none;
   box-shadow: none;
 }
 .account button {
-  color: #ffadc7;
+  color: var(--berry);
 }
 .account a:hover,
 .account button:hover {
-  background: #423962;
+  background: #ffd1da;
 }
 .picker input {
   margin: 0;
@@ -1320,22 +1325,22 @@ a.quest:hover {
   text-align: left;
   margin: 0;
   padding: 16px;
-  color: #f4eeff;
-  border: 1px solid #454269;
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: none;
   background:
-    radial-gradient(circle at 46px 50%, #3c365f, transparent 45%), #221f3c;
+    radial-gradient(circle at 46px 50%, #ffd1da, transparent 45%), var(--blush);
 }
 .medal:hover,
 .medal:focus-visible {
-  border-color: #a492ff;
+  border-color: var(--berry);
 }
 .medal.won {
   background:
-    radial-gradient(circle at 18% 48%, #724457, transparent 52%),
-    linear-gradient(120deg, #402d4c, #272039);
-  border-color: #a87c50;
+    radial-gradient(circle at 18% 48%, #ffc8b9, transparent 52%),
+    linear-gradient(120deg, #fff0c4, #fff9ea);
+  border-color: #963550;
 }
 .legend {
   display: grid;
@@ -1349,19 +1354,19 @@ a.quest:hover {
 .legend span,
 .wall p {
   font: 500 15px/1.38 Space;
-  color: #c9c4e0;
+  color: var(--muted);
 }
 .medal small {
-  color: #aaa4ca;
+  color: var(--muted);
   font-size: 12px;
 }
 .medal:has(.shadow) .legend strong {
-  color: #e7e0ff;
+  color: var(--ink);
 }
 .won small,
 .award-pop small,
 .showcase:has(.bright) small {
-  color: #ffe16a;
+  color: var(--berry);
 }
 .emblem {
   position: relative;
@@ -1379,13 +1384,13 @@ a.quest:hover {
   filter: drop-shadow(0 3px 0 #170e2f) drop-shadow(0 0 6px #ffba6355);
 }
 .emblem.shadow svg {
-  filter: saturate(0.18) brightness(0.39) drop-shadow(0 0 1.5px #a99bff)
-    drop-shadow(0 0 6px #957afa66);
+  filter: saturate(0.18) brightness(0.39) drop-shadow(0 0 1.5px #ad4271)
+    drop-shadow(0 0 6px #c7437744);
   opacity: 0.84;
 }
 .emblem.mystery svg {
-  filter: brightness(0) saturate(0) drop-shadow(0 0 1.5px #c5abff)
-    drop-shadow(0 0 6px #957afa88);
+  filter: brightness(0) saturate(0) drop-shadow(0 0 1.5px #ad4271)
+    drop-shadow(0 0 6px #c7437744);
   opacity: 0.77;
 }
 .emblem i {
@@ -1410,7 +1415,7 @@ a.quest:hover {
   pointer-events: none;
 }
 .shadow i {
-  background: #c9bfff;
+  background: #ad4271;
 }
 .emblem i:nth-child(3n) {
   opacity: 0.7;
@@ -1420,7 +1425,7 @@ a.quest:hover {
   justify-items: center;
   text-align: center;
   padding: 20px 0 0;
-  background: radial-gradient(ellipse at 50% 36%, #534282, transparent 61%);
+  background: radial-gradient(ellipse at 50% 36%, #ffbfd2, transparent 61%);
 }
 .showcase .emblem {
   width: min(160px, 45vw);
@@ -1430,7 +1435,7 @@ a.quest:hover {
   margin: 6px 0;
 }
 .showcase p {
-  color: #d9d0f5;
+  color: var(--muted);
   margin: 4px 0;
 }
 .award-pop {
@@ -1446,11 +1451,11 @@ a.quest:hover {
   padding: 12px 28px 12px 20px;
   width: max-content;
   max-width: 94vw;
-  background: radial-gradient(circle at 16% 50%, #84485c, #392954 38%, #201a39);
-  border: 2px solid #ffda78;
+  background: radial-gradient(circle at 16% 50%, #ffc8b9, #ffd1da 38%, #fff0c4);
+  border: 2px solid #f18f60;
   box-shadow:
-    0 6px 0 #98572b,
-    0 16px 40px #08051a99;
+    0 6px 0 #b96366,
+    0 16px 40px #3e19387a;
   border-radius: 20px;
 }
 .award-pop strong {
@@ -1573,7 +1578,7 @@ a.quest:hover {
 }
 .wall {
   margin-top: 0;
-  border-top: 3px solid #ff99c9;
+  border-top: 3px solid var(--berry);
   overflow-wrap: anywhere;
 }
 .wall p {
@@ -1582,11 +1587,11 @@ a.quest:hover {
 .wall blockquote {
   margin: 16px 0;
   padding: 12px 0;
-  border-top: 1px solid #534671;
+  border-top: 1px solid var(--line);
   font-size: 14px;
 }
 .wall blockquote b {
-  color: #ffb3d7;
+  color: var(--berry);
 }
 .events {
   grid-template-columns: minmax(0, 1.2fr) minmax(370px, 1fr);
@@ -1597,7 +1602,7 @@ a.quest:hover {
   padding: 8px 11px;
 }
 .presets button:focus {
-  color: #81f4ce;
+  color: var(--berry);
 }
 .about {
   overflow-wrap: anywhere;
@@ -1660,8 +1665,8 @@ a.quest:hover {
 }
 .badge-tile:has(.social) {
   border-radius: 16px;
-  background: #332440;
-  border: 1px solid #a87c50;
+  background: var(--blush);
+  border: 1px solid #963550;
 }
 .badge-tile .won {
   border: 0;
@@ -1684,7 +1689,7 @@ a.quest:hover {
 .award-pop .dismiss {
   display: inline-grid;
   place-items: center;
-  border: 1px solid #7d7399;
+  border: 1px solid var(--edge);
   border-radius: 10px;
   padding: 0;
   color: #fff;
@@ -1717,9 +1722,9 @@ a.quest:hover {
 }
 .social button,
 .native {
-  color: #221832;
+  color: var(--ink);
   padding: 0 10px;
-  background: #ffe16a;
+  background: var(--pink);
 }
 .media {
   gap: 16px;
@@ -1729,7 +1734,8 @@ a.quest:hover {
   font-size: 14px;
 }
 .award-pop .dismiss {
-  background: transparent;
+  background: var(--cream);
+  color: var(--ink);
   align-self: flex-start;
   font-size: 21px;
 }
@@ -1798,18 +1804,18 @@ a.quest:hover {
   flex-wrap: wrap;
 }
 .event-tabs {
-  border-bottom: 1px solid #494364;
+  border-bottom: 1px solid var(--line);
 }
 .event-tabs a {
   font: 700 17px Game;
-  color: #c9c4e0;
+  color: var(--muted);
   text-decoration: none;
   padding: 10px 4px;
   border-bottom: 3px solid transparent;
 }
 .event-tabs a[aria-current] {
-  color: #ffe16a;
-  border-color: #ffe16a;
+  color: var(--berry);
+  border-color: var(--berry);
 }
 .directory {
   max-width: 860px;
@@ -1819,15 +1825,15 @@ a.quest:hover {
   display: flex;
   gap: 12px;
   align-items: center;
-  background: #211f3a;
-  border: 1px solid #454269;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 16px;
   margin: 12px 0;
   padding: 0 16px 0 0;
 }
 .public-event:focus-within,
 .public-event:hover {
-  border-color: #81f4ce;
+  border-color: var(--berry);
 }
 .public-event .quest {
   flex: 1;
@@ -1836,12 +1842,12 @@ a.quest:hover {
   background: none;
 }
 .public-event .quest i {
-  color: #81f4ce;
+  color: var(--berry);
 }
 .public-event span,
 .directory p,
 .visibility {
-  color: #c9c4e0;
+  color: var(--muted);
   font-size: 15px;
 }
 .visibility {

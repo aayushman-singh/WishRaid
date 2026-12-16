@@ -138,7 +138,7 @@ function directoryPage() {
 function home() {
   if (!state.me && browsing) return directoryPage();
   if (!state.me)
-    return `<div class="hero">${hills}<div class="intro"><h1>Your wishlist.<br>Party mode.</h1><p>Create an event. Paste product links to build your wishlist. Friends can reserve gifts or split the cost without spoiling the surprise.</p>${button("register", "Create my event")}<a class="browse" href="/?view=events&section=public">Browse public events →</a></div><div class="treasure">${art}</div></div>
+    return `<div class="hero">${hills}<div class="intro"><h1>Your wishlist.<br><span>Party mode.</span></h1><p>Create an event. Paste product links to build your wishlist. Friends can reserve gifts or split the cost without spoiling the surprise.</p>${button("register", "Create my event")}<a class="browse" href="/?view=events&section=public">Browse public events →</a></div><div class="treasure">${art}</div></div>
  <h2>How to play</h2><div class="grid">${[
    [
      "Paste a link",
@@ -654,7 +654,7 @@ function animateGift(id) {
     Array.from(
       { length: 20 },
       (_, i) =>
-        `<b style="--theta:${i * 18}deg;--dist:${74 + (i % 4) * 17}px;--tone:${["#ffe16a", "#ff7399", "#81f4ce", "#b498ff"][i % 4]}"></b>`,
+        `<b style="--theta:${i * 18}deg;--dist:${74 + (i % 4) * 17}px;--tone:${["#ffe16a", "#ff7399", "#df416a", "#aa6bcd"][i % 4]}"></b>`,
     ).join("");
   card.append(stage);
   setTimeout(() => stage.remove(), 1550);

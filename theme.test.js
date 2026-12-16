@@ -27,3 +27,12 @@ test("Body text, labels and links have at least 4.5 to 1 contrast on light surfa
     }
   }
 });
+
+test("Gift confetti and badge sparks have distinct keyframes", () => {
+  const names = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(
+    (match) => match[1],
+  );
+  assert.equal(new Set(names).size, names.length);
+  assert(names.includes("giftBurst"));
+  assert(names.includes("burst"));
+});

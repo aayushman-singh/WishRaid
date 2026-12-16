@@ -2,6 +2,8 @@
 
 Open [Wishmallow](https://wishmallow.aayushman.dev).
 
+See the [25 user flows](USER-FLOWS.md) and the [navigation and visual review](docs/ux/README.md).
+
 Each event has one wishlist. The owner can publish the event or share a private invitation.
 Anyone who has the correct link can read the list. Sign in to reserve or pledge.
 The host sees names only for shipping requests. Group members see each other and their pledges.

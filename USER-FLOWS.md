@@ -10,27 +10,27 @@ Start at [Wishmallow](https://wishmallow.aayushman.dev). Event dates use India S
 | A1 | Start a list | 1. Select **Create my event**. 2. Use Google or create a password account. 3. Follow the Home banner. | The banner leads to the event form. |
 | A2 | Return to an account | 1. Open the avatar menu. 2. Select **Sign out**. 3. Select **Sign in** with the same method. | Saved events and badges return. Google and password accounts are separate. |
 | A3 | Set up a profile | 1. Open the avatar. 2. Select **Character & birthday**. 3. Choose a character. 4. Set or clear both birthday fields. 5. Save. | The avatar updates. Only accepted friends see a saved birthday. |
-| A4 | Control discovery | 1. Open **Account settings**. 2. Set the public name, nickname and wall preference. 3. Save. | The nickname appears on Home. Guests can search public events by public name. |
-| A5 | Resume a task | 1. Check the Home banner. 2. Open **My events**, **My gifts**, **Friends** or **Inbox**. 3. Use the logo to return. | Hosts can resume an event. Guests can resume a reservation or pledge. |
+| A4 | Control discovery | 1. Open **Account settings**. 2. Set the public name, nickname and wall preference. 3. Save. | Home expands the badges when there is no wall or birthday panel. The nickname appears on Home. Guests can search public events by public name. |
+| A5 | Resume a task | 1. Check the Home banner. 2. Open **My events**, **My gifts**, **Friends** or **Inbox**. 3. Use the logo to return. | Hosts can resume an event. Guests can resume a reservation or pledge. An empty **My gifts** page links to public events and available invitations. |
 
 ## Host
 
 | ID | Goal | Steps | Expected result |
 | --- | --- | --- | --- |
-| H1 | Create a private event | 1. Open **My events**. 2. Choose a preset. 3. Check the name, date and description. 4. Select **Create private list**. | The event opens with **Add to my list**. A saved birthday supplies the date for **My birthday**. |
+| H1 | Create a private event | 1. Open **My events**. 2. Choose a preset. Use **Change preset** to choose again. 3. Check the name, date and description. 4. Select **Create private list**. | The event opens with **Add to my list**. A saved birthday supplies the date for **My birthday**. |
 | H2 | Import a product | 1. Paste a product page link. 2. Select **Import gift**. 3. Check the card. | A valid offer supplies a name, photo and rupee price. Errors and duplicate links must not add a card. |
 | H3 | Manage wishes | 1. Open **Edit wish**. 2. Save preferences, priority or a pledge deadline. 3. Sort the list. 4. Archive or restore a wish. | Changes persist. Guests cannot start a new reservation on an archived wish. |
 | H4 | Return to an event | 1. Open **My events** and **Your events**. 2. Select a current or past event. 3. Edit the description. | Each event opens its own list. Past events remain accessible. |
 | H5 | Invite selected guests | 1. Copy a private invite or invite a saved group. 2. Open the invite as a guest. 3. Expire the link when necessary. | The full link grants access. The event URL alone does not grant anonymous access. |
-| H6 | Publish and withdraw | 1. Select **Publish list**. 2. Copy the public link. 3. Check the directory. 4. Select **Make private**. | Publication allows discovery. Withdrawal removes the listing and followers. |
+| H6 | Publish and withdraw | 1. Check the preview and select **Publish list**. 2. Copy the public link. 3. Check the directory. 4. Select **Make private**. | Publication allows discovery. Withdrawal removes the listing and followers. |
 | H7 | Handle an address request | 1. Open **Event access and shipping**. 2. Check the requester. 3. Reply privately. 4. Grant or deny access. | The host sees the requester's identity. Event approval does not create a global friendship. |
 
 ## Guest and buyer
 
 | ID | Goal | Steps | Expected result |
 | --- | --- | --- | --- |
-| G1 | Discover a list | 1. Select **Browse public events** or **My events** then **Public events**. 2. Search by event or host. 3. Open a result. | No account is necessary to read a public list. |
-| G2 | Save a list | 1. Sign in. 2. Select **Follow**. 3. Open **Following**. 4. Unfollow. | The saved list appears and disappears. Following gives no shipping access. |
+| G1 | Discover a list | 1. Select **Browse public events** or **My events** then **Public events**. 2. Search by event, host or event code. 3. Open a result. 4. Use Back to return to the same position and search. | No account is necessary to read a public list. |
+| G2 | Save a list | 1. Select **Follow** or **Sign in to follow**. 2. If prompted, sign in and select **Confirm follow**. 3. Open **Following**. 4. Unfollow. | The saved list appears and disappears. Following gives no shipping access. |
 | G3 | Reserve a gift | 1. Choose **Sign in to reserve** on a wish. 2. Sign in. 3. Confirm **Reserve solo**. 4. Check **My gifts**. | The selected wish stays in focus. Other buyers see it as reserved. The host cannot see the reservation. |
 | G4 | Change plans | 1. Open the reservation. 2. Select **Release reservation**. | The wish becomes available again. An unpurchased solo reservation also expires after 48 hours. |
 | G5 | Share the cost | 1. Open **Pitch in**. 2. Enter a pledge or use **Split equally**. 3. Pledge. 4. Coordinate in **Group chat**. | Members see the total and new messages. The host cannot see the team. |

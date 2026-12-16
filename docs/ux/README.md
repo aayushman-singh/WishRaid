@@ -6,6 +6,24 @@
 
 This review uses live interactions and screenshots in Microsoft Edge through Playwright. It includes 320, 390 and 1280 pixel widths. These are reviewer observations. No participant study or physical phone test took place.
 
+## Follow-up on 17 December 2026
+
+Revision `812d496` addresses the six findings below. The original screens remain for comparison.
+
+| Check | Result |
+| --- | --- |
+| Public search and Back | Five Wedding results remained. The browser restored the original scroll position of 807 pixels. Search text stays out of the URL. |
+| [Empty My gifts](nav-empty.png) | The page links directly to public events. A guest with an active invitation also reached the Invitations heading from this page. |
+| Listing preview | The public excerpt matched the owner preview. A guest found the event by code. A code grants no private access. |
+| [Mobile creation](nav-preset390.png) | After My birthday, the bottom of the submit button was at pixel 557 on a 390 × 844 viewport. All 24 presets passed. |
+| Follow after sign-in | The selected row received focus and required confirmation. The follow, unfollow and privacy checks passed. |
+| [Home without a side panel](nav-expanded.png) | At 1280 pixels, the eight badges filled four columns. |
+
+Playwright checked directory event `91f447d6-21c8-44a8-ba1e-a7e07a6d0d4a`, invitation event `efb43714-c14f-4bcf-aa1a-ff67b01e4637` and account `routes-dfe04db3`.
+The public directory passed a two-minute Bombadil run with `directory.bombadil.ts`. The trace includes event links, sign-in and Close actions.
+The local Ubuntu trace is `/tmp/wishmallow-nav-1797454890.trace`.
+The mobile checks used browser viewports. The physical phone keyboard remains unverified.
+
 ## What works
 
 | Start | Add a wish | Share |
@@ -18,7 +36,7 @@ This review uses live interactions and screenshots in Microsoft Edge through Pla
 - The [avatar menu](ux-menu.png) fits at 320 pixels. Escape closes it. No horizontal overflow appeared in the sampled views.
 - The [desktop event page](ux-wide.png) separates existing lists from creation. The [mobile list](two-events.png) shows date, privacy and wish count together.
 
-## Recommended changes in order
+## Original findings in priority order
 
 | Priority | Evidence | Change | Check after the change |
 | --- | --- | --- | --- |

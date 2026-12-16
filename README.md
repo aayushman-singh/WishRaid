@@ -8,10 +8,12 @@ Each event has one wishlist. The owner can publish the event or share a private 
 Anyone who has the correct link can read the list. Sign in to reserve or pledge.
 The host sees names only for shipping requests. Group members see each other and their pledges.
 Select Refresh to get new messages and votes. The inbox shows the last 100 notices and messages.
-Under My events, select Public events to search all public wishlists by title or public host name.
+Under My events, select Public events to search all public wishlists by title, public host name or event code.
+Use Back to restore your search and position.
 Anyone can browse this directory. Hosts can set their public name in Account settings.
-An empty public name keeps the listing searchable by title only. Your sign-in name stays out of the directory.
-Sign in and select Follow to save an event under Following. Hosts cannot see who follows them.
+Each listing shows a short description and the first eight characters of its event ID. The code gives no private access.
+Your sign-in name stays out of the directory. Check the preview before you publish.
+Sign in and select Follow to save an event under Following. If you start as a guest, select Confirm follow after sign-in. Hosts cannot see who follows them.
 Following gives no access to private events or delivery addresses. Making an event private removes its followers.
 My events lists your events, invitations and past events. Dates use India Standard Time.
 Use Friends to request or accept a connection, send a private message, or save a group.
@@ -29,7 +31,7 @@ The wall also shows up to five notes from current friends in your last 100 inbox
 Use Write a wall note under Friends to send one. Private messages stay in the inbox.
 Open an event to see its wishlist. The level banner suggests a step for your next event.
 Select My birthday when you create an event to use your saved birthday. Check the date before you create the list.
-Choose a preset or select More occasions to fill in the event name and description.
+Choose a preset or select More occasions to fill in the event name and description. Select Change preset to see the choices again.
 Owners can change the description on the event page. Anyone with event access can read it.
 Friends shows the gifts you helped deliver to each friend.
 Sort wishes by priority or price. Guests can select a gift before sign-in and confirm the reservation after sign-in.
@@ -46,6 +48,7 @@ The Add friend control on a shipping request grants event access only.
 Use Edit wish to add size, colour, priority and a pledge deadline.
 Archiving hides the wish from new guests. Restore it to make it available again.
 A new solo reservation expires after 48 hours. The app checks the time on each request.
+When My gifts is empty, open public events or available invitations from that page.
 Use My gifts to review your reservations and pledges. A purchase locks the gift.
 Select Split equally to calculate your share of the remaining price. You can change an unlocked pledge before buyer selection.
 After a payment, the contributor records the transfer. The buyer confirms receipt separately.

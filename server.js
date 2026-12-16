@@ -1,3 +1,4 @@
+import { excerpt } from "./public/occasions.js";
 import { awards } from "./awards.js";
 import { openVault } from "./vault.js";
 import { community } from "./community.js";
@@ -243,6 +244,7 @@ app.post(
             title: e.title,
             date: e.date,
             host: hosts.get(e.owner),
+            excerpt: excerpt(e.description),
             owner,
             following: followed.has(e.id),
             count: e.gifts.filter((g) => !g.archived).length,
@@ -411,6 +413,7 @@ app.post(
           e.live &&
           !!q("SELECT 1 FROM follows WHERE name=? AND event=?").get(me, e.id),
         description: e.description,
+        excerpt: owner ? excerpt(e.description) : undefined,
         look: me ? people.profile(me).look : undefined,
         title,
         date,

@@ -72,17 +72,37 @@ function auth(action) {
 }
 $(".close").onclick = () => {
   pendingGift = undefined;
+  pendingFollow = undefined;
   dialog.close();
 };
 dialog.oncancel = () => {
   pendingGift = undefined;
+  pendingFollow = undefined;
 };
 const browsing =
   !event &&
   params.get("view") === "events" &&
   ["public", "following"].includes(params.get("section"));
 const onlyFollowing = params.get("section") === "following";
-let search = "";
+let pendingFollow;
+let search = browsing ? (history.state?.search ?? "") : "";
+if (browsing) {
+  history.scrollRestoration = "manual";
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link) return;
+    const row = link.closest("[data-list]");
+    history.replaceState(
+      {
+        search,
+        top: window.scrollY,
+        row: row?.dataset.list,
+        offset: row?.getBoundingClientRect().top,
+      },
+      "",
+    );
+  });
+}
 function eventTabs() {
   const links = state.me
     ? [
@@ -95,12 +115,23 @@ function eventTabs() {
 }
 function followControl(item) {
   if (item.owner) return "<small>Your event</small>";
-  if (!state.me) return button("login", "Sign in to follow", quiet);
+  if (!state.me)
+    return button(
+      "chooseFollow",
+      "Sign in to follow",
+      quiet + ` data-event="${item.id}"`,
+    );
   return button(
     item.following ? "unfollow" : "follow",
     item.following ? "Unfollow" : "Follow",
     `class="quiet" data-event="${item.id}"`,
   );
+}
+function eventCode(id) {
+  return id.slice(0, 8).toUpperCase();
+}
+function listing(e) {
+  return `<span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b>${e.host ? `<span>Hosted by ${esc(e.host)}</span>` : ""}${e.excerpt ? `<span class="excerpt">${esc(e.excerpt)}</span>` : ""}<span>${e.date.slice(0, 4)} · ${countdown(e.date)} · ${e.count} ${e.count === 1 ? "wish" : "wishes"}</span><span class="code">Event code · ${esc(eventCode(e.id))}</span></div>`;
 }
 function results() {
   const norm = (t) =>
@@ -110,7 +141,9 @@ function results() {
   const matches = state.directory.filter(
     (e) =>
       (!state.me || !onlyFollowing || e.following) &&
-      norm(e.title + " " + (e.host || "")).includes(query),
+      norm(e.title + " " + (e.host || "") + " " + eventCode(e.id)).includes(
+        query,
+      ),
   );
   const future = matches
     .filter((e) => e.date >= today)
@@ -122,7 +155,7 @@ function results() {
     lines(
       group.map(
         (e) =>
-          `<div class="public-event" data-list="${e.id}"><a href="/?event=${e.id}" class="quest"><span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b>${e.host ? `<span>Hosted by ${esc(e.host)}</span>` : ""}<span>${e.date.slice(0, 4)} · ${countdown(e.date)} · ${e.count} ${e.count === 1 ? "wish" : "wishes"}</span></div><i>›</i></a>${followControl(e)}</div>`,
+          `<div class="public-event" data-list="${e.id}"><a href="/?event=${e.id}" class="quest">${listing(e)}<i>›</i></a>${followControl(e)}</div>`,
       ),
     );
   if (!matches.length)
@@ -131,7 +164,7 @@ function results() {
 }
 function directoryPage() {
   return `<div class="directory"><h2>${state.me && onlyFollowing ? "Following" : "Public events"}</h2>
- <label>Search events<input id="search-events" type="search" value="${esc(search)}" placeholder="Event title or public host name"></label>
+ <label>Search events<input id="search-events" type="search" value="${esc(search)}" placeholder="Event, host or event code"></label>
  <p>${state.me ? "Only you can see which events you follow." : "Sign in to follow events, reserve a gift or contribute."}</p>
  <div id="results" aria-live="polite">${results()}</div></div>`;
 }
@@ -242,7 +275,7 @@ function descriptionInput(value = "") {
 }
 function presets() {
   const choices = Object.keys(occasions);
-  return `<fieldset class="presets"><legend>Start with a preset</legend>${lines(choices.slice(0, 4).map((name) => button("preset", esc(name), `class="quiet" data-preset="${esc(name)}"`)))}<select aria-label="More occasions" id="occasion"><option value="">More occasions…</option>${lines(choices.slice(4).map((name) => `<option>${esc(name)}</option>`))}</select></fieldset>`;
+  return `<div class="preset-summary" hidden><strong></strong>${button("changePreset", "Change preset", quiet)}</div><fieldset class="presets"><legend>Start with a preset</legend>${lines(choices.slice(0, 4).map((name) => button("preset", esc(name), `class="quiet" data-preset="${esc(name)}"`)))}<select aria-label="More occasions" id="occasion"><option value="">More occasions…</option>${lines(choices.slice(4).map((name) => `<option>${esc(name)}</option>`))}</select></fieldset>`;
 }
 function applyPreset(name) {
   const title = $(".create [name=title]"),
@@ -264,7 +297,13 @@ function applyPreset(name) {
         ? nextBirthday(state.profile.birthday)
         : "";
   }
+  const summary = $(".preset-summary");
+  summary.querySelector("strong").textContent = name;
+  summary.hidden = false;
+  $(".presets").hidden = true;
   date.focus();
+  if (matchMedia("(max-width: 720px)").matches)
+    $(".create").scrollIntoView({ block: "start" });
 }
 function eventsPage() {
   const today = indiaDate();
@@ -274,7 +313,7 @@ function eventsPage() {
   const invited = current.filter((e) => !e.owner);
   return `<div class="hub events"><div><h2>My events</h2>
  ${lines(owned.map(calendarItem)) || '<p class="empty">No upcoming events. Create one to start a wishlist.</p>'}
- ${invited.length ? `<h2>Invitations</h2>${lines(invited.map(calendarItem))}` : ""}
+ ${invited.length ? `<h2 id="invitations" tabindex="-1">Invitations</h2>${lines(invited.map(calendarItem))}` : ""}
  <h2>Past events</h2><div class="past">${lines(past.map(calendarItem)) || '<p class="empty">No past events yet.</p>'}</div></div>
  <section class="create"><h2>Create an event</h2>${presets()}${form("create", input("title", "Event name") + input("date", "Event date", "date") + descriptionInput(), "Create private list")}<p>Each event has one wishlist. You can invite friends or publish it later.</p></section></div>`;
 }
@@ -282,7 +321,7 @@ function accountSettings() {
   return `<section class="profile settings"><h2>Account settings</h2><small>Signed in as</small><p>${esc(state.me)}</p>
  ${form(
    "settings",
-   `<label>Public host name<input name="publicName" maxlength="60" value="${esc(state.profile.publicName || "")}" placeholder="Name people can search for"></label><span class="hint">Shown on all your public events. Leave blank to show the event title only.</span><label>Nickname on Home<input name="nickname" maxlength="30" value="${esc(state.profile.nickname || "")}" placeholder="${esc(state.me.split("@")[0])}"></label>
+   `<label>Public host name<input name="publicName" maxlength="60" value="${esc(state.profile.publicName || "")}" placeholder="Name people can search for"></label><span class="hint">Shown on all your public events. Leave blank to hide your name. Public listings include a description preview.</span><label>Nickname on Home<input name="nickname" maxlength="30" value="${esc(state.profile.nickname || "")}" placeholder="${esc(state.me.split("@")[0])}"></label>
  <label>Private wall<select name="wall"><option value="show">Show on Home</option><option value="hide" ${state.profile.wall === "hide" ? "selected" : ""}>Hide on Home</option></select></label>
  <p>Only you can see your wall. Notes also appear in your inbox.</p>`,
    "Save settings",
@@ -317,6 +356,11 @@ function basecamp() {
     (t) => !["Delivered", "Archived"].includes(t.status),
   );
   const earned = state.badges.filter((b) => b.won);
+  const side =
+    wall() +
+    (birthdays.length
+      ? `<h2>Friends’ birthdays</h2>${lines(birthdays.map(calendarItem))}`
+      : "");
   const player = state.profile.nickname || state.me.split("@")[0];
   const focus = state.lists.find((e) => e.owner && e.date >= indiaDate());
   const step = focus
@@ -329,7 +373,7 @@ function basecamp() {
  <div class="champ">${character(state.me, state.profile.look)}</div></div>
  <div class="hub"><div>${achievementGrid(state.badges)}
  ${quests.length ? `<h2>Active quests</h2>${lines(quests.map(taskCard))}` : ""}
- </div><div>${wall()}${birthdays.length ? `<h2>Friends’ birthdays</h2>${lines(birthdays.map(calendarItem))}` : ""}</div></div>`;
+ </div>${side ? `<div>${side}</div>` : ""}</div>`;
 }
 function dashboard() {
   const { friends, incoming, outgoing, circles } = state.contacts;
@@ -385,7 +429,7 @@ function dashboard() {
   if (tab === "tasks")
     return (
       head +
-      `<h1>My gifts</h1><div class="log">${lines(state.tasks.map(taskCard)) || "<p>Reserve a gift or join a group to track it here.</p>"}</div>`
+      `<h1>My gifts</h1><div class="log">${lines(state.tasks.map(taskCard)) || `<section class="gift-start"><h2>Find a gift</h2><p>Reserve a gift or join a group to track it here.</p><div><a class="button" href="/?view=events&section=public">Browse public events</a>${state.lists.some((e) => !e.owner && e.date >= indiaDate()) ? '<a href="/?view=events#invitations">View invitations</a>' : ""}</div></section>`}</div>`
     );
   return head + basecamp();
 }
@@ -461,7 +505,13 @@ function addWish() {
 }
 
 function ownerTools() {
-  return `${addWish()}<section class="management"><p class="visibility">${state.live ? "This event appears" : "Publishing lists this event"} in <a href="/?view=events&section=public">Public events</a>${state.host ? " as " + esc(state.host) : " by title only"}. <a href="/?view=settings">${state.host ? "Edit" : "Set"} public name</a></p><div class="row">${button("publish", state.live ? "Make private" : "Publish list")}${state.live ? button("share", "Copy public link") : button("invite", "Copy private invite")}</div>
+  const preview = listing({
+    ...state,
+    id: event,
+    count: state.gifts.filter((g) => !g.archived).length,
+  });
+  return `${addWish()}<section class="management"><p class="visibility">${state.live ? "Listed in" : "Preview before publishing to"} <a href="/?view=events&section=public">Public events</a> · <a href="/?view=settings">${state.host ? "Edit" : "Set"} public name</a></p>
+  <div class="listing-preview quest">${preview}</div><div class="row">${button("publish", state.live ? "Make private" : "Publish list")}${state.live ? button("share", "Copy public link") : button("invite", "Copy private invite")}</div>
 
  <details><summary>Event access and shipping · ${state.members.length} requests</summary>
  ${button("rotate", "Expire invite link", 'class="quiet"')}
@@ -688,6 +738,7 @@ async function render() {
     if ($("#search-events"))
       $("#search-events").oninput = (e) => {
         search = e.target.value;
+        history.replaceState({ search, top: window.scrollY }, "");
         $("#results").innerHTML = results();
       };
     main
@@ -741,6 +792,16 @@ async function run(action, data = {}, el) {
   try {
     if (action === "previewBadge")
       return previewBadge(dialog, state.badges[Number(data.id)], notice);
+    if (action === "chooseFollow") {
+      pendingFollow = data.event;
+      return auth("login");
+    }
+    if (action === "changePreset") {
+      $(".preset-summary").hidden = true;
+      $(".presets").hidden = false;
+      $(".presets button").focus();
+      return;
+    }
     if (action === "preset") return applyPreset(data.preset);
     if (action === "choose") {
       pendingGift = el.closest("[data-gift]").dataset.gift;
@@ -840,6 +901,22 @@ async function run(action, data = {}, el) {
       if (action === "logout") return location.assign("/");
     }
     await render();
+    if (pendingFollow && state.me) {
+      const target = $(
+        '[data-action="follow"][data-event="' +
+          CSS.escape(pendingFollow) +
+          '"]',
+      );
+      pendingFollow = undefined;
+      if (target) {
+        target.textContent = "Confirm follow";
+        target
+          .closest(".public-event, .followbar")
+          .classList.add("confirm-follow");
+        target.scrollIntoView({ block: "center" });
+        target.focus({ preventScroll: true });
+      }
+    }
     if (action === "follow" || action === "unfollow")
       notice(action === "follow" ? "Following event" : "Unfollowed event");
     if (action === "description") notice("Description saved");
@@ -913,6 +990,15 @@ try {
     document.head.append(script);
   }
   await render();
+  if (browsing && history.state) {
+    const { row, offset, top } = history.state;
+    await new Promise(requestAnimationFrame);
+    await document.fonts.ready;
+    const target = row && $(`[data-list="${CSS.escape(row)}"]`);
+    if (target) window.scrollBy(0, target.getBoundingClientRect().top - offset);
+    else window.scrollTo(0, top);
+  }
+  if (!event && location.hash === "#invitations") $("#invitations")?.focus();
 } catch (err) {
   main.textContent = err.message;
 }

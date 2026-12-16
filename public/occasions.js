@@ -45,3 +45,10 @@ export const occasions = {
   Pongal:
     "Wishing everyone a happy Pongal. Here are a few ideas for celebrating the harvest and sharing something with family.",
 };
+
+export function excerpt(description = "") {
+  const chars = Array.from(description.trim().replace(/\s+/g, " "));
+  if (chars.length <= 100) return chars.join("");
+  const preview = chars.slice(0, 99).join("").replace(/\s+\S*$/, "");
+  return /[.!?]$/.test(preview) ? preview : preview + "…";
+}

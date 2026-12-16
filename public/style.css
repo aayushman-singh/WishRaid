@@ -1857,7 +1857,7 @@ a.quest:hover {
   font-size: 15px;
 }
 .visibility {
-  margin-top: 0;
+  margin: 0;
 }
 .public-event .quiet {
   flex: none;
@@ -2057,5 +2057,74 @@ a.quest:hover {
     to {
       rotate: 1turn;
     }
+  }
+}
+
+.hub:has(> div:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hub > div:only-child .medals {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.preset-summary:not([hidden]),
+.gift-start div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.preset-summary:not([hidden]) {
+  justify-content: space-between;
+}
+.preset-summary strong {
+  color: var(--berry);
+}
+.gift-start {
+  margin-top: 0;
+  text-align: center;
+  background: linear-gradient(120deg, var(--surface), var(--blush));
+}
+.gift-start h2 {
+  margin: 0;
+}
+.gift-start div {
+  justify-content: center;
+}
+.gift-start .button {
+  text-decoration: none;
+}
+.listing-preview {
+  flex-basis: 100%;
+  background: var(--blush);
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.quest .code {
+  font: 700 13px Game;
+  color: var(--berry);
+}
+.quest .excerpt {
+  margin: 4px 0;
+  line-height: 1.35;
+}
+.confirm-follow {
+  background: var(--blush);
+  border-radius: 16px;
+  outline: 2px solid var(--berry);
+}
+.followbar.confirm-follow {
+  padding: 12px;
+}
+.confirm-follow button {
+  background: var(--pink);
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  .create:has(.presets[hidden]) form {
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .create:has(.presets[hidden]) .hint {
+    margin-top: -8px;
   }
 }

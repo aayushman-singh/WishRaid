@@ -1,3 +1,4 @@
+import { privateAfterTest } from "./publication-cleanup.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -22,6 +23,7 @@ async function account() {
   console.log(name);
   return p;
 }
+let restorePrivacy;
 try {
   const a = await account();
   await a.getByRole("link", { name: "My events" }).click();
@@ -96,6 +98,7 @@ try {
   await see(b, "Reserve solo");
   await see(b, description);
   assert.equal(await b.locator("[data-op=description]").count(), 0);
+  restorePrivacy = privateAfterTest(a);
   await click(a, "Publish list");
   await see(a, "Copy public link");
   const opened = Date.now();
@@ -215,5 +218,9 @@ try {
   await see(publicPage, "This list is private");
   console.log("PASS");
 } finally {
-  await browser.close();
+  try {
+    await restorePrivacy?.();
+  } finally {
+    await browser.close();
+  }
 }

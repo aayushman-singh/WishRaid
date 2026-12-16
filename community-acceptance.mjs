@@ -96,6 +96,14 @@ try {
   await g.goto(site);
   await see(g, "Achievements");
   assert.equal(await g.locator(".wall").count(), 0);
+  assert.equal(
+    await g
+      .locator(".medals")
+      .evaluate(
+        (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+      ),
+    4,
+  );
   await go(g, "settings");
   await g.selectOption("select[name=wall]", "show");
   await click(g, "Save settings");
@@ -123,6 +131,13 @@ try {
   await h.getByText("Invite friends", { exact: true }).click();
   await click(h, "Invite group · Acceptance group");
   await see(h, "Sent");
+  await go(g, "tasks");
+  await g.getByRole("link", { name: "View invitations" }).click();
+  await g.waitForSelector("#invitations:focus");
+  await g
+    .locator(".eventlink")
+    .filter({ hasText: "Wishmallow invitation check" })
+    .waitFor();
   await go(g, "inbox");
   await g.getByRole("link", { name: "Wishmallow invitation check" }).click();
   await see(g, "Secret missions");

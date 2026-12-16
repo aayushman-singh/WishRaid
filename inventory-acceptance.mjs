@@ -14,7 +14,14 @@ try {
   await p.locator("[name=title]:focus").waitFor();
   await p.locator("#occasion").selectOption({ label: "Diwali" });
   assert.match(await p.inputValue("textarea[name=description]"), /Diwali/);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.getByRole("button", { name: "Change preset" }).click();
   await p.getByRole("button", { name: "My birthday" }).click();
+  assert(
+    await p
+      .locator("[data-op=create] button")
+      .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
+  );
   assert.equal(await p.inputValue("[name=title]"), "My birthday");
   assert.equal(await p.inputValue("[name=date]"), "");
   await p.fill(

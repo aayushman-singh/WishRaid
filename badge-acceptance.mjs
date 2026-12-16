@@ -1,3 +1,4 @@
+import { privateAfterTest } from "./publication-cleanup.mjs";
 import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -21,6 +22,7 @@ async function account(width, motion) {
   assert.equal(await page.getByText("???", { exact: true }).count(), 3);
   return page;
 }
+let restorePrivacy;
 try {
   const p = await account(1280, "no-preference");
   await p.locator(".medal").last().click();
@@ -92,6 +94,7 @@ try {
   );
   console.log(card);
   await publicCard.close();
+  restorePrivacy = privateAfterTest(p);
   await p.getByRole("button", { name: "Publish list" }).click();
   await p.waitForSelector("[data-action=share]");
   await p.goto(site);
@@ -168,5 +171,9 @@ try {
   await p.waitForSelector("[data-action=invite]");
   console.log("Badge PASS");
 } finally {
-  await browser.close();
+  try {
+    await restorePrivacy?.();
+  } finally {
+    await browser.close();
+  }
 }

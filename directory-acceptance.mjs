@@ -1,3 +1,4 @@
+import { privateAfterTest } from "./publication-cleanup.mjs";
 import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -17,6 +18,7 @@ async function account(width) {
 }
 const click = (p, name) => p.getByRole("button", { name, exact: true }).click();
 const link = (p, name) => p.getByRole("link", { name, exact: true }).click();
+let restorePrivacy;
 try {
   const h = await account(1280),
     g = await account(390);
@@ -28,6 +30,7 @@ try {
   await click(h, "Save settings");
   await h.getByText("Settings saved").waitFor();
   await link(h, "My events");
+  await h.getByRole("button", { name: "Wedding", exact: true }).click();
   await h.fill("[name=title]", title);
   await h.fill(
     "[name=date]",
@@ -44,17 +47,56 @@ try {
   await anon.waitForSelector("#results");
   assert.equal(await anon.locator(item).count(), 0);
   console.log("Existing listings", await anon.locator(".public-event").count());
+  const excerpt = await h.locator(".listing-preview .excerpt").innerText();
+  assert(excerpt.length <= 100 && excerpt.includes("married"));
+  const code = id.slice(0, 8).toUpperCase();
+  assert(
+    (await h.locator(".listing-preview .code").innerText()).includes(code),
+  );
+  restorePrivacy = privateAfterTest(h);
   await click(h, "Publish list");
   await h.waitForSelector("[data-action=share]");
   await anon.reload();
   await anon.fill("#search-events", host.toUpperCase());
   await anon.waitForSelector(item);
   assert.equal(await anon.locator(".public-event").count(), 1);
+  assert.equal(await anon.locator(item + " .excerpt").innerText(), excerpt);
+  await anon.setViewportSize({ width: 390, height: 400 });
+  await anon.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await anon.evaluate(() => document.fonts.ready);
+  const rowTop = await anon
+    .locator(item)
+    .evaluate((el) => el.getBoundingClientRect().top);
+  assert(await anon.evaluate(() => scrollY > 0));
   await anon.locator(item + " a").click();
   await anon.waitForSelector(".eventtitle");
   assert((await anon.locator(".eventtitle").innerText()).includes(host));
-  await link(g, "My events");
-  await link(g.locator(".event-tabs"), "Public events");
+  await anon.goBack();
+  await anon.waitForSelector(item);
+  assert.equal(await anon.inputValue("#search-events"), host.toUpperCase());
+  await anon.waitForFunction(
+    ({ item, rowTop }) =>
+      Math.abs(
+        document.querySelector(item).getBoundingClientRect().top - rowTop,
+      ) < 4,
+    { item, rowTop },
+  );
+  await anon.setViewportSize({ width: 390, height: 844 });
+  await anon.fill("#search-events", code);
+  assert.equal(await anon.locator(".public-event").count(), 1);
+  await anon.locator(item + " button").click();
+  await anon.locator("dialog [data-action=register]").click();
+  const follower = "follow-" + randomUUID().slice(0, 8);
+  await anon.fill("dialog [name=name]", follower);
+  await anon.fill("dialog [name=password]", randomUUID());
+  await anon.locator("[data-op=register] button").click();
+  await anon.waitForSelector(item + " [data-action=follow]:focus");
+  console.log("Pending confirmation", follower);
+  assert.equal(await anon.inputValue("#search-events"), code);
+  await click(anon, "Confirm follow");
+  await anon.waitForSelector(item + " [data-action=unfollow]");
+  await link(g, "My gifts");
+  await link(g, "Browse public events");
   await g.fill("#search-events", title.toLowerCase());
   await g.waitForSelector(item);
   assert.equal(await g.locator(".public-event").count(), 1);
@@ -76,10 +118,15 @@ try {
   await g.goto(site + "?view=events&section=following");
   await g.waitForSelector("#results");
   assert.equal(await g.locator(item).count(), 0);
-  await anon.goto(site + "?view=events&section=public");
-  await anon.waitForSelector("#results");
-  assert.equal(await anon.locator(item).count(), 0);
+  const visitor = await browser.newPage();
+  await visitor.goto(site + "?view=events&section=public");
+  await visitor.waitForSelector("#results");
+  assert.equal(await visitor.locator(item).count(), 0);
   console.log("Directory PASS");
 } finally {
-  await browser.close();
+  try {
+    await restorePrivacy?.();
+  } finally {
+    await browser.close();
+  }
 }

@@ -16,12 +16,17 @@ try {
   await p.waitForSelector(".create");
   assert.equal(await p.locator(".camp").count(), 0);
   for (const [preset, description] of Object.entries(occasions)) {
+    if (await p.locator(".presets").isHidden())
+      await p.getByRole("button", { name: "Change preset" }).click();
     const quick = p.locator(".presets button").filter({ hasText: preset });
     if (await quick.count()) await quick.click();
     else await p.selectOption("#occasion", { label: preset });
+    assert(await p.locator(".presets").isHidden());
+    assert.equal(await p.locator(".preset-summary strong").innerText(), preset);
     assert.equal(await p.inputValue("[name=title]"), preset);
     assert.equal(await p.inputValue("textarea[name=description]"), description);
   }
+  await p.getByRole("button", { name: "Change preset" }).click();
   await p.getByRole("button", { name: "Anniversary" }).click();
   await p.fill(
     "[name=date]",

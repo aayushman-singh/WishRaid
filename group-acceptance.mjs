@@ -60,8 +60,11 @@ await b("read", {}, 400);
 invite = (await host("read")).invite;
 assert.equal((await view(c)).reserved, false);
 await host("publish");
-await b("reserve", { invite: null });
-await host("publish");
+try {
+  await b("reserve", { invite: null });
+} finally {
+  await host("publish");
+}
 assert.equal((await view(c)).reserved, false);
 console.log("Released after block, rotation and privacy change");
 const part = Math.floor(g.price / 5);

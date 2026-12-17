@@ -5,3 +5,4 @@ node_modules/
 *.trace
 !cards/*.png
 !public/apple-touch-icon.png
+!public/wishmallow.png

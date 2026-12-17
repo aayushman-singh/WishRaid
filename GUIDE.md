@@ -1,0 +1,93 @@
+# Wishmallow
+
+Open [Wishmallow](https://wishmallow.xyz).
+
+See the [25 user flows](USER-FLOWS.md) and the [navigation and visual review](docs/ux/README.md).
+
+Each event has one wishlist. The owner can publish the event or share a private invitation.
+Anyone who has the correct link can read the list. Sign in to reserve or pledge.
+The host sees names only for shipping requests. Group members see each other and their pledges.
+Select Refresh to get new messages and votes. The inbox shows the last 100 notices and messages.
+Under My events, select Public events to search all public wishlists by title, public host name or event code.
+Use Back to restore your search and position.
+Anyone can browse this directory. Hosts can set their public name in Account settings.
+Each listing shows a short description and the first eight characters of its event ID. The code gives no private access.
+Your sign-in name stays out of the directory. Check the preview before you publish.
+Sign in and select Follow to save an event under Following. If you start as a guest, select Confirm follow after sign-in. Hosts cannot see who follows them.
+Following gives no access to private events or delivery addresses. Making an event private removes its followers.
+My events lists your events, invitations and past events. Dates use India Standard Time.
+Use Friends to request or accept a connection, send a private message, or save a group.
+Open the avatar menu and select Character & birthday to choose a character. You can share your birth month and day with accepted friends.
+Leave both fields private to remove your birthday. The app encrypts profile data.
+Use Account settings to change the nickname on Home or hide your private wall.
+Home shows eight achievements and thank-you cards for gifts you helped send.
+Select a badge to see a larger preview. Three badges hide their names and goals until you earn them.
+Badges stay on your account after you release a reservation or leave a group.
+The app announces each new badge once. Turn on reduced motion on your device to disable badge animation.
+Select a platform on the unlock banner or an earned badge to open its share page.
+The share link is the same for everyone with that badge. It contains no account or event information.
+Select Share to copy the link or save the image. Run `node build-cards.mjs` after changes to the mascot, badge artwork or titles. This also updates the Apple touch icon.
+The wall also shows up to five notes from current friends in your last 100 inbox entries.
+Use Write a wall note under Friends to send one. Private messages stay in the inbox.
+Open an event to see its wishlist. The level banner suggests a step for your next event.
+Select My birthday when you create an event to use your saved birthday. Check the date before you create the list.
+Choose a preset or select More occasions to fill in the event name and description. Select Change preset to see the choices again.
+Owners can change the description on the event page. Anyone with event access can read it.
+Friends shows the gifts you helped deliver to each friend.
+Sort wishes by priority or price. Guests can select a gift before sign-in and confirm the reservation after sign-in.
+A group invitation gives each current member access to that event.
+Removing a friend does not revoke a previous invitation. Expire the invite to revoke access.
+A friend who buys a gift can see your shipping address. Deny address overrides this access for the event.
+The Add friend control on a shipping request grants event access only.
+
+1. Open your event and paste a product purchase link under Add to my list. The shop must publish the name, photo and price in Indian rupees.
+2. Give guests the event link. A private invite grants access to anyone who has it.
+3. Ask buyers to send a shipping request. Verify their identity outside the app before you select Add friend.
+4. Enter the shipping address under Event access and shipping. Only approved solo buyers and selected group buyers get it.
+
+Use Edit wish to add size, colour, priority and a pledge deadline.
+Archiving hides the wish from new guests. Restore it to make it available again.
+A new solo reservation expires after 48 hours. The app checks the time on each request.
+When My gifts is empty, open public events or available invitations from that page.
+Use My gifts to review your reservations and pledges. A purchase locks the gift.
+Select Split equally to calculate your share of the remaining price. You can change an unlocked pledge before buyer selection.
+After a payment, the contributor records the transfer. The buyer confirms receipt separately.
+The buyer can add an anonymous card after purchase. After delivery, the host can open the gift from the event date.
+The host can send a thank-you to the group. Gift roulette uses available items within the selected budget.
+Invited guests can post secret missions. The host cannot see them. A new invitation link starts a new thread.
+
+New contributors can read messages sent after they join. Messages stay when someone leaves.
+After full funding, contributors can volunteer, pass or vote.
+A volunteer who receives more than half of all contributor votes becomes the buyer.
+If everyone responds and only one person volunteers, that person becomes the buyer.
+Contributors can change votes to resolve a tie.
+The buyer can share a Unified Payments Interface (UPI) ID, bank details, or both.
+Guests who lose access also lose unpurchased solo reservations and unlocked pledges.
+Sharing payment details locks the group. Verify the payment details separately. Wishmallow moves no money.
+
+## Operation
+
+1. Install Node.js 22.23.1 and run `npm ci`.
+2. Run `npm start`. Open http://localhost:3548.
+3. Run `npm test` for the live product import checks.
+4. Run `node acceptance.mjs` with Microsoft Edge installed for the production check.
+   This creates accounts, an event, reservations, pledges, votes and an address request.
+   It writes a private invite to the clipboard.
+5. Run `node group-acceptance.mjs` to check five contributors on the live site.
+   This creates a private event and checks chat access, votes and reservation release.
+6. Run `node community-acceptance.mjs` to check friends, invitations, messaging, roulette and character selection on the live site.
+7. Run `node inventory-acceptance.mjs` to import two products, change a priority and check both sort orders.
+8. Run `node events-acceptance.mjs` to check all presets and open a past event on the live site.
+9. Run `node badge-acceptance.mjs` for live badge previews, announcements, reduced motion, reservation release and sharing. This check copies a badge link and downloads its image.
+10. Run `node directory-acceptance.mjs` for publication, search, following and private access.
+
+The production service uses wishraid.service behind Caddy.
+Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.
+Cloudflare provides DNS for wishmallow.xyz. Caddy serves HTTPS and redirects www and the previous domains.
+The redirect keeps the path and query. Users must sign in again on the new domain.
+Restart wishraid after changes. Password accounts and Google accounts are separate.
+There is no password recovery. The app encrypts event records and inbox contents with AES-256-GCM. Account names, relationships and session records remain outside that encryption.
+Keep a separate secure backup of /etc/wishraid.key. Loss of this key prevents access to events and messages.
+For local use the app creates wish.db.key. With a custom DB path, set WISH_KEY to the key file path.
+Protect the database and backups. The app uses the shop image URL directly.
+The importer reads Open Graph tags and structured product offers. It rejects missing or ambiguous prices.

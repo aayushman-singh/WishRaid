@@ -6,7 +6,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
  <div id="conversation"><div class="rooms" aria-label="Conversations"></div>
  <strong class="room-title"></strong><small class="audience"></small>
  <div role="log" aria-label="Chat messages" tabindex="0"></div>
- <form><input aria-label="Message" maxlength="500" placeholder="Write a message" autocomplete="off" required><button>Send</button></form></div>`;
+ <form><input title="Each chat keeps up to 500 messages for 90 days." aria-label="Message" maxlength="500" placeholder="Write a message" autocomplete="off" required><button>Send</button></form></div>`;
   document.body.append(root);
   const find = (s) => root.querySelector(s);
   const toggle = find(".chat-toggle"),
@@ -103,6 +103,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     if (
       !previous ||
       previous.messages.length !== current.messages.length ||
+      previous.messages.at(-1)?.created !== current.messages.at(-1)?.created ||
       previous.title !== current.title
     )
       draw(!previous);

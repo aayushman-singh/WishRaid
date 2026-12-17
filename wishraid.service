@@ -4,6 +4,8 @@ After=network.target
 [Service]
 DynamicUser=yes
 StateDirectory=wishraid
+StateDirectoryMode=0700
+UMask=0077
 WorkingDirectory=/opt/wishraid
 Environment=ORIGIN=https://wishmallow.xyz
 Environment=DB=/var/lib/wishraid/wish.db

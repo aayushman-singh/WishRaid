@@ -1,3 +1,4 @@
+import { security, idle, trimChat } from "./security.js";
 import { excerpt } from "./public/occasions.js";
 import { awards } from "./awards.js";
 import { openVault } from "./vault.js";
@@ -33,6 +34,7 @@ const vault = openVault(
 );
 const people = community(db, vault);
 const honors = awards(db, vault);
+const auth = security(db, vault);
 const origin = process.env.ORIGIN || "http://localhost:3548",
   google = process.env.GOOGLE_CLIENT_ID;
 function resetElection(g) {
@@ -75,9 +77,16 @@ function conversation(e, m) {
   return (e.chat ?? []).slice(m.chatStart ?? 0);
 }
 const app = express();
+app.disable("x-powered-by");
 app.set("trust proxy", "loopback");
 app.use((req, res, next) => {
+  if (origin.startsWith("https:"))
+    res.set("Strict-Transport-Security", "max-age=31536000");
   res.set({
+    "Content-Security-Policy":
+      "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; img-src 'self' https: data:",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Frame-Options": "DENY",
     "Cache-Control": "no-store",
@@ -104,17 +113,28 @@ for (const font of ["chakra-petch", "space-grotesk"])
     "/" + font,
     express.static("node_modules/@fontsource/" + font + "/files"),
   );
-app.get("/config", (_, res) => res.json({ origin, google }));
+app.get("/config", (_, res) => res.json({ origin, google, idle }));
 app.use(express.json({ limit: "16kb" }));
+function rateLimited(req, res) {
+  console.warn(
+    "API rate limit reached",
+    req.body?.action === "read" || req.body?.action === "conversation"
+      ? "read"
+      : "write",
+  );
+  res.status(429).json({ error: "Too many requests. Wait a minute." });
+}
 app.post(
   "/api",
   rateLimit({
     limit: 100,
+    handler: rateLimited,
     windowMs: 60000,
     skip: (req) => ["read", "conversation"].includes(req.body?.action),
   }),
   rateLimit({
     limit: 300,
+    handler: rateLimited,
     windowMs: 60000,
     skip: (req) => !["read", "conversation"].includes(req.body?.action),
   }),
@@ -135,10 +155,7 @@ app.post(
     };
     const token =
       req.headers.cookie?.match(/(?:^|; *)sid=([\da-f-]+)/)?.[1] || "";
-    const me = q("SELECT name FROM sessions WHERE token=? AND expires>?").get(
-      token,
-      Date.now(),
-    )?.name;
+    const me = auth.session(token, action);
     const reply = () => res.json({ ok: true });
     if (["register", "login", "google"].includes(action)) {
       let name;
@@ -148,10 +165,7 @@ app.post(
           idToken: b.credential,
           audience: google,
         });
-        const p = ticket.getPayload();
-        check(p.email_verified, "Verify your Google email.");
-        name = p.email;
-        q("INSERT OR IGNORE INTO users VALUES(?,NULL)").run(name);
+        name = auth.googleAccount(ticket.getPayload());
       } else {
         name = field("name").toLowerCase();
         check(
@@ -182,12 +196,7 @@ app.post(
             "Check your username and password.",
           );
       }
-      const sid = id();
-      q("INSERT INTO sessions VALUES(?,?,?)").run(
-        sid,
-        name,
-        Date.now() + 604800000,
-      );
+      const sid = auth.issue(name, token);
       res.cookie("sid", sid, {
         httpOnly: true,
         secure: origin.startsWith("https:"),
@@ -197,11 +206,18 @@ app.post(
       return reply();
     }
     if (action === "logout") {
-      q("DELETE FROM sessions WHERE token=?").run(token);
+      auth.revoke(token);
       res.clearCookie("sid");
       return reply();
     }
     if (action !== "read") check(me, "Sign in first.");
+    if (action === "logoutAll") {
+      const { changes } = q("DELETE FROM sessions WHERE name=?").run(me);
+      console.info("All sessions revoked", changes);
+      res.clearCookie("sid");
+      return reply();
+    }
+    if (action === "activity") return reply();
     if (action === "claimBadges") return res.json(honors.claim(me));
     if (me && people.handle(me, action, b, field)) return reply();
     if (action === "preview")
@@ -365,6 +381,7 @@ app.post(
       const version = [
         me,
         member.chatStart,
+        e.chatRevision,
         e.chat?.length ?? 0,
         ...e.gifts.flatMap((g) => {
           const mine = g.team.find((p) => p.name === me);
@@ -395,6 +412,7 @@ app.post(
         notices.set(name, { event: e.id, title: e.title, text, thread });
     }
     const save = () => {
+      if (action === "chat" || action === "eventChat") trimChat(e);
       if (!owner && !member && action !== "request")
         e.members.push({
           name: me,
@@ -784,7 +802,17 @@ app.post(
   },
 );
 app.use((err, req, res, next) => {
-  console.error(req.body?.action, err.stack);
+  console.error(
+    "Request failed",
+    req.method,
+    req.path,
+    typeof req.body?.action === "string" &&
+      /^[a-zA-Z]{1,30}$/.test(req.body.action)
+      ? req.body.action
+      : "unknown",
+    err.status ?? 500,
+    err.stack,
+  );
   res.status(err.status || 500).json({
     error:
       err.status === 400

@@ -1,4 +1,9 @@
-import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
+import {
+  createHmac,
+  randomBytes,
+  createCipheriv,
+  createDecipheriv,
+} from "node:crypto";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 
 export function openVault(db, path) {
@@ -50,5 +55,9 @@ export function openVault(db, path) {
   }
   for (const { id, body } of db.prepare("SELECT id,body FROM events").all())
     read(id, body);
-  return { seal, read };
+  const identity = (value) =>
+    createHmac("sha256", key)
+      .update("identity:" + value)
+      .digest("hex");
+  return { seal, read, identity };
 }

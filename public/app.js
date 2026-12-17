@@ -41,6 +41,8 @@ async function api(action, data = {}) {
   });
   if (r.status === 429) throw Error("Too many requests. Wait a minute.");
   const result = await r.json();
+  if (!r.ok && result.error === "Sign in first." && state?.me)
+    location.replace("/");
   if (!r.ok) throw Error(result.error);
   return result;
 }
@@ -324,7 +326,9 @@ function accountSettings() {
  <p>Only you can see your wall. Notes also appear in your inbox.</p>`,
    "Save settings",
  )}
- <a href="/?view=profile">Edit character and birthday →</a></section>`;
+ <a href="/?view=profile">Edit character and birthday →</a>
+ <h3>Account security</h3><p>Share the account name above with friends. Google email addresses stay private. Sessions end after 30 minutes of inactivity or seven days.</p>
+ ${button("logoutAll", "Sign out everywhere", quiet)}</section>`;
 }
 function wall() {
   if (state.profile.wall === "hide") return "";
@@ -439,7 +443,7 @@ function dashboard() {
   if (tab === "inbox") return inbox(friends);
   if (tab === "friends")
     return `<h1>Friends</h1><div class="grid roster"><article><small>Add a friend</small><p>Friends can see your shipping address when they buy a gift for you.</p>
- ${form("connect", input("name", "Username or Google email"), "Send request")}
+ ${form("connect", input("name", "Friend’s account name"), "Send request")}
  ${lines(incoming.map((n) => `<p>${esc(n)} wants to connect.</p><div class="row">${named("accept", "Accept", n)}${named("disconnect", "Decline", n)}</div>`))}
  ${lines(outgoing.map((n) => `<p>Pending · ${esc(n)}</p>${named("disconnect", "Cancel request", n)}`))}</article>
  <article class="${friends.length ? "populated" : ""}"><small>My friends · ${friends.length}</small>${lines(friends.map(friendCard)) || "<p>Accept a request to start a conversation.</p>"}</article>
@@ -770,7 +774,32 @@ async function render() {
   state = result;
   paint();
 }
+let lastActivity = Date.now(),
+  lastCheck = Date.now();
+function activity() {
+  if (!state?.me) return;
+  const now = Date.now();
+  if (now - lastActivity >= config.idle) {
+    location.replace("/");
+    return;
+  }
+  lastActivity = now;
+  if (now - lastCheck >= 60000) {
+    lastCheck = now;
+    api("activity").catch((error) => {
+      console.error(error);
+      notice(error.message);
+    });
+  }
+}
+for (const type of ["pointerdown", "keydown", "wheel", "touchmove"])
+  document.addEventListener(type, activity, { passive: true });
+setInterval(() => {
+  if (state?.me && Date.now() - lastActivity >= config.idle)
+    location.replace("/");
+}, 10000);
 function paint() {
+  lastActivity = Date.now();
   const previous = chat?.snapshot();
   chat?.destroy();
   chat = undefined;
@@ -926,6 +955,7 @@ async function run(action, data = {}, el) {
       return;
     }
     const confirmations = {
+      logoutAll: "Sign out on all devices, including this one?",
       purchase: "Confirm you bought this gift. This locks the reservation.",
       deliver:
         "Confirm delivery. The host can open the anonymous card from the event date.",
@@ -949,7 +979,8 @@ async function run(action, data = {}, el) {
         ...data,
         gift: data.gift ?? el?.closest("article")?.dataset.gift,
       });
-      if (action === "logout") return location.assign("/");
+      if (action === "logout" || action === "logoutAll")
+        return location.assign("/");
       if (route !== params) return;
       dialog.close();
       if (action === "create") return location.assign("/?event=" + r.id);

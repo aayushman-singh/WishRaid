@@ -23,9 +23,14 @@ const input = (name, label, type = "text") =>
   `<label>${label}<input name="${name}" type="${type}" required ${name === "amount" ? 'inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" placeholder="0.00"' : ""}></label>`;
 const form = (action, fields, label) =>
   `<form data-op="${action}">${fields}<button>${label}</button></form>`;
-const params = new URLSearchParams(location.search),
-  event = params.get("event"),
-  invite = location.hash.slice(1);
+let params,
+  event,
+  invite,
+  browsing,
+  onlyFollowing,
+  search,
+  pendingFollow,
+  pendingGift;
 let state, config;
 async function api(action, data = {}) {
   const r = await fetch("/api", {
@@ -79,29 +84,19 @@ dialog.oncancel = () => {
   pendingGift = undefined;
   pendingFollow = undefined;
 };
-const browsing =
-  !event &&
-  params.get("view") === "events" &&
-  ["public", "following"].includes(params.get("section"));
-const onlyFollowing = params.get("section") === "following";
-let pendingFollow;
-let search = browsing ? (history.state?.search ?? "") : "";
-if (browsing) {
-  history.scrollRestoration = "manual";
-  document.addEventListener("click", (e) => {
-    const link = e.target.closest("a[href]");
-    if (!link) return;
-    const row = link.closest("[data-list]");
-    history.replaceState(
-      {
-        search,
-        top: window.scrollY,
-        row: row?.dataset.list,
-        offset: row?.getBoundingClientRect().top,
-      },
-      "",
-    );
-  });
+function readLocation() {
+  params = new URLSearchParams(location.search);
+  event = params.get("event");
+  invite = location.hash.slice(1);
+  onlyFollowing = params.get("section") === "following";
+  browsing =
+    !event &&
+    params.get("view") === "events" &&
+    (onlyFollowing || params.get("section") === "public");
+  search = history.state?.search ?? "";
+  pendingGift = params.get("gift");
+  pendingFollow = undefined;
+  sortBy = "priority";
 }
 function eventTabs() {
   const links = state.me
@@ -340,7 +335,7 @@ function wall() {
  ${notes.length || thanks.length ? '<a href="/?view=inbox">Open inbox ›</a>' : '<p>Notes from friends and thank-you cards for gifts you helped send will appear here.</p><a href="/?view=friends">Write to a friend →</a>'}</section>`;
 }
 function accountMenu() {
-  return `<details class="account"><summary aria-label="Account menu">${character(state.me, event ? state.look : state.profile.look)}<b aria-hidden="true">⌄</b></summary>
+  return `<details class="account"><summary aria-label="Account menu">${character(state.me, event ? state.look : state.profile.look)}</summary>
  <div><a href="/?view=profile">Character &amp; birthday</a><a href="/?view=settings">Account settings</a>${button("logout", "Sign out")}</div></details>`;
 }
 function basecamp() {
@@ -375,18 +370,11 @@ function basecamp() {
  ${quests.length ? `<h2>Active quests</h2>${lines(quests.map(taskCard))}` : ""}
  </div>${side ? `<div>${side}</div>` : ""}</div>`;
 }
-function dashboard() {
-  const { friends, incoming, outgoing, circles } = state.contacts;
-  const tab = [
-    "tasks",
-    "friends",
-    "inbox",
-    "events",
-    "profile",
-    "settings",
-  ].includes(params.get("view"))
-    ? params.get("view")
-    : "home";
+function currentTab() {
+  return event ? "events" : params.get("view") || "home";
+}
+function navigation() {
+  const tab = currentTab();
   const tabs = lines(
     [
       ["home", "Home"],
@@ -399,14 +387,17 @@ function dashboard() {
         `<a href="/?view=${key}" ${tab === key ? 'aria-current="page"' : ""}>${label}</a>`,
     ),
   );
-  const head = `<div class="tabs">${tabs}</div>`;
-  if (tab === "profile") return head + profileEditor();
-  if (tab === "settings") return head + accountSettings();
+  return `<div class="tabs">${tabs}</div>${accountMenu()}`;
+}
+function dashboard() {
+  const { friends, incoming, outgoing, circles } = state.contacts;
+  const tab = currentTab();
+  if (tab === "profile") return profileEditor();
+  if (tab === "settings") return accountSettings();
   if (tab === "events")
-    return head + eventTabs() + (browsing ? directoryPage() : eventsPage());
+    return eventTabs() + (browsing ? directoryPage() : eventsPage());
   if (tab === "inbox")
     return (
-      head +
       `<div class="row"><h2>Inbox</h2>${state.unread ? button("seen", "Mark all read", quiet) : ""}</div>` +
       (lines(
         state.inbox.map(
@@ -416,22 +407,16 @@ function dashboard() {
       ) || "<p>Your inbox is empty.</p>")
     );
   if (tab === "friends")
-    return (
-      head +
-      `<h1>Friends</h1><div class="grid roster"><article><small>Add a friend</small><p>Friends can see your shipping address when they buy a gift for you.</p>
+    return `<h1>Friends</h1><div class="grid roster"><article><small>Add a friend</small><p>Friends can see your shipping address when they buy a gift for you.</p>
  ${form("connect", input("name", "Username or Google email"), "Send request")}
  ${lines(incoming.map((n) => `<p>${esc(n)} wants to connect.</p><div class="row">${named("accept", "Accept", n)}${named("disconnect", "Decline", n)}</div>`))}
  ${lines(outgoing.map((n) => `<p>Pending · ${esc(n)}</p>${named("disconnect", "Cancel request", n)}`))}</article>
  <article class="${friends.length ? "populated" : ""}"><small>My friends · ${friends.length}</small>${lines(friends.map(friendCard)) || "<p>Accept a request to start a conversation.</p>"}</article>
  <article><small>Friend groups</small>${friends.length ? form("circle", input("label", "Group name") + lines(friends.map((n) => `<label class="check"><input type="checkbox" name="names" value="${esc(n)}">${esc(n)}</label>`)), "Save group") : "<p>Add friends to invite them together.</p>"}
- ${lines(circles.map((c) => `<h3>${esc(c.label)}</h3><p>${esc(c.members.join(", "))}</p>${button("dropCircle", "Delete group", quiet + ' data-label="' + esc(c.label) + '"')}`))}</article></div>`
-    );
+ ${lines(circles.map((c) => `<h3>${esc(c.label)}</h3><p>${esc(c.members.join(", "))}</p>${button("dropCircle", "Delete group", quiet + ' data-label="' + esc(c.label) + '"')}`))}</article></div>`;
   if (tab === "tasks")
-    return (
-      head +
-      `<h1>My gifts</h1><div class="log">${lines(state.tasks.map(taskCard)) || `<section class="gift-start"><h2>Find a gift</h2><p>Reserve a gift or join a group to track it here.</p><div><a class="button" href="/?view=events&section=public">Browse public events</a>${state.lists.some((e) => !e.owner && e.date >= indiaDate()) ? '<a href="/?view=events#invitations">View invitations</a>' : ""}</div></section>`}</div>`
-    );
-  return head + basecamp();
+    return `<h1>My gifts</h1><div class="log">${lines(state.tasks.map(taskCard)) || `<section class="gift-start"><h2>Find a gift</h2><p>Reserve a gift or join a group to track it here.</p><div><a class="button" href="/?view=events&section=public">Browse public events</a>${state.lists.some((e) => !e.owner && e.date >= indiaDate()) ? '<a href="/?view=events#invitations">View invitations</a>' : ""}</div></section>`}</div>`;
+  return basecamp();
 }
 function direct(name) {
   return (
@@ -651,7 +636,7 @@ function controls(g) {
     form("chat", input("message", "Message"), "Send")
   );
 }
-let pendingGift = params.get("gift");
+
 let sortBy = "priority";
 function inventory() {
   const gifts = state.gifts;
@@ -727,12 +712,17 @@ async function showAwards() {
   }
 }
 document.addEventListener("visibilitychange", showAwards);
+let revision = 0;
 async function render() {
-  state = await api("read", { directory: browsing });
+  const current = ++revision;
+  const result = await api("read", { directory: browsing });
+  if (current !== revision) return;
+  state = result;
+  paint();
+}
+function paint() {
   showAwards();
-  nav.innerHTML = state.me
-    ? `${event ? `<a href="/?view=events">My events</a><a href="/?view=inbox">Inbox (${state.unread})</a>` : ""}${accountMenu()}`
-    : button("login", "Sign in");
+  nav.innerHTML = state.me ? navigation() : button("login", "Sign in");
   if (!event) {
     main.innerHTML = home();
     if ($("#search-events"))
@@ -890,17 +880,20 @@ async function run(action, data = {}, el) {
       data.birthday = data.day ? data.month + "-" + data.day : "";
     }
     if (el) el.disabled = true;
+    const route = params;
     if (action === "add") el.textContent = "Fetching gift…";
     if (action !== "refresh") {
       const r = await api(action, {
         ...data,
         gift: el?.closest("article")?.dataset.gift,
       });
+      if (action === "logout") return location.assign("/");
+      if (route !== params) return;
       dialog.close();
       if (action === "create") return location.assign("/?event=" + r.id);
-      if (action === "logout") return location.assign("/");
     }
     await render();
+    if (route !== params) return;
     if (pendingFollow && state.me) {
       const target = $(
         '[data-action="follow"][data-event="' +
@@ -967,11 +960,19 @@ document.onsubmit = (e) => {
   e.preventDefault();
   const formData = new FormData(e.target);
   const fields = Object.fromEntries(formData);
+  if (e.target.dataset.op === "connect" && !fields.name.includes("@"))
+    fields.name = fields.name.toLowerCase();
   if (e.target.dataset.op === "circle") fields.names = formData.getAll("names");
   run(e.target.dataset.op, fields, e.submitter);
 };
 try {
-  config = await (await fetch("/config")).json();
+  readLocation();
+  const [settings, initial] = await Promise.all([
+    fetch("/config").then((response) => response.json()),
+    api("read", { directory: browsing }),
+  ]);
+  config = settings;
+  state = initial;
   if (config.google) {
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
@@ -989,16 +990,82 @@ try {
     };
     document.head.append(script);
   }
-  await render();
+  paint();
+  await restorePosition();
+} catch (err) {
+  main.textContent = err.message;
+}
+async function restorePosition() {
+  const route = params;
   if (browsing && history.state) {
     const { row, offset, top } = history.state;
     await new Promise(requestAnimationFrame);
     await document.fonts.ready;
+    if (route !== params) return;
     const target = row && $(`[data-list="${CSS.escape(row)}"]`);
     if (target) window.scrollBy(0, target.getBoundingClientRect().top - offset);
     else window.scrollTo(0, top);
   }
   if (!event && location.hash === "#invitations") $("#invitations")?.focus();
-} catch (err) {
-  main.textContent = err.message;
 }
+
+history.scrollRestoration = "manual";
+async function navigate() {
+  dialog.close();
+  $("output").hidden = true;
+  readLocation();
+  main.setAttribute("aria-busy", "true");
+  main.innerHTML =
+    '<div class="loading" role="status" aria-label="Loading"><i></i><i></i><i></i></div>';
+  window.scrollTo(0, 0);
+  for (const link of nav.querySelectorAll(".tabs a")) {
+    if (new URL(link.href).searchParams.get("view") === currentTab())
+      link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  const route = params;
+  try {
+    await render();
+    if (route !== params) return;
+    if (!params.has("gift") && !main.contains(document.activeElement))
+      main.focus({ preventScroll: true });
+    await restorePosition();
+    if (route === params && !browsing && history.state?.top != null)
+      window.scrollTo(0, history.state.top);
+  } catch (error) {
+    if (route === params) main.textContent = error.message;
+  } finally {
+    if (route === params) main.removeAttribute("aria-busy");
+  }
+}
+window.addEventListener("popstate", navigate);
+document.addEventListener("click", (e) => {
+  const link = e.target.closest("a[href]");
+  if (
+    !link ||
+    e.defaultPrevented ||
+    e.button ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey ||
+    e.altKey ||
+    link.target ||
+    link.hasAttribute("download") ||
+    link.origin !== location.origin ||
+    link.pathname !== "/"
+  )
+    return;
+  e.preventDefault();
+  const row = link.closest("[data-list]");
+  history.replaceState(
+    {
+      search,
+      top: window.scrollY,
+      row: row?.dataset.list,
+      offset: row?.getBoundingClientRect().top,
+    },
+    "",
+  );
+  history.pushState(null, "", link.href);
+  navigate();
+});

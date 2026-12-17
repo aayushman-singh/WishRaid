@@ -27,3 +27,23 @@ test("The home page and badge pages use the same Wishmallow icons", () => {
   assert.equal(touch.readUInt32BE(16), 180);
   assert.equal(touch.readUInt32BE(20), 180);
 });
+
+test("The browser can preload each direct app dependency from the homepage", () => {
+  const page = readFileSync(
+    new URL("public/index.html", import.meta.url),
+    "utf8",
+  );
+  const app = readFileSync(new URL("public/app.js", import.meta.url), "utf8");
+  const imports = Array.from(
+    app.matchAll(/from "\.\/([^"]+)"/g),
+    (match) => match[1],
+  );
+  const preloads = Array.from(
+    page.matchAll(/rel="modulepreload" href="\/([^"]+)"/g),
+    (match) => match[1],
+  );
+  assert.deepEqual(preloads.sort(), imports.sort());
+  for (const file of preloads) {
+    assert(readFileSync(new URL("public/" + file, import.meta.url)).length > 0);
+  }
+});

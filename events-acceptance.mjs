@@ -12,8 +12,20 @@ try {
   await p.fill("dialog [name=password]", randomUUID());
   await p.locator("[data-op=register] button").click();
   const events = p.getByRole("link", { name: "My events" });
+  const links = p.locator("header .tabs a");
+  await events.waitFor();
+  const labels = await links.allTextContents();
+  assert.deepEqual(labels, [
+    "Home",
+    "My events",
+    "My gifts",
+    "Friends",
+    "Inbox · 0",
+  ]);
+  const start = await p.evaluate(() => performance.timeOrigin);
   await events.click();
   await p.waitForSelector(".create");
+  assert.equal(await p.evaluate(() => performance.timeOrigin), start);
   assert.equal(await p.locator(".camp").count(), 0);
   for (const [preset, description] of Object.entries(occasions)) {
     if (await p.locator(".presets").isHidden())
@@ -36,14 +48,71 @@ try {
   await p.waitForSelector(".eventtitle");
   const url = p.url();
   console.log(name, url);
+  assert.deepEqual(await links.allTextContents(), labels);
+  assert.equal(await p.locator("header .account summary .sprite").count(), 1);
+  assert.equal(await p.locator("header .account summary").innerText(), "");
+  const eventStart = await p.evaluate(() => performance.timeOrigin);
+  await p.evaluate(() => {
+    const main = document.querySelector("main");
+    const observer = new MutationObserver(() => {
+      if (main.querySelector(".loading")) performance.mark("loading");
+      if (main.querySelector(".events")) {
+        performance.mark("events");
+        observer.disconnect();
+      }
+    });
+    observer.observe(main, { childList: true });
+    document
+      .querySelector('header a[href="/?view=events"]')
+      .addEventListener("click", () => performance.mark("click"), {
+        once: true,
+      });
+  });
   await events.click();
   const item = p.locator(".past .eventlink");
   await item.waitFor();
+  assert.equal(await p.evaluate(() => performance.timeOrigin), eventStart);
+  console.log(
+    await p.evaluate(() => ({
+      loadingMs: performance.measure("feedback", "click", "loading").duration,
+      eventsMs: performance.measure("content", "click", "events").duration,
+    })),
+  );
+  for (const width of [320, 390, 720, 971, 1280]) {
+    await p.setViewportSize({ width, height: 950 });
+    await p.locator(".account summary").click();
+    assert(
+      await p.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          [
+            ...document.querySelectorAll("header .tabs a, .account > div"),
+          ].every(
+            (el) =>
+              el.getBoundingClientRect().left >= 0 &&
+              el.getBoundingClientRect().right <= innerWidth,
+          ),
+      ),
+    );
+    await p.keyboard.press("Escape");
+  }
   assert.equal(await item.locator("xpath=ancestor::details").count(), 0);
   await p.screenshot({ path: "past.png", fullPage: true });
   await item.click();
   await p.waitForURL(url);
   assert.equal(await p.locator(".about p").innerText(), occasions.Anniversary);
+  assert.equal(await p.evaluate(() => performance.timeOrigin), eventStart);
+  await p.goBack();
+  await item.waitFor();
+  await p.goForward();
+  await p.waitForSelector(".eventtitle");
+  await p.locator('header a[href="/?view=inbox"]').click();
+  await p.locator('header a[href="/?view=friends"]').click();
+  await p.waitForSelector(".roster");
+  assert.equal(
+    await p.locator("header .tabs [aria-current]").innerText(),
+    "Friends",
+  );
   console.log(Object.keys(occasions).length, "presets and past event PASS");
 } finally {
   await browser.close();

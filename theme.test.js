@@ -36,3 +36,10 @@ test("Gift confetti and badge sparks have distinct keyframes", () => {
   assert(names.includes("giftBurst"));
   assert(names.includes("burst"));
 });
+
+test("The active chat tab has readable text against its dark background", () => {
+  const tab = css.match(/\.rooms \[aria-pressed="true"\]\s*\{([^}]+)\}/)[1];
+  const background = tab.match(/background: var\(--(\w+)\)/)[1];
+  assert.match(tab, /color: white;/);
+  assert(1.05 / (luminance(palette[background]) + 0.05) >= 4.5);
+});

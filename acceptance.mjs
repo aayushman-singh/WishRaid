@@ -101,6 +101,8 @@ try {
   assert.equal(await b.locator("[data-op=description]").count(), 0);
   restorePrivacy = privateAfterTest(a);
   await click(a, "Publish list");
+  await a.fill("dialog [name=host]", "Wishmallow acceptance");
+  await click(a, "Publish with this name");
   await see(a, "Copy public link");
   const opened = Date.now();
   await publicPage.goto(a.url());
@@ -148,12 +150,12 @@ try {
     ).toFixed(2);
     if (p === b) {
       await p.getByText("Split equally", { exact: true }).click();
-      await p.fill("[name=count]", "2");
-      await click(p, "Calculate my share");
+      assert.equal(await p.isEditable("dialog [name=amount]"), false);
       assert.equal(
         Number(await p.inputValue("[data-op=pledge] [name=amount]")),
         Math.ceil(price * 50) / 100,
       );
+      await p.uncheck("dialog [name=equal]");
     }
     await p.fill("[data-op=pledge] [name=amount]", amount);
     const field = p.locator("[data-op=pledge] [name=amount]");

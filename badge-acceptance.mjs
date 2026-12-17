@@ -96,6 +96,8 @@ try {
   await publicCard.close();
   restorePrivacy = privateAfterTest(p);
   await p.getByRole("button", { name: "Publish list" }).click();
+  await p.fill("dialog [name=host]", "Badge acceptance");
+  await p.click("[data-op=publish] button");
   await p.waitForSelector("[data-action=share]");
   await p.goto(site);
   await p.waitForSelector(".medal.won");

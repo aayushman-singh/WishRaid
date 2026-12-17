@@ -59,7 +59,7 @@ await host("rotate");
 await b("read", {}, 400);
 invite = (await host("read")).invite;
 assert.equal((await view(c)).reserved, false);
-await host("publish");
+await host("publish", { host: "Wishmallow group acceptance" });
 try {
   await b("reserve", { invite: null });
 } finally {

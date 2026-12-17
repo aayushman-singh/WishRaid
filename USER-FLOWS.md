@@ -22,7 +22,7 @@ Start at [Wishmallow](https://wishmallow.xyz). Event dates use India Standard Ti
 | H3 | Manage wishes | 1. Open **Edit wish**. 2. Save preferences, priority or a pledge deadline. 3. Sort the list. 4. Archive or restore a wish. | Changes persist. Guests cannot start a new reservation on an archived wish. |
 | H4 | Return to an event | 1. Open **My events** and **Your events**. 2. Select a current or past event. 3. Edit the description. | Each event opens its own list. Past events remain accessible. |
 | H5 | Invite selected guests | 1. Copy a private invite or invite a saved group. 2. Open the invite as a guest. 3. Expire the link when necessary. | The full link grants access. The event URL alone does not grant anonymous access. |
-| H6 | Publish and withdraw | 1. Check the preview and select **Publish list**. 2. Copy the public link. 3. Check the directory. 4. Select **Make private**. | Publication allows discovery. Withdrawal removes the listing and followers. |
+| H6 | Publish and withdraw | 1. Check the public host name and preview. Select **Publish list** and enter a host name if prompted. 2. Copy the public link. 3. Check the directory. 4. Select **Make private**. | Publication allows discovery. Withdrawal removes the listing and followers. |
 | H7 | Handle an address request | 1. Open **Event access and shipping**. 2. Check the requester. 3. Reply privately. 4. Grant or deny access. | The host sees the requester's identity. Event approval does not create a global friendship. |
 
 ## Guest and buyer
@@ -33,7 +33,7 @@ Start at [Wishmallow](https://wishmallow.xyz). Event dates use India Standard Ti
 | G2 | Save a list | 1. Select **Follow** or **Sign in to follow**. 2. If prompted, sign in and select **Confirm follow**. 3. Open **Following**. 4. Unfollow. | The saved list appears and disappears. Following gives no shipping access. |
 | G3 | Reserve a gift | 1. Choose **Sign in to reserve** on a wish. 2. Sign in. 3. Confirm **Reserve solo**. 4. Check **My gifts**. | The selected wish stays in focus. Other buyers see it as reserved. The host cannot see the reservation. |
 | G4 | Change plans | 1. Open the reservation. 2. Select **Release reservation**. | The wish becomes available again. An unpurchased solo reservation also expires after 48 hours. |
-| G5 | Share the cost | 1. Open **Pitch in**. 2. Enter a pledge or use **Split equally**. 3. Pledge. 4. Coordinate in **Group chat**. | Members see the total and new messages. The host cannot see the team. |
+| G5 | Share the cost | 1. Open **Pitch in**. 2. Enter a pledge or use **Split equally**. 3. Pledge. 4. Use **Main** for event plans or **Gift chat** for the gift. | Members see the total and new messages. The host cannot see the team. |
 | G6 | Choose a buyer | 1. Fund the gift. 2. Volunteer or pass. 3. Vote if several people volunteer. | A majority selects a buyer. A sole volunteer wins once everyone responds. |
 | G7 | Settle outside the app | 1. The buyer shares bank or Unified Payments Interface (UPI) details. 2. Contributors verify and pay separately. 3. Each records payment. 4. The buyer confirms receipt. | Wishmallow tracks confirmations. It does not move money. |
 | G8 | Get shipping access | 1. Reserve solo or become the buyer. 2. Check for an approved address. 3. Request details if needed. | The buyer can read an approved address or a private reply. |
@@ -44,6 +44,6 @@ Start at [Wishmallow](https://wishmallow.xyz). Event dates use India Standard Ti
 | ID | Goal | Steps | Expected result |
 | --- | --- | --- | --- |
 | S1 | Connect | 1. Open **Friends**. 2. Send a request. 3. Have the recipient accept. 4. Save a group. | The host can invite the group to an event. |
-| S2 | Exchange messages | 1. Send a private message and a wall note. 2. Check **Inbox** and Home. 3. Mark messages read. | The private message stays off the wall. The unread count updates. |
+| S2 | Exchange messages | 1. Send a private message and a wall note. 2. Open **Inbox**. Compare **Personal**, **Events** and **All**. 3. Open a gift notice and check the selected thread. 4. Return to **All** to mark messages read. | The private message stays off the wall. The unread count updates. |
 | S3 | Plan a surprise | 1. Open an invitation. 2. Post a secret mission. 3. Open **Gift roulette**. 4. Set a budget and pick a wish. | The host cannot see the mission. The guest can reserve the suggested item. |
 | S4 | Earn and share | 1. Inspect a locked badge. 2. Complete its goal. 3. Open the award or earned badge. 4. Copy its link or save its image. | The award appears once. The public card contains no account or event information. |

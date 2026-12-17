@@ -7,10 +7,15 @@ See the [25 user flows](USER-FLOWS.md) and the [navigation and visual review](do
 Each event has one wishlist. The owner can publish the event or share a private invitation.
 Anyone who has the correct link can read the list. Sign in to reserve or pledge.
 The host sees names only for shipping requests. Group members see each other and their pledges.
-Select Refresh to get new messages and votes. The inbox shows the last 100 notices and messages.
+Select Refresh to get new votes. Chat checks for messages every four seconds while the page is visible.
+Inbox shows the latest 100 notices and messages. Choose Personal for direct messages, wall notes and friend requests.
+Choose Events for joined chats and event notices. All combines both groups.
+Select a chat notice to open its conversation. Repeated notices for one thread share one entry.
 Under My events, select Public events to search all public wishlists by title, public host name or event code.
 Use Back to restore your search and position.
-Anyone can browse this directory. Hosts can set their public name in Account settings.
+Anyone can browse this directory. Set a public host name in Account settings or select Add host name on the event.
+The host name on the event takes priority over the account setting. Publishing requires a public host name.
+Older listings without a public name show Host name not set. The owner can add one from the event page.
 Each listing shows a short description and the first eight characters of its event ID. The code gives no private access.
 Your sign-in name stays out of the directory. Check the preview before you publish.
 Sign in and select Follow to save an event under Following. If you start as a guest, select Confirm follow after sign-in. Hosts cannot see who follows them.
@@ -50,7 +55,27 @@ Archiving hides the wish from new guests. Restore it to make it available again.
 A new solo reservation expires after 48 hours. The app checks the time on each request.
 When My gifts is empty, open public events or available invitations from that page.
 Use My gifts to review your reservations and pledges. A purchase locks the gift.
-Select Split equally to calculate your share of the remaining price. You can change an unlocked pledge before buyer selection.
+
+## Pledges
+
+1. Select Pitch in below Reserve solo.
+2. Enter your pledge or check Split equally. The form divides the remaining price by the contributor count including you.
+   The first split assumes two people. Wishmallow rounds up to the next paisa and keeps other pledges unchanged.
+3. Clear the checkbox to restore your manual amount. Select Pledge to confirm.
+4. Use Change pledge before buyer selection. The available balance includes your previous pledge.
+
+## Group chat
+
+1. Reserve a gift, pledge or receive a direct friend invitation to enter the event chat. Following alone gives no access.
+2. Open Group chat at the bottom right. On small screens the panel starts closed. Main contains event messages.
+3. Select Gift chat on a gift that you support or select its tab. Only its pledgers can read this thread.
+4. Select Main to return. The panel keeps separate drafts while you switch tabs. Select the header to minimize it.
+
+Hosts cannot read these conversations. New members can read messages from the time they join.
+Leaving a gift removes access to its thread. Messages stay in the conversation.
+
+## Payments and delivery
+
 After a payment, the contributor records the transfer. The buyer confirms receipt separately.
 The buyer can add an anonymous card after purchase. After delivery, the host can open the gift from the event date.
 The host can send a thank-you to the group. Gift roulette uses available items within the selected budget.
@@ -80,6 +105,7 @@ Sharing payment details locks the group. Verify the payment details separately. 
 8. Run `node events-acceptance.mjs` to check all presets and open a past event on the live site.
 9. Run `node badge-acceptance.mjs` for live badge previews, announcements, reduced motion, reservation release and sharing. This check copies a badge link and downloads its image.
 10. Run `node directory-acceptance.mjs` for publication, search, following and private access.
+11. Run `node chat-acceptance.mjs` for host names, splits, chat access and inbox filters. This creates accounts, an event, gifts, pledges and messages.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

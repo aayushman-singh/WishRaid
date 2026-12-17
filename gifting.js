@@ -2,6 +2,17 @@ import { check } from "./preview.js";
 
 export const paise = (value) => Math.round(value * 100);
 export const total = (g) => g.team.reduce((n, p) => n + paise(p.amount), 0);
+export function splitOffer(g, mine) {
+  const remaining = paise(g.price) - total(g) + (mine ? paise(mine.amount) : 0);
+  const people = g.team.length + (mine ? 0 : 1);
+  const count = Math.max(2, people);
+  return {
+    remaining,
+    count,
+    first: people === 1,
+    share: Math.ceil(remaining / count),
+  };
+}
 export function endOfDay(date) {
   check(
     typeof date === "string" &&
@@ -64,6 +75,7 @@ export function describe(g, me, owner, blocked, address, day) {
     reserved: !!g.solo,
     mine: g.solo === me,
     total: total(g) / 100,
+    split: splitOffer(g, mine),
     closed: !!deadline && Date.now() > endOfDay(deadline),
     purchased: g.purchased,
     delivered: g.delivered,

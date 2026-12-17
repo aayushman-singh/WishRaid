@@ -3,6 +3,7 @@ import { awards } from "./awards.js";
 import { openVault } from "./vault.js";
 import { community } from "./community.js";
 import {
+  splitOffer,
   paise,
   total,
   endOfDay,
@@ -59,6 +60,20 @@ function releaseInaccessible(e) {
     if (!g.purchased && !g.upi) removeContributors(g, removed);
   }
 }
+function chatMember(e, m) {
+  return (
+    m &&
+    m.access !== "blocked" &&
+    (e.live || m.key === e.invite) &&
+    (m.invitedToChat ||
+      e.gifts.some(
+        (g) => g.solo === m.name || g.team.some((p) => p.name === m.name),
+      ))
+  );
+}
+function conversation(e, m) {
+  return (e.chat ?? []).slice(m.chatStart ?? 0);
+}
 const app = express();
 app.set("trust proxy", "loopback");
 app.use((req, res, next) => {
@@ -96,12 +111,12 @@ app.post(
   rateLimit({
     limit: 100,
     windowMs: 60000,
-    skip: (req) => req.body?.action === "read",
+    skip: (req) => ["read", "conversation"].includes(req.body?.action),
   }),
   rateLimit({
     limit: 300,
     windowMs: 60000,
-    skip: (req) => req.body?.action !== "read",
+    skip: (req) => !["read", "conversation"].includes(req.body?.action),
   }),
   async (req, res) => {
     check(
@@ -243,7 +258,7 @@ app.post(
             id: e.id,
             title: e.title,
             date: e.date,
-            host: hosts.get(e.owner),
+            host: e.host || hosts.get(e.owner),
             excerpt: excerpt(e.description),
             owner,
             following: followed.has(e.id),
@@ -265,6 +280,7 @@ app.post(
           title,
           date,
           owner,
+          chat: !owner && !!chatMember(e, member),
           count: e.gifts.filter((g) => !g.archived).length,
           live: e.live,
         });
@@ -343,9 +359,40 @@ app.post(
       else q("DELETE FROM follows WHERE name=? AND event=?").run(me, e.id);
       return reply();
     }
+    const joined = !owner && chatMember(e, member);
+    if (action === "conversation") {
+      check(joined, "Event chat unavailable. Refresh the event.");
+      const version = [
+        me,
+        member.chatStart,
+        e.chat?.length ?? 0,
+        ...e.gifts.flatMap((g) => {
+          const mine = g.team.find((p) => p.name === me);
+          return mine ? [g.id, g.messages.length, mine.joinedAtMessage] : [];
+        }),
+      ].join(":");
+      if (b.version === version) return res.json({ unchanged: true });
+      return res.json({
+        version,
+        main: conversation(e, member),
+        threads: e.gifts.flatMap((g) => {
+          const mine = g.team.find((p) => p.name === me);
+          return mine
+            ? [
+                {
+                  id: g.id,
+                  title: g.title,
+                  messages: g.messages.slice(mine.joinedAtMessage),
+                },
+              ]
+            : [];
+        }),
+      });
+    }
     const notices = new Map();
-    function notify(name, text) {
-      if (name !== me) notices.set(name, { event: e.id, title: e.title, text });
+    function notify(name, text, thread) {
+      if (name !== me)
+        notices.set(name, { event: e.id, title: e.title, text, thread });
     }
     const save = () => {
       if (!owner && !member && action !== "request")
@@ -355,6 +402,8 @@ app.post(
           key: invited ? e.invite : null,
         });
       else if (member && invited) member.key = e.invite;
+      if (!owner && ["reserve", "pledge"].includes(action) && !joined)
+        e.members.find((m) => m.name === me).chatStart = e.chat?.length ?? 0;
       const groupActions = {
         pledge: "A new pledge arrived.",
         change: "A pledge changed.",
@@ -374,7 +423,12 @@ app.post(
       };
       if (gift && Object.hasOwn(groupActions, action)) {
         for (const name of [gift.solo, ...gift.team.map((p) => p.name)])
-          if (name) notify(name, gift.title + " · " + groupActions[action]);
+          if (name)
+            notify(
+              name,
+              gift.title + " · " + groupActions[action],
+              action === "chat" ? gift.id : undefined,
+            );
       }
       if (action === "deliver")
         notify(e.owner, "A gift arrived. Open it on the event date.");
@@ -407,7 +461,11 @@ app.post(
       const result = {
         me,
         ...(me && honors.status(me)),
-        host: e.live || owner ? people.profile(e.owner).publicName : undefined,
+        host:
+          e.live || owner
+            ? e.host || people.profile(e.owner).publicName
+            : undefined,
+        chat: joined ? conversation(e, member) : undefined,
         following:
           me &&
           e.live &&
@@ -471,6 +529,17 @@ app.post(
       }
       return res.json(result);
     }
+    if (action === "eventChat") {
+      check(joined, "Join this event before sending messages.");
+      (e.chat ??= []).push({
+        name: me,
+        text: field("message", 500),
+        created: Date.now(),
+      });
+      for (const m of e.members)
+        if (chatMember(e, m)) notify(m.name, "New event chat message.", "main");
+      return save();
+    }
     if (owner) {
       switch (action) {
         case "description":
@@ -490,8 +559,18 @@ app.post(
               m?.access !== "blocked",
               "Remove blocked guests from the invitation.",
             );
-            if (m) m.key = e.invite;
-            else e.members.push({ name, key: e.invite, access: "guest" });
+            if (m) {
+              if (!chatMember(e, m)) m.chatStart = e.chat?.length ?? 0;
+              m.invitedToChat = true;
+              m.key = e.invite;
+            } else
+              e.members.push({
+                name,
+                key: e.invite,
+                access: "guest",
+                invitedToChat: true,
+                chatStart: e.chat?.length ?? 0,
+              });
             notify(name, "You have an event invitation.");
           }
           break;
@@ -503,8 +582,23 @@ app.post(
           notify(m.name, "The host replied to your shipping request.");
           break;
         }
+        case "host":
         case "publish":
-          e.live = !e.live;
+          if (action === "host" || !e.live) {
+            if (action === "host" || b.host !== undefined) {
+              const name = field("host", 60);
+              check(
+                !name.includes("@"),
+                "Use a public name without an email address.",
+              );
+              e.host = name;
+            }
+            check(
+              e.host || people.profile(me).publicName,
+              "Set a public host name before publishing.",
+            );
+          }
+          if (action === "publish") e.live = !e.live;
           break;
         case "rotate":
           e.invite = id();
@@ -546,8 +640,14 @@ app.post(
         default:
           updateWish(gift, action, b, field, e.date);
       }
-      if (["access", "rotate", "publish"].includes(action))
+      if (["access", "rotate", "publish"].includes(action)) {
         releaseInaccessible(e);
+        for (const m of e.members)
+          if (m.access === "blocked" || (!e.live && m.key !== e.invite)) {
+            delete m.chatStart;
+            delete m.invitedToChat;
+          }
+      }
       return save();
     }
     if (action === "mission") {
@@ -604,6 +704,12 @@ app.post(
     const mine = g.team.find((p) => p.name === me);
     if (action === "pledge" || action === "change") {
       const amount = Number(b.amount);
+      if (b.equal) {
+        check(
+          paise(amount) === splitOffer(g, mine).share,
+          "The split changed. Close this form and refresh before pledging.",
+        );
+      }
       check(
         !g.buyer &&
           (action === "change" ? !!mine : !mine) &&
@@ -622,7 +728,11 @@ app.post(
     }
     check(mine, "Join the group first.");
     if (action === "chat")
-      g.messages.push({ name: me, text: field("message", 500) });
+      g.messages.push({
+        name: me,
+        text: field("message", 500),
+        created: Date.now(),
+      });
     else if (action === "leave" && !g.upi) {
       removeContributors(g, new Set([me]));
     } else if (

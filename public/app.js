@@ -1,3 +1,4 @@
+import { mountChat } from "./chat.js";
 import {
   achievementGrid,
   previewBadge,
@@ -31,7 +32,7 @@ let params,
   search,
   pendingFollow,
   pendingGift;
-let state, config;
+let state, config, chat;
 async function api(action, data = {}) {
   const r = await fetch("/api", {
     method: "POST",
@@ -85,6 +86,8 @@ dialog.oncancel = () => {
   pendingFollow = undefined;
 };
 function readLocation() {
+  chat?.destroy();
+  chat = undefined;
   params = new URLSearchParams(location.search);
   event = params.get("event");
   invite = location.hash.slice(1);
@@ -126,7 +129,7 @@ function eventCode(id) {
   return id.slice(0, 8).toUpperCase();
 }
 function listing(e) {
-  return `<span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b>${e.host ? `<span>Hosted by ${esc(e.host)}</span>` : ""}${e.excerpt ? `<span class="excerpt">${esc(e.excerpt)}</span>` : ""}<span>${e.date.slice(0, 4)} · ${countdown(e.date)} · ${e.count} ${e.count === 1 ? "wish" : "wishes"}</span><span class="code">Event code · ${esc(eventCode(e.id))}</span></div>`;
+  return `<span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b><span class="host-name">${e.host ? "Hosted by " + esc(e.host) : "Host name not set"}</span>${e.excerpt ? `<span class="excerpt">${esc(e.excerpt)}</span>` : ""}<span>${e.date.slice(0, 4)} · ${countdown(e.date)} · ${e.count} ${e.count === 1 ? "wish" : "wishes"}</span><span class="code">Event code · ${esc(eventCode(e.id))}</span></div>`;
 }
 function results() {
   const norm = (t) =>
@@ -316,7 +319,7 @@ function accountSettings() {
   return `<section class="profile settings"><h2>Account settings</h2><small>Signed in as</small><p>${esc(state.me)}</p>
  ${form(
    "settings",
-   `<label>Public host name<input name="publicName" maxlength="60" value="${esc(state.profile.publicName || "")}" placeholder="Name people can search for"></label><span class="hint">Shown on all your public events. Leave blank to hide your name. Public listings include a description preview.</span><label>Nickname on Home<input name="nickname" maxlength="30" value="${esc(state.profile.nickname || "")}" placeholder="${esc(state.me.split("@")[0])}"></label>
+   `<label>Public host name<input name="publicName" maxlength="60" value="${esc(state.profile.publicName || "")}" placeholder="Name people can search for"></label><span class="hint">Default for public events. A name set on an event takes priority. Public listings include a description preview.</span><label>Nickname on Home<input name="nickname" maxlength="30" value="${esc(state.profile.nickname || "")}" placeholder="${esc(state.me.split("@")[0])}"></label>
  <label>Private wall<select name="wall"><option value="show">Show on Home</option><option value="hide" ${state.profile.wall === "hide" ? "selected" : ""}>Hide on Home</option></select></label>
  <p>Only you can see your wall. Notes also appear in your inbox.</p>`,
    "Save settings",
@@ -389,6 +392,43 @@ function navigation() {
   );
   return `<div class="tabs">${tabs}</div>${accountMenu()}`;
 }
+function inbox(friends) {
+  const filter = params.get("filter") || "all";
+  const chats = state.lists.filter((e) => e.chat);
+  const matches = (n, key) =>
+    key === "all" || (key === "events" ? !!n.event : !n.event);
+  const threads = new Set();
+  const entries = state.inbox.filter((n) => {
+    if (!matches(n, filter)) return false;
+    if (!n.thread) return true;
+    const key = n.event + ":" + n.thread;
+    if (threads.has(key)) return false;
+    threads.add(key);
+    return true;
+  });
+  const filters = [
+    ["all", "All"],
+    ["personal", "Personal"],
+    ["events", "Events"],
+  ].map(([key, label]) => {
+    const unread = state.inbox.filter((n) => !n.seen && matches(n, key)).length;
+    return `<a href="/?view=inbox&filter=${key}" ${filter === key ? 'aria-current="page"' : ""}>${label}${unread ? " · " + unread : ""}</a>`;
+  });
+  return `<div class="row"><h2>Inbox</h2>${state.unread && filter === "all" ? button("seen", "Mark all read", quiet) : ""}</div>
+ <div class="event-tabs">${lines(filters)}</div>
+ ${filter !== "personal" && chats.length ? `<h3>Event chats</h3><div class="chat-links">${lines(chats.map((e) => `<a href="/?event=${e.id}&thread=main">${esc(e.title)} · ${esc(dayText(e.date))}</a>`))}</div>` : ""}
+ ${
+   lines(
+     entries.map(
+       (
+         n,
+       ) => `<section class="${n.seen ? "" : "unread"}"><small>${n.event ? "Event" : "Personal"} · ${esc(new Date(n.created).toLocaleString("en-IN"))}</small>
+ <p>${n.wall ? "Wall note · " : ""}${n.from ? "From " + esc(n.from) + " · " : n.to ? "To " + esc(n.to) + " · " : ""}${esc(n.text)}</p>
+ ${n.event ? `<a href="/?event=${n.event}${n.thread ? "&thread=" + n.thread : ""}">${esc(n.title)}${n.thread ? " · Open chat" : ""}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
+     ),
+   ) || "<p>No messages here yet.</p>"
+ }`;
+}
 function dashboard() {
   const { friends, incoming, outgoing, circles } = state.contacts;
   const tab = currentTab();
@@ -396,16 +436,7 @@ function dashboard() {
   if (tab === "settings") return accountSettings();
   if (tab === "events")
     return eventTabs() + (browsing ? directoryPage() : eventsPage());
-  if (tab === "inbox")
-    return (
-      `<div class="row"><h2>Inbox</h2>${state.unread ? button("seen", "Mark all read", quiet) : ""}</div>` +
-      (lines(
-        state.inbox.map(
-          (n) =>
-            `<section class="${n.seen ? "" : "unread"}"><small>${esc(new Date(n.created).toLocaleString("en-IN"))}</small><p>${n.wall ? "Wall note · " : ""}${n.from ? "From " + esc(n.from) + " · " : n.to ? "To " + esc(n.to) + " · " : ""}${esc(n.text)}</p>${n.event ? `<a href="/?event=${n.event}">${esc(n.title)}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
-        ),
-      ) || "<p>Your inbox is empty.</p>")
-    );
+  if (tab === "inbox") return inbox(friends);
   if (tab === "friends")
     return `<h1>Friends</h1><div class="grid roster"><article><small>Add a friend</small><p>Friends can see your shipping address when they buy a gift for you.</p>
  ${form("connect", input("name", "Username or Google email"), "Send request")}
@@ -495,7 +526,7 @@ function ownerTools() {
     id: event,
     count: state.gifts.filter((g) => !g.archived).length,
   });
-  return `${addWish()}<section class="management"><p class="visibility">${state.live ? "Listed in" : "Preview before publishing to"} <a href="/?view=events&section=public">Public events</a> · <a href="/?view=settings">${state.host ? "Edit" : "Set"} public name</a></p>
+  return `${addWish()}<section class="management"><p class="visibility">${state.live ? "Listed in" : "Preview before publishing to"} <a href="/?view=events&section=public">Public events</a> · ${button("editHost", state.host ? "Edit host name" : "Add host name", quiet)}</p>
   <div class="listing-preview quest">${preview}</div><div class="row">${button("publish", state.live ? "Make private" : "Publish list")}${state.live ? button("share", "Copy public link") : button("invite", "Copy private invite")}</div>
 
  <details><summary>Event access and shipping · ${state.members.length} requests</summary>
@@ -543,6 +574,29 @@ const money = new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });
+function pledgeDialog(id) {
+  const g = state.gifts.find((item) => item.id === id);
+  const mine = g.team?.find((p) => p.name === state.me);
+  const { remaining, count, first } = g.split;
+  const share = (g.split.share / 100).toFixed(2);
+  $("dialog div").innerHTML =
+    `<h2>${mine ? "Change pledge" : "Pitch in"}</h2><b>${esc(g.title)}</b>
+ <p>${money.format(remaining / 100)} ${mine ? "available including your pledge" : "left"}</p>
+ ${form(mine ? "change" : "pledge", hidden("gift", id) + input("amount", "Your pledge (₹)") + `<label class="check"><input type="checkbox" name="equal">Split equally</label><span class="hint">${money.format(remaining / 100)} ÷ ${count} ${first ? "(you and one more person)" : "(including you)"}. Other pledges stay unchanged.</span>`, mine ? "Update pledge" : "Pledge")}
+ <p class="hint">Event guests see your name in chat. Only this gift’s group sees your pledge. Payments happen outside Wishmallow.</p>`;
+  const amount = $("dialog [name=amount]"),
+    equal = $("dialog [name=equal]");
+  amount.value = mine?.amount ?? "";
+  let manual = amount.value;
+  equal.onchange = () => {
+    if (equal.checked) manual = amount.value;
+    amount.readOnly = equal.checked;
+    amount.value = equal.checked ? share : manual;
+    if (!equal.checked) amount.focus();
+  };
+  dialog.showModal();
+  amount.focus();
+}
 function controls(g) {
   if (state.owner) return preferences(g);
   if (!state.me) return button("choose", "Sign in to reserve");
@@ -576,7 +630,7 @@ function controls(g) {
           "<p class='privacy'>48-hour hold · Hidden from the host</p>") +
       bar +
       (left && !g.closed
-        ? `<details><summary>Pitch in</summary>Contributors see your account name. You can read new messages after you join. Payments happen outside Wishmallow.${form("pledge", input("amount", "Your pledge (₹)") + '<details><summary>Split equally</summary><label>People still to pledge<input inputmode="numeric" name="count"></label>' + button("split", "Calculate my share", quiet + ' data-left="' + left + '"') + "</details>", "Pledge")}</details>`
+        ? button("pitch", "Pitch in", quiet)
         : left
           ? "Pledges closed"
           : "Fully pledged")
@@ -590,9 +644,7 @@ function controls(g) {
       )
       .join("") +
     (!g.closed && !g.archived && !g.buyer
-      ? "<details><summary>Change pledge</summary>" +
-        form("change", input("amount", "New pledge (₹)"), "Update pledge") +
-        "</details>"
+      ? button("changePledge", "Change pledge", quiet)
       : "") +
     (!g.archived && !left && !g.buyer ? election(g) : "") +
     (g.buyer ? "<p>Buyer · " + esc(g.buyer) + "</p>" : "") +
@@ -631,9 +683,7 @@ function controls(g) {
       : g.purchased
         ? ""
         : button("leave", "Leave group", 'class="quiet"')) +
-    "<h3>Group chat</h3><p>New members see messages sent after they join. Messages stay when you leave.</p>" +
-    g.messages.map((m) => `<p>${esc(m.name)} · ${esc(m.text)}</p>`).join("") +
-    form("chat", input("message", "Message"), "Send")
+    button("openThread", "Gift chat", quiet)
   );
 }
 
@@ -721,6 +771,9 @@ async function render() {
   paint();
 }
 function paint() {
+  const previous = chat?.snapshot();
+  chat?.destroy();
+  chat = undefined;
   showAwards();
   nav.innerHTML = state.me ? navigation() : button("login", "Sign in");
   if (!event) {
@@ -751,13 +804,22 @@ function paint() {
     }
     return;
   }
-  main.innerHTML = `<div class="eventtitle"><div><small>${state.live ? "Public" : "Private"} · ${esc(dayText(state.date))} · ${esc(countdown(state.date))}</small><h1>${esc(state.title)}</h1>${state.live && state.host ? `<p>Hosted by ${esc(state.host)}</p>` : ""}</div>${art}</div>
+  main.innerHTML = `<div class="eventtitle"><div><small>${state.live ? "Public" : "Private"} · ${esc(dayText(state.date))} · ${esc(countdown(state.date))}</small><h1>${esc(state.title)}</h1>${state.live ? `<p class="host-name">${state.host ? "Hosted by " + esc(state.host) : "Host name not set"}</p>` : ""}</div>${art}</div>
  ${state.live && !state.owner && state.access !== "blocked" ? `<div class="followbar"><a href="/?view=events&section=public">Public events</a>${followControl({ ...state, id: event })}</div>` : ""}
  ${state.description ? `<div class="about"><small>About this event</small><p>${esc(state.description)}</p></div>` : ""}
  ${state.owner ? `<details class="editabout"><summary>${state.description ? "Edit" : "Add"} description</summary>${form("description", descriptionInput(state.description), "Save description")}</details>` : ""}
  ${state.owner ? ownerTools() : games()}
  <div class="row inventoryhead"><h2>Wishlist · ${state.gifts.filter((g) => !g.archived).length}</h2><div><select aria-label="Sort gifts" id="sort"><option value="priority">Priority first</option><option value="price">Lowest price</option></select>${button("refresh", "Refresh", quiet)}</div></div>
  <div class="grid inventory">${inventory()}</div>${state.owner ? "" : guestTools()}`;
+  if (state.chat)
+    chat = mountChat({
+      state,
+      api,
+      esc,
+      previous,
+      requested: params.get("thread"),
+      notice,
+    });
   $("#sort").value = sortBy;
   $("#sort").onchange = (e) => {
     sortBy = e.target.value;
@@ -780,6 +842,20 @@ function paint() {
 }
 async function run(action, data = {}, el) {
   try {
+    if (action === "openThread")
+      return chat.select(el.closest("[data-gift]").dataset.gift);
+    if (action === "pitch" || action === "changePledge")
+      return pledgeDialog(el.closest("[data-gift]").dataset.gift);
+    if (
+      action === "editHost" ||
+      (action === "publish" && !state.live && !state.host && !data.host)
+    ) {
+      const publish = action === "publish";
+      $("dialog div").innerHTML =
+        `<h2>Public host name</h2><p>Guests can search for this name. Use a name you want everyone to see.</p>${form(publish ? "publish" : "host", `<label>Hosted by<input name="host" maxlength="60" required value="${esc(state.host || "")}"></label>`, publish ? "Publish with this name" : "Save host name")}`;
+      dialog.showModal();
+      return;
+    }
     if (action === "previewBadge")
       return previewBadge(dialog, state.badges[Number(data.id)], notice);
     if (action === "chooseFollow") {
@@ -849,20 +925,6 @@ async function run(action, data = {}, el) {
       card.scrollIntoView({ block: "center" });
       return;
     }
-    if (action === "split") {
-      const count = el.form.elements.count.value.trim();
-      if (
-        !/^\d+$/.test(count) ||
-        +count < 2 ||
-        +count > Number(data.left) * 100
-      )
-        throw Error("Choose at least two people and allow one paisa each.");
-      el.form.elements.amount.value = (
-        Math.ceil(Math.round(data.left * 100) / Number(count)) / 100
-      ).toFixed(2);
-      el.form.elements.amount.focus();
-      return;
-    }
     const confirmations = {
       purchase: "Confirm you bought this gift. This locks the reservation.",
       deliver:
@@ -885,7 +947,7 @@ async function run(action, data = {}, el) {
     if (action !== "refresh") {
       const r = await api(action, {
         ...data,
-        gift: el?.closest("article")?.dataset.gift,
+        gift: data.gift ?? el?.closest("article")?.dataset.gift,
       });
       if (action === "logout") return location.assign("/");
       if (route !== params) return;
@@ -912,6 +974,7 @@ async function run(action, data = {}, el) {
     }
     if (action === "follow" || action === "unfollow")
       notice(action === "follow" ? "Following event" : "Unfollowed event");
+    if (action === "host") notice("Host name saved");
     if (action === "description") notice("Description saved");
     if (action === "settings") notice("Settings saved");
     if (action === "profile") notice("Profile saved");
@@ -954,7 +1017,14 @@ document.onclick = (e) => {
   const menu = $(".account[open]");
   if (menu && !menu.contains(e.target)) menu.open = false;
   const el = e.target.closest("[data-action]");
-  if (el) run(el.dataset.action, { ...el.dataset }, el);
+  if (el) return run(el.dataset.action, { ...el.dataset }, el);
+  const card = e.target.closest("[data-gift]");
+  if (
+    card?.querySelector("[data-action=openThread]") &&
+    !e.target.closest("a,button,form,details,label,input,textarea,select") &&
+    window.getSelection().isCollapsed
+  )
+    chat.select(card.dataset.gift);
 };
 document.onsubmit = (e) => {
   e.preventDefault();
@@ -1027,7 +1097,11 @@ async function navigate() {
   try {
     await render();
     if (route !== params) return;
-    if (!params.has("gift") && !main.contains(document.activeElement))
+    if (
+      !params.has("gift") &&
+      !params.has("thread") &&
+      !main.contains(document.activeElement)
+    )
       main.focus({ preventScroll: true });
     await restorePosition();
     if (route === params && !browsing && history.state?.top != null)

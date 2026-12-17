@@ -293,6 +293,9 @@ dialog aside {
 dialog form {
   margin: 0;
 }
+dialog form + .hint {
+  margin: 20px 0 0;
+}
 dialog .quiet {
   display: block;
   margin: 16px auto 0;
@@ -465,13 +468,6 @@ button {
     max-width: 100%;
     gap: 10px;
   }
-}
-
-[data-op="pledge"] details {
-  margin: 0;
-}
-[data-op="pledge"] details button {
-  margin-top: 12px;
 }
 
 body {
@@ -2173,5 +2169,176 @@ main:focus {
     to {
       background: #ffd1da;
     }
+  }
+}
+
+.host-name {
+  color: var(--berry);
+  font: 700 17px Game;
+}
+[data-action="pitch"],
+[data-action="openThread"] {
+  background: var(--surface);
+  font-size: 17px;
+  color: var(--ink);
+  padding: 12px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px #993651;
+}
+dialog input[readonly] {
+  background: var(--blush);
+  font-weight: bold;
+  color: var(--berry);
+}
+.chat-links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.chat-links a {
+  background: var(--blush);
+  padding: 12px;
+  border-radius: 12px;
+  font-weight: bold;
+}
+body:has(.chat) main {
+  padding-bottom: 96px;
+}
+.chat {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  z-index: 7;
+  width: min(372px, calc(100% - 36px));
+  overflow: hidden;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  box-shadow:
+    0 5px var(--ink),
+    0 12px 38px #381f3833;
+}
+.chat:has([hidden]) {
+  width: auto;
+}
+.chat-toggle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  width: 100%;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  transform: none;
+  padding: 10px 16px;
+}
+.chat-toggle span {
+  font-size: 22px;
+}
+#conversation:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  height: min(440px, calc(100dvh - 100px));
+  padding: 12px;
+  gap: 6px;
+}
+#conversation > * {
+  min-width: 0;
+}
+.rooms {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+  padding: 3px 1px 8px;
+}
+.rooms button:first-child {
+  max-width: 90px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 0 0 0 5px var(--surface);
+}
+.rooms button {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc(100% - 102px);
+  scroll-margin-inline-start: 96px;
+  flex: none;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  font-size: 14px;
+  padding: 7px 11px;
+  box-shadow: 0 2px var(--line);
+}
+.slot:has([data-action="openThread"]) {
+  cursor: pointer;
+}
+.rooms [aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.room-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.audience {
+  font: 13px Space;
+  color: var(--muted);
+}
+.chat [role="log"] {
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--cream);
+  padding: 10px;
+  border-radius: 12px;
+}
+.chat [role="log"] p {
+  color: var(--muted);
+  text-align: center;
+  font-size: 15px;
+}
+.bubble {
+  width: fit-content;
+  max-width: 88%;
+  overflow-wrap: anywhere;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px 14px 14px 3px;
+  padding: 9px 12px;
+  margin-bottom: 9px;
+}
+.bubble.mine {
+  margin-left: auto;
+  background: var(--blush);
+  border-radius: 14px 14px 3px 14px;
+}
+.bubble b,
+.bubble time {
+  font-size: 12px;
+  color: var(--berry);
+}
+.chat form {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0;
+  align-items: center;
+}
+.chat form input {
+  margin: 0;
+  padding: 10px;
+}
+.chat form button {
+  flex: none;
+  white-space: nowrap;
+  padding: 9px 13px;
+}
+@media (max-width: 720px) {
+  .chat {
+    right: 10px;
+    bottom: 12px;
+    width: calc(100% - 20px);
   }
 }

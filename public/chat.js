@@ -1,0 +1,198 @@
+export function mountChat({ state, api, esc, previous, requested, notice }) {
+  const root = document.createElement("aside");
+  root.className = "chat";
+  root.setAttribute("aria-label", "Group chat");
+  root.innerHTML = `<button class="chat-toggle" aria-expanded="true" aria-controls="conversation">Group chat <span aria-hidden="true">−</span></button>
+ <div id="conversation"><div class="rooms" aria-label="Conversations"></div>
+ <strong class="room-title"></strong><small class="audience"></small>
+ <div role="log" aria-label="Chat messages" tabindex="0"></div>
+ <form><input aria-label="Message" maxlength="500" placeholder="Write a message" autocomplete="off" required><button>Send</button></form></div>`;
+  document.body.append(root);
+  const find = (s) => root.querySelector(s);
+  const toggle = find(".chat-toggle"),
+    panel = find("#conversation"),
+    tabs = find(".rooms"),
+    log = find('[role="log"]'),
+    form = find("form"),
+    input = find("input");
+  const drafts = previous?.drafts ?? new Map(),
+    seen = new Map();
+  let rooms = new Map(),
+    selected = "main",
+    rendered,
+    version,
+    timer,
+    busy = false,
+    stopped = false;
+  function expand(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.querySelector("span").textContent = open ? "−" : "+";
+    if (open) {
+      seen.set(selected, rooms.get(selected).messages.length);
+      draw(true);
+    }
+    drawTabs();
+  }
+  function select(id) {
+    if (stopped) {
+      notice("Refresh the event to reopen chat.");
+      return;
+    }
+    if (!rooms.has(id)) {
+      notice("This gift conversation is unavailable.");
+      return;
+    }
+    drafts.set(selected, input.value);
+    selected = id;
+    input.value = drafts.get(id) ?? "";
+    expand(true);
+    tabs
+      .querySelector('[aria-pressed="true"]')
+      .scrollIntoView({ block: "nearest", inline: "nearest" });
+    input.focus({ preventScroll: true });
+  }
+  function drawTabs() {
+    let unread = 0;
+    const buttons = Array.from(rooms, ([id, room]) => {
+      const count = Math.max(0, room.messages.length - seen.get(id));
+      unread += count;
+      return `<button type="button" data-room="${id}" aria-pressed="${id === selected}" title="${esc(room.title)}">${esc(room.title)}${count ? " · " + count : ""}</button>`;
+    }).join("");
+    if (rendered !== buttons) {
+      tabs.innerHTML = buttons;
+      rendered = buttons;
+    }
+    toggle.firstChild.textContent =
+      "Group chat " + (unread ? "(" + unread + ") " : "");
+  }
+  function draw(force) {
+    const room = rooms.get(selected);
+    find(".room-title").textContent = room.title;
+    find(".audience").textContent =
+      selected === "main"
+        ? "Event guests only · Host excluded"
+        : "Only people who pledged for this gift";
+    const end =
+      force || log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+    log.innerHTML =
+      room.messages
+        .map(
+          (m) =>
+            `<div class="bubble ${m.name === state.me ? "mine" : ""}"><b>${m.name === state.me ? "You" : esc(m.name)}</b> ${m.created ? `<time title="${new Date(m.created).toLocaleString()}">${new Date(m.created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>` : ""}<div>${esc(m.text)}</div></div>`,
+        )
+        .join("") ||
+      "<p>No messages since you joined. Start the conversation.</p>";
+    if (end) log.scrollTop = log.scrollHeight;
+  }
+  function update(main, threads) {
+    const previous = rooms.get(selected);
+    rooms = new Map([
+      ["main", { title: "Main", messages: main }],
+      ...threads.map((t) => [t.id, t]),
+    ]);
+    if (!rooms.has(selected)) {
+      selected = "main";
+      input.value = drafts.get("main") ?? "";
+      notice("Gift thread unavailable. Main chat is open.");
+    }
+    for (const [id, room] of rooms)
+      if (!seen.has(id) || (!panel.hidden && id === selected))
+        seen.set(id, room.messages.length);
+    const current = rooms.get(selected);
+    if (
+      !previous ||
+      previous.messages.length !== current.messages.length ||
+      previous.title !== current.title
+    )
+      draw(!previous);
+    drawTabs();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!stopped) timer = setTimeout(refresh, 4000);
+  }
+  async function refresh() {
+    if (stopped || busy) return;
+    if (document.hidden) {
+      schedule();
+      return;
+    }
+    busy = true;
+    try {
+      const data = await api("conversation", { version });
+      if (!stopped && !data.unchanged) {
+        version = data.version;
+        update(data.main, data.threads);
+      }
+    } catch (error) {
+      if (!stopped) {
+        stopped = true;
+        root.textContent = error.message + " Refresh the event to reopen chat.";
+        console.error(error);
+      }
+    } finally {
+      busy = false;
+      schedule();
+    }
+  }
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const message = input.value.trim(),
+      room = selected;
+    if (!message || form.querySelector("button").disabled) return;
+    const send = form.querySelector("button");
+    send.disabled = true;
+    send.textContent = "Sending…";
+    try {
+      await api(room === "main" ? "eventChat" : "chat", {
+        gift: room === "main" ? undefined : room,
+        message,
+      });
+      if (stopped) return;
+      if (selected === room && input.value.trim() === message) input.value = "";
+      if (drafts.get(room)?.trim() === message) drafts.delete(room);
+      await refresh();
+    } catch (error) {
+      if (!stopped) notice(error.message);
+    } finally {
+      send.disabled = false;
+      send.textContent = "Send";
+    }
+  };
+  toggle.onclick = () => expand(panel.hidden);
+  tabs.onclick = (e) => {
+    if (e.target.dataset.room) select(e.target.dataset.room);
+  };
+  root.onkeydown = (e) => {
+    if (e.key === "Escape") {
+      expand(false);
+      toggle.focus();
+    }
+  };
+  update(
+    state.chat,
+    state.gifts.filter((g) => g.team),
+  );
+  if (previous) {
+    if (rooms.has(previous.selected)) selected = previous.selected;
+    input.value = drafts.get(selected) ?? "";
+    expand(previous.open);
+  } else if (requested) select(requested);
+  else if (matchMedia("(max-width: 720px)").matches) expand(false);
+  schedule();
+  return {
+    select,
+    snapshot() {
+      if (stopped) return;
+      drafts.set(selected, input.value);
+      return { selected, drafts, open: !panel.hidden };
+    },
+    destroy() {
+      stopped = true;
+      clearTimeout(timer);
+      root.remove();
+    },
+  };
+}

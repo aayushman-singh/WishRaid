@@ -22,6 +22,10 @@ Sign in and select Follow to save an event under Following. If you start as a gu
 Following gives no access to private events or delivery addresses. Making an event private removes its followers.
 My events lists your events, invitations and past events. Dates use India Standard Time.
 Use Friends to request or accept a connection, send a private message, or save a group.
+Share the account name from Account settings. Google accounts use a generated name for invitations and conversations.
+Use the account name instead of an email address to add a friend.
+Select Sign out everywhere in Account settings to end all sessions. Sessions expire after 30 minutes of inactivity or seven days.
+Background chat checks do not extend a session.
 Open the avatar menu and select Character & birthday to choose a character. You can share your birth month and day with accepted friends.
 Leave both fields private to remove your birthday. The app encrypts profile data.
 Use Account settings to change the nickname on Home or hide your private wall.
@@ -72,7 +76,9 @@ Use My gifts to review your reservations and pledges. A purchase locks the gift.
 4. Select Main to return. The panel keeps separate drafts while you switch tabs. Select the header to minimize it.
 
 Hosts cannot read these conversations. New members can read messages from the time they join.
-Leaving a gift removes access to its thread. Messages stay in the conversation.
+Leaving a gift removes access to its thread. Each event chat and gift thread keeps up to 500 messages.
+The app removes messages after 90 days during daily cleanup or when a participant sends a message.
+For older messages without timestamps, the period starts at migration.
 
 ## Payments and delivery
 
@@ -107,12 +113,17 @@ Sharing payment details locks the group. Verify the payment details separately. 
 10. Run `node directory-acceptance.mjs` for publication, search, following and private access.
 11. Run `node chat-acceptance.mjs` for host names, splits, chat access and inbox filters. This creates accounts, an event, gifts, pledges and messages.
 
+12. Run `node security-acceptance.mjs` to check the sign-in controls and revoke two sessions for a new account.
+
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.
 Cloudflare provides DNS for wishmallow.xyz. Caddy serves HTTPS and redirects www and the previous domains.
 The redirect keeps the path and query. Users must sign in again on the new domain.
 Restart wishraid after changes. Password accounts and Google accounts are separate.
-There is no password recovery. The app encrypts event records and inbox contents with AES-256-GCM. Account names, relationships and session records remain outside that encryption.
+There is no password recovery. The app encrypts event records and inbox contents with AES-256-GCM. Account names and relationships remain outside that encryption. The database stores session token hashes.
+The app uses a keyed digest of the Google subject identifier. Existing Gmail accounts link on the next verified sign-in.
+Before upgrading, back up the database and encryption key separately. The first start migrates existing sessions and account references.
+Use `journalctl -u wishraid` to review request failures, rate limits, session expiry and account-wide sign-outs.
 Keep a separate secure backup of /etc/wishraid.key. Loss of this key prevents access to events and messages.
 For local use the app creates wish.db.key. With a custom DB path, set WISH_KEY to the key file path.
 Protect the database and backups. The app uses the shop image URL directly.

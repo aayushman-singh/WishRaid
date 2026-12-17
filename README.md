@@ -1,6 +1,6 @@
 # Wishmallow
 
-Open [Wishmallow](https://wishmallow.aayushman.dev).
+Open [Wishmallow](https://wishmallow.xyz).
 
 See the [25 user flows](USER-FLOWS.md) and the [navigation and visual review](docs/ux/README.md).
 
@@ -83,7 +83,8 @@ Sharing payment details locks the group. Verify the payment details separately. 
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.
-The previous domains redirect to Wishmallow. The redirect keeps the path and query.
+Cloudflare provides DNS for wishmallow.xyz. Caddy serves HTTPS and redirects www and the previous domains.
+The redirect keeps the path and query. Users must sign in again on the new domain.
 Restart wishraid after changes. Password accounts and Google accounts are separate.
 There is no password recovery. The app encrypts event records and inbox contents with AES-256-GCM. Account names, relationships and session records remain outside that encryption.
 Keep a separate secure backup of /etc/wishraid.key. Loss of this key prevents access to events and messages.

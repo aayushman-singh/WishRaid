@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-const site = "https://wishmallow.aayushman.dev";
+const site = "https://wishmallow.xyz";
 const browser = await chromium.launch({ channel: "msedge" });
 try {
   const page = await browser.newPage();
   const path = "/?view=events&section=public";
-  await page.goto("https://dibsondat.aayushman.dev" + path);
-  assert.equal(page.url(), site + path);
+  for (const host of [
+    "www.wishmallow.xyz",
+    "wishmallow.aayushman.dev",
+    "dibsondat.aayushman.dev",
+    "wishraid.aayushman.dev",
+  ]) {
+    const response = await page.goto("https://" + host + path);
+    assert.equal(response.status(), 200);
+    assert.equal(page.url(), site + path);
+    console.log(host, "redirect PASS");
+  }
+  const config = await page.request.get(site + "/config");
+  assert.equal((await config.json()).origin, site);
   await page.waitForSelector(".directory");
   await page.locator(".brand").click();
   for (const [action, width] of [

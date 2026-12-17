@@ -6,7 +6,7 @@ const browser = await chromium.launch({ channel: "msedge" });
 try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 950 } });
   const name = "preset-" + randomUUID().slice(0, 8);
-  await p.goto("https://wishmallow.aayushman.dev/");
+  await p.goto("https://wishmallow.xyz/");
   await p.locator("[data-action=register]").click();
   await p.fill("dialog [name=name]", name);
   await p.fill("dialog [name=password]", randomUUID());

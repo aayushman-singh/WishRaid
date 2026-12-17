@@ -7,7 +7,7 @@ try {
     reducedMotion: "no-preference",
     viewport: { width: 1240, height: 900 },
   });
-  const site = "https://wishmallow.aayushman.dev/";
+  const site = "https://wishmallow.xyz/";
   await page.goto(site);
   const names = () =>
     page.evaluate(() => document.getAnimations().map((a) => a.animationName));

@@ -1,6 +1,6 @@
 # Wishmallow visual and navigation review
 
-17 December 2026 · [Live site](https://wishmallow.aayushman.dev) · Application revision `f9f0f46`
+17 December 2026 · [Live site](https://wishmallow.xyz) · Application revision `f9f0f46`
 
 **Keep the visual design. Fix the paths into gift giving.** The cream background, dark plum text and pink buttons make the next action easy to identify. The strongest sequence is Home, event, then product link. Guests have more work to do when they need to compare events or find a gift.
 

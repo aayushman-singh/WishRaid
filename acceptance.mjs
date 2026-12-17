@@ -2,7 +2,7 @@ import { privateAfterTest } from "./publication-cleanup.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-const site = "https://wishmallow.aayushman.dev";
+const site = "https://wishmallow.xyz";
 const browser = await chromium.launch({ channel: "msedge" });
 const click = (p, text) =>
   p.getByRole("button", { name: text, exact: true }).click();
@@ -94,7 +94,8 @@ try {
   await see(a, "Link copied");
   const url = await a.evaluate(() => navigator.clipboard.readText());
   assert(url.startsWith(a.url() + "#"));
-  await b.goto(url);
+  await b.goto(url.replace(site, "https://wishmallow.aayushman.dev"));
+  assert(b.url() === url, "The redirect must keep the private invite.");
   await see(b, "Reserve solo");
   await see(b, description);
   assert.equal(await b.locator("[data-op=description]").count(), 0);

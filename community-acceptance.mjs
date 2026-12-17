@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
-const site = "https://wishmallow.aayushman.dev";
+const site = "https://wishmallow.xyz";
 const browser = await chromium.launch({ channel: "msedge" });
 const click = (p, name) => p.getByRole("button", { name, exact: true }).click();
 const see = (p, name) => p.getByText(name, { exact: false }).first().waitFor();

@@ -1,7 +1,7 @@
 # Wishmallow user flows
 
 A host can share one wishlist per event. Guests can coordinate a gift without revealing the surprise.
-Start at [Wishmallow](https://wishmallow.aayushman.dev). Event dates use India Standard Time.
+Start at [Wishmallow](https://wishmallow.xyz). Event dates use India Standard Time.
 
 ## Account and navigation
 

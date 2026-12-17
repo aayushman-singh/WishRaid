@@ -1,7 +1,7 @@
 import { request } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
-const baseURL = "https://wishmallow.aayushman.dev";
+const baseURL = "https://wishmallow.xyz";
 let event, invite, gift;
 async function client(register) {
   const ctx = await request.newContext({

@@ -18,17 +18,18 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
   const drafts = previous?.drafts ?? new Map(),
     seen = new Map();
   let rooms = new Map(),
-    selected = "main",
+    selected = previous ? previous.selected : requested || "main",
     rendered,
     version = state.chatVersion,
     timer,
+    sending = false,
     busy = false,
     stopped = false;
   function expand(open) {
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.querySelector("span").textContent = open ? "−" : "+";
-    if (open) {
+    if (open && rooms.has(selected)) {
       seen.set(selected, rooms.get(selected).messages.length);
       draw(true);
     }
@@ -43,7 +44,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       notice("This gift conversation is unavailable.");
       return;
     }
-    drafts.set(selected, input.value);
+    if (rooms.has(selected)) drafts.set(selected, input.value);
     selected = id;
     const url = new URL(location.href);
     url.searchParams.set("thread", id);
@@ -80,6 +81,8 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
   resize.observe(log);
   function draw(force) {
     const room = rooms.get(selected);
+    input.disabled = false;
+    form.querySelector("button").disabled = sending;
     find(".room-title").textContent = room.title;
     find(".audience").textContent =
       selected === "main"
@@ -102,15 +105,23 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       ["main", { title: "Main", messages: main }],
       ...threads.map((t) => [t.id, t]),
     ]);
-    if (!rooms.has(selected)) {
-      selected = "main";
-      input.value = drafts.get("main") ?? "";
-      notice("Gift thread unavailable. Main chat is open.");
-    }
     for (const [id, room] of rooms)
       if (!seen.has(id) || (!panel.hidden && id === selected))
         seen.set(id, room.messages.length);
     const current = rooms.get(selected);
+    if (!current) {
+      drafts.delete(selected);
+      selected = null;
+      input.value = "";
+      input.disabled = true;
+      form.querySelector("button").disabled = true;
+      find(".room-title").textContent = "Gift chat unavailable";
+      find(".audience").textContent =
+        "Gift chat unavailable. Select a conversation.";
+      log.replaceChildren();
+      drawTabs();
+      return;
+    }
     if (
       !previous ||
       previous.messages.length !== current.messages.length ||
@@ -162,6 +173,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     }
     if (form.querySelector("button").disabled) return;
     const send = form.querySelector("button");
+    sending = true;
     send.disabled = true;
     send.textContent = "Sending…";
     try {
@@ -179,7 +191,8 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     } catch (error) {
       if (!stopped) notice(error.message);
     } finally {
-      send.disabled = false;
+      sending = false;
+      send.disabled = !rooms.has(selected);
       send.textContent = "Send";
     }
   };
@@ -198,11 +211,11 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     state.gifts.filter((g) => g.team),
   );
   if (previous) {
-    if (rooms.has(previous.selected)) selected = previous.selected;
     input.value = drafts.get(selected) ?? "";
     expand(previous.open);
-  } else if (requested) select(requested);
-  else if (matchMedia("(max-width: 720px)").matches) expand(false);
+  } else if (requested && selected) select(requested);
+  else if (!requested && matchMedia("(max-width: 720px)").matches)
+    expand(false);
   schedule();
   return {
     select,

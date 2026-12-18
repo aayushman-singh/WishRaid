@@ -226,6 +226,19 @@ try {
   await a.click(".chat-links a");
   await a.waitForSelector("[data-room=main][aria-pressed=true]");
   await a.getByText("Coordinate our gift delivery").waitFor();
+  await a.click('[data-room="' + second.id + '"]');
+  await a.fill(".chat input", "Private gift question");
+  await call(a, "leave", { ...details, gift: second.id });
+  for (const reload of [false, true]) {
+    if (reload) await a.reload();
+    await a.waitForSelector(".chat input:disabled");
+    assert(await a.isDisabled(".chat form button"));
+    assert.equal(await a.locator(".chat [aria-pressed=true]").count(), 0);
+    assert.equal(await a.locator(".bubble").count(), 0);
+  }
+  await a.click("[data-room=main]");
+  assert.equal(await a.inputValue(".chat input"), "");
+  assert(await a.isEnabled(".chat input"));
   await call(b, "leave", details);
   await call(b, "conversation", details, 400);
   assert.deepEqual(errors, []);

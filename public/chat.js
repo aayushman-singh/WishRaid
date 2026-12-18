@@ -20,7 +20,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
   let rooms = new Map(),
     selected = "main",
     rendered,
-    version,
+    version = state.chatVersion,
     timer,
     busy = false,
     stopped = false;
@@ -132,8 +132,9 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     }
     busy = true;
     try {
+      const before = version;
       const data = await api("conversation", { version });
-      if (!stopped && !data.unchanged) {
+      if (!stopped && before === version && !data.unchanged) {
         version = data.version;
         update(data.main, data.threads);
       }
@@ -164,14 +165,17 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     send.disabled = true;
     send.textContent = "Sending…";
     try {
-      await api(room === "main" ? "eventChat" : "chat", {
+      const data = await api(room === "main" ? "eventChat" : "chat", {
         gift: room === "main" ? undefined : room,
         message,
+        includeConversation: true,
       });
       if (stopped) return;
       if (selected === room && input.value.trim() === message) input.value = "";
       if (drafts.get(room)?.trim() === message) drafts.delete(room);
-      await refresh();
+      version = data.version;
+      update(data.main, data.threads);
+      schedule();
     } catch (error) {
       if (!stopped) notice(error.message);
     } finally {

@@ -100,7 +100,22 @@ try {
   await a.screenshot({ path: "split-check.png" });
   await a.click("[data-op=pledge] button");
   await a.waitForSelector(".chat-toggle");
+  const firstPoll = await a.waitForResponse(
+    (r) =>
+      r.url() === site + "/api" &&
+      r.request().postDataJSON().action === "conversation",
+  );
+  assert.deepEqual(await firstPoll.json(), { unchanged: true });
+  const sent = a.waitForResponse(
+    (r) =>
+      r.url() === site + "/api" &&
+      r.request().postDataJSON().action === "eventChat",
+  );
   await send(a, "Before another guest joins");
+  assert.equal(
+    (await (await sent).json()).main.at(-1).text,
+    "Before another guest joins",
+  );
   await b.goto(url + "#" + invite);
   await b.click(card + " [data-action=pitch]");
   await b.check(equal);

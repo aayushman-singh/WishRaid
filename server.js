@@ -376,9 +376,8 @@ app.post(
       return reply();
     }
     const joined = !owner && chatMember(e, member);
-    if (action === "conversation") {
-      check(joined, "Event chat unavailable. Refresh the event.");
-      const version = [
+    function chatVersion() {
+      return [
         me,
         member.chatStart,
         e.chatRevision,
@@ -388,7 +387,8 @@ app.post(
           return mine ? [g.id, g.messages.length, mine.joinedAtMessage] : [];
         }),
       ].join(":");
-      if (b.version === version) return res.json({ unchanged: true });
+    }
+    function sendConversation(version) {
       return res.json({
         version,
         main: conversation(e, member),
@@ -405,6 +405,12 @@ app.post(
             : [];
         }),
       });
+    }
+    if (action === "conversation") {
+      check(joined, "Event chat unavailable. Refresh the event.");
+      const version = chatVersion();
+      if (b.version === version) return res.json({ unchanged: true });
+      return sendConversation(version);
     }
     const notices = new Map();
     function notify(name, text, thread) {
@@ -471,6 +477,12 @@ app.post(
         db.exec("ROLLBACK");
         throw error;
       }
+      if (
+        joined &&
+        (action === "chat" || action === "eventChat") &&
+        b.includeConversation
+      )
+        return sendConversation(chatVersion());
       return reply();
     };
     const gift = e.gifts.find((g) => g.id === b.gift);
@@ -483,6 +495,7 @@ app.post(
           e.live || owner
             ? e.host || people.profile(e.owner).publicName
             : undefined,
+        chatVersion: joined ? chatVersion() : undefined,
         chat: joined ? conversation(e, member) : undefined,
         following:
           me &&

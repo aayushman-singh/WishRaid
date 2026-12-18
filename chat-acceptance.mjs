@@ -141,7 +141,36 @@ try {
   await b.screenshot({ path: "chat-mobile.png" });
   await call(a, "pledge", { event, invite, gift: second.id, amount: 1 });
   await a.reload();
+  await a.waitForSelector('[data-room="' + first.id + '"][aria-pressed=true]');
+  await a.getByText("Check the AirPods contribution").waitFor();
+  await a.fill(".chat input", "   ");
+  await a.click(".chat form button");
+  assert.match(
+    await a.locator(".chat input").evaluate((el) => el.validationMessage),
+    /Spaces/,
+  );
+  await a.click("[data-room=main]");
+  assert.equal(new URL(a.url()).searchParams.get("thread"), "main");
+  await a.reload();
   await a.waitForSelector("[data-room=main][aria-pressed=true]");
+  for (const [width, height] of [
+    [667, 320],
+    [568, 260],
+  ]) {
+    await a.setViewportSize({ width, height });
+    await a.waitForFunction(() => {
+      const log = document.querySelector(".chat [role=log]");
+      return log.scrollHeight - log.scrollTop - log.clientHeight < 1;
+    });
+    await a.screenshot({ path: "chat-" + width + ".png" });
+    const log = await a.locator(".chat [role=log]").boundingBox();
+    const bubble = await a.locator(".bubble").last().boundingBox();
+    const sendButton = await a.locator(".chat form button").boundingBox();
+    assert(log.height >= bubble.height, "Show a complete message");
+    assert(log.y + log.height <= sendButton.y);
+    assert(sendButton.y + sendButton.height <= height);
+  }
+  await a.setViewportSize({ width: 1280, height: 900 });
   assert.equal(await a.locator("[data-room]").count(), 3);
   await a.click(".chat-toggle");
   await a.click('[data-gift="' + second.id + '"] [data-price]');

@@ -2342,3 +2342,30 @@ body:has(.chat) main {
     width: calc(100% - 20px);
   }
 }
+@media (max-height: 480px) {
+  .chat {
+    bottom: 6px;
+  }
+  .chat-toggle {
+    height: 36px;
+    padding: 0 12px;
+  }
+  #conversation:not([hidden]) {
+    height: calc(100dvh - 52px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    padding: 4px 10px;
+    gap: 3px;
+  }
+  .chat .rooms {
+    padding-block: 2px 4px;
+  }
+  .chat .room-title {
+    display: none;
+  }
+  .chat [role="log"] {
+    padding: 3px;
+  }
+  .chat form {
+    margin: 0;
+  }
+}

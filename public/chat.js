@@ -45,6 +45,10 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     }
     drafts.set(selected, input.value);
     selected = id;
+    const url = new URL(location.href);
+    url.searchParams.set("thread", id);
+    history.replaceState(history.state, "", url);
+    input.setCustomValidity("");
     input.value = drafts.get(id) ?? "";
     expand(true);
     tabs
@@ -66,6 +70,14 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     toggle.firstChild.textContent =
       "Group chat " + (unread ? "(" + unread + ") " : "");
   }
+  let followLatest = true;
+  log.onscroll = () => {
+    followLatest = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+  };
+  const resize = new ResizeObserver(() => {
+    if (followLatest) log.scrollTop = log.scrollHeight;
+  });
+  resize.observe(log);
   function draw(force) {
     const room = rooms.get(selected);
     find(".room-title").textContent = room.title;
@@ -73,8 +85,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       selected === "main"
         ? "Event guests only · Host excluded"
         : "Only people who pledged for this gift";
-    const end =
-      force || log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+    if (force) followLatest = true;
     log.innerHTML =
       room.messages
         .map(
@@ -83,7 +94,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
         )
         .join("") ||
       "<p>No messages since you joined. Start the conversation.</p>";
-    if (end) log.scrollTop = log.scrollHeight;
+    if (followLatest) log.scrollTop = log.scrollHeight;
   }
   function update(main, threads) {
     const previous = rooms.get(selected);
@@ -137,12 +148,18 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       schedule();
     }
   }
+  input.oninput = () => input.setCustomValidity("");
   form.onsubmit = async (e) => {
     e.preventDefault();
     e.stopPropagation();
     const message = input.value.trim(),
       room = selected;
-    if (!message || form.querySelector("button").disabled) return;
+    if (!message) {
+      input.setCustomValidity("Enter a message. Spaces alone are not valid.");
+      input.reportValidity();
+      return;
+    }
+    if (form.querySelector("button").disabled) return;
     const send = form.querySelector("button");
     send.disabled = true;
     send.textContent = "Sending…";
@@ -193,6 +210,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     destroy() {
       stopped = true;
       clearTimeout(timer);
+      resize.disconnect();
       root.remove();
     },
   };

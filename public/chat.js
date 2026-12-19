@@ -16,7 +16,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     form = find("form"),
     input = find("input");
   const drafts = previous?.drafts ?? new Map(),
-    seen = new Map();
+    seen = previous?.seen ?? new Map();
   let rooms = new Map(),
     selected = previous ? previous.selected : requested || "main",
     rendered,
@@ -30,7 +30,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     toggle.setAttribute("aria-expanded", String(open));
     toggle.querySelector("span").textContent = open ? "−" : "+";
     if (open && rooms.has(selected)) {
-      seen.set(selected, rooms.get(selected).messages.length);
+      markRead(selected, rooms.get(selected));
       draw(true);
     }
     drawTabs();
@@ -57,10 +57,18 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       .scrollIntoView({ block: "nearest", inline: "nearest" });
     input.focus({ preventScroll: true });
   }
+  function markRead(id, room) {
+    seen.set(id, room.messages.at(-1)?.created ?? 0);
+  }
   function drawTabs() {
     let unread = 0;
     const buttons = Array.from(rooms, ([id, room]) => {
-      const count = Math.max(0, room.messages.length - seen.get(id));
+      let count = 0;
+      for (let i = room.messages.length - 1; i >= 0; i--) {
+        const message = room.messages[i];
+        if (!message.created || message.created <= seen.get(id)) break;
+        if (message.name !== state.me) count++;
+      }
       unread += count;
       return `<button type="button" data-room="${id}" aria-pressed="${id === selected}" title="${esc(room.title)}">${esc(room.title)}${count ? " · " + count : ""}</button>`;
     }).join("");
@@ -107,7 +115,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     ]);
     for (const [id, room] of rooms)
       if (!seen.has(id) || (!panel.hidden && id === selected))
-        seen.set(id, room.messages.length);
+        markRead(id, room);
     const current = rooms.get(selected);
     if (!current) {
       drafts.delete(selected);
@@ -222,7 +230,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     snapshot() {
       if (stopped) return;
       drafts.set(selected, input.value);
-      return { selected, drafts, open: !panel.hidden };
+      return { selected, drafts, seen, open: !panel.hidden };
     },
     destroy() {
       stopped = true;

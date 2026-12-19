@@ -135,6 +135,11 @@ try {
   await b.click('[data-room="' + first.id + '"]');
   await send(b, "Check the AirPods contribution");
   await a.click(".chat-toggle");
+  await a.getByText("Group chat (1)", { exact: false }).waitFor();
+  const oldToggle = await a.locator(".chat-toggle").elementHandle();
+  await a.click("[data-action=refresh]");
+  await oldToggle.waitForElementState("hidden");
+  assert.match(await a.innerText(".chat-toggle"), /\(1\)/);
   await a.click(card + " [data-action=openThread]");
   await a.getByText("Check the AirPods contribution").waitFor();
   await b.click("[data-room=main]");

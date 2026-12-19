@@ -113,7 +113,7 @@ try {
   );
   await send(a, "Before another guest joins");
   assert.equal(
-    (await (await sent).json()).main.at(-1).text,
+    (await (await sent).json()).appended.text,
     "Before another guest joins",
   );
   await b.goto(url + "#" + invite);
@@ -129,7 +129,9 @@ try {
   await b.click("[data-op=pledge] button");
   await b.click(".chat-toggle");
   assert.equal(await b.locator(".bubble").count(), 0);
+  const firstBubble = await a.locator(".bubble").first().elementHandle();
   await send(a, "Coordinate our gift delivery");
+  assert(await firstBubble.evaluate((el) => el.isConnected));
   await b.getByText("Coordinate our gift delivery").waitFor();
   await b.fill(".chat input", "Event draft");
   await b.click('[data-room="' + first.id + '"]');
@@ -244,6 +246,18 @@ try {
   await a.click("[data-room=main]");
   assert.equal(await a.inputValue(".chat input"), "");
   assert(await a.isEnabled(".chat input"));
+  const { version } = await call(a, "conversation", details);
+  await call(b, "eventChat", { event, message: "Confirm the delivery time" });
+  const sync = await call(a, "eventChat", {
+    event,
+    version,
+    includeConversation: true,
+    message: "I will check the delivery time",
+  });
+  assert.deepEqual(
+    sync.main.slice(-2).map((m) => m.text),
+    ["Confirm the delivery time", "I will check the delivery time"],
+  );
   await call(b, "leave", details);
   await call(b, "conversation", details, 400);
   assert.deepEqual(errors, []);

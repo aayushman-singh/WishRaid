@@ -87,6 +87,17 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     if (followLatest) log.scrollTop = log.scrollHeight;
   });
   resize.observe(log);
+  function bubble(m) {
+    return `<div class="bubble ${m.name === state.me ? "mine" : ""}"><b>${m.name === state.me ? "You" : esc(m.name)}</b> ${m.created ? `<time title="${new Date(m.created).toLocaleString()}">${new Date(m.created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>` : ""}<div>${esc(m.text)}</div></div>`;
+  }
+  function append(id, message) {
+    const room = rooms.get(id);
+    room.messages.push(message);
+    if (id !== selected) return;
+    if (room.messages.length === 1) log.replaceChildren();
+    log.insertAdjacentHTML("beforeend", bubble(message));
+    if (followLatest) log.scrollTop = log.scrollHeight;
+  }
   function draw(force) {
     const room = rooms.get(selected);
     input.disabled = false;
@@ -98,12 +109,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
         : "Only people who pledged for this gift";
     if (force) followLatest = true;
     log.innerHTML =
-      room.messages
-        .map(
-          (m) =>
-            `<div class="bubble ${m.name === state.me ? "mine" : ""}"><b>${m.name === state.me ? "You" : esc(m.name)}</b> ${m.created ? `<time title="${new Date(m.created).toLocaleString()}">${new Date(m.created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>` : ""}<div>${esc(m.text)}</div></div>`,
-        )
-        .join("") ||
+      room.messages.map(bubble).join("") ||
       "<p>No messages since you joined. Start the conversation.</p>";
     if (followLatest) log.scrollTop = log.scrollHeight;
   }
@@ -145,7 +151,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
   }
   async function refresh() {
     if (stopped || busy) return;
-    if (document.hidden) {
+    if (document.hidden || sending) {
       schedule();
       return;
     }
@@ -153,7 +159,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     try {
       const before = version;
       const data = await api("conversation", { version });
-      if (!stopped && before === version && !data.unchanged) {
+      if (!stopped && !sending && before === version && !data.unchanged) {
         version = data.version;
         update(data.main, data.threads);
       }
@@ -189,12 +195,14 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
         gift: room === "main" ? undefined : room,
         message,
         includeConversation: true,
+        version,
       });
       if (stopped) return;
       if (selected === room && input.value.trim() === message) input.value = "";
       if (drafts.get(room)?.trim() === message) drafts.delete(room);
       version = data.version;
-      update(data.main, data.threads);
+      if (data.appended) append(room, data.appended);
+      else update(data.main, data.threads);
       schedule();
     } catch (error) {
       if (!stopped) notice(error.message);

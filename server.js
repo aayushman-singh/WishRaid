@@ -417,8 +417,10 @@ app.post(
       if (name !== me)
         notices.set(name, { event: e.id, title: e.title, text, thread });
     }
+    const posting = action === "chat" || action === "eventChat";
+    const currentChat = posting && joined && b.version === chatVersion();
     const save = () => {
-      if (action === "chat" || action === "eventChat") trimChat(e);
+      const trimmed = posting && trimChat(e);
       if (!owner && !member && action !== "request")
         e.members.push({
           name: me,
@@ -477,12 +479,14 @@ app.post(
         db.exec("ROLLBACK");
         throw error;
       }
-      if (
-        joined &&
-        (action === "chat" || action === "eventChat") &&
-        b.includeConversation
-      )
-        return sendConversation(chatVersion());
+      if (joined && posting && b.includeConversation) {
+        const version = chatVersion();
+        if (currentChat && !trimmed) {
+          const messages = action === "eventChat" ? e.chat : gift.messages;
+          return res.json({ version, appended: messages.at(-1) });
+        }
+        return sendConversation(version);
+      }
       return reply();
     };
     const gift = e.gifts.find((g) => g.id === b.gift);

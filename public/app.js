@@ -7,6 +7,7 @@ import {
   reminders,
   reminderLead,
 } from "./dates.js";
+import { giftName, shopName } from "./products.js";
 import { mountChat } from "./chat.js";
 import {
   achievementGrid,
@@ -258,11 +259,11 @@ function friendCard(n) {
   const history = state.tasks.filter((t) => t.recipient === n);
   return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(n)}</h3>${person.birthday ? dayText(nextAnnualDate(person.birthday)) + " · " + countdown(nextAnnualDate(person.birthday)) : ""}</div></div>
  ${lines(person.links.map((link) => `<a href="/?event=${link.id}">Birthday wishlist · ${esc(link.title)}</a>`))}
- ${history.length ? `<details><summary>Your gifts to this friend · ${history.length}</summary>${lines(history.map((t) => `<p>${esc(t.gift)} · ${esc(t.date)}</p>`))}</details>` : ""}
+ ${history.length ? `<details><summary>Your gifts to this friend · ${history.length}</summary>${lines(history.map((t) => `<p>${esc(giftName(t.gift))} · ${esc(t.date)}</p>`))}</details>` : ""}
  ${direct(n)}<details><summary>Write a wall note</summary>${form("wall", hidden("name", n) + input("message", "Note for their private wall"), "Send note")}</details>${named("disconnect", "Remove friend", n)}</div>`;
 }
 function taskCard(t) {
-  return `<a class="quest" href="/?event=${t.id}&gift=${t.giftId}"><img alt="" referrerpolicy="no-referrer" src="${esc(t.image)}"><div><small>${esc(t.status)}${t.amount ? " · " + money.format(t.amount) : ""}</small><b>${esc(t.gift)}</b><span>${esc(t.title)} · ${esc(t.date)}</span>
+  return `<a class="quest" href="/?event=${t.id}&gift=${t.giftId}"><img alt="" referrerpolicy="no-referrer" src="${esc(t.image)}"><div><small>${esc(t.status)}${t.amount ? " · " + money.format(t.amount) : ""}</small><b>${esc(giftName(t.gift))}</b><span>${esc(t.title)} · ${esc(t.date)}</span>
  ${t.expiresAt ? "<span>Reserved until " + esc(new Date(t.expiresAt).toLocaleString("en-IN")) + "</span>" : ""}${t.deadline ? "<span>Pledge by " + esc(t.deadline) + "</span>" : ""}</div><i>›</i></a>`;
 }
 function calendarItem(e) {
@@ -372,7 +373,7 @@ function wall() {
   );
   const thanks = state.tasks.filter((t) => t.thanks);
   return `<h2>My wall</h2><section class="wall"><small>Only you can see this</small>
- ${lines(thanks.map((t) => `<blockquote><b>Thank you · ${esc(t.gift)}</b><p>${esc(t.thanks)}</p><a href="/?event=${t.id}&gift=${t.giftId}">View gift ›</a></blockquote>`))}
+ ${lines(thanks.map((t) => `<blockquote><b>Thank you · ${esc(giftName(t.gift))}</b><p>${esc(t.thanks)}</p><a href="/?event=${t.id}&gift=${t.giftId}">View gift ›</a></blockquote>`))}
  ${lines(notes.slice(0, 5).map((n) => `<blockquote><b>${esc(n.from)}</b> · ${esc(new Date(n.created).toLocaleDateString("en-IN"))}<p>${esc(n.text)}</p></blockquote>`))}
  ${notes.length || thanks.length ? '<a href="/?view=inbox">Open inbox ›</a>' : '<p>Notes from friends and thank-you cards for gifts you helped send will appear here.</p><a href="/?view=friends">Write to a friend →</a>'}</section>`;
 }
@@ -639,7 +640,7 @@ function pledgeDialog(id) {
   const { remaining, count, first } = g.split;
   const share = (g.split.share / 100).toFixed(2);
   $("dialog div").innerHTML =
-    `<h2>${mine ? "Change pledge" : "Pitch in"}</h2><b>${esc(g.title)}</b>
+    `<h2>${mine ? "Change pledge" : "Pitch in"}</h2><b>${esc(giftName(g.title))}</b>
  <p>${money.format(remaining / 100)} ${mine ? "available including your pledge" : "left"}</p>
  ${form(mine ? "change" : "pledge", hidden("gift", id) + input("amount", "Your pledge (₹)") + `<label class="check"><input type="checkbox" name="equal">Split equally</label><span class="hint">${money.format(remaining / 100)} ÷ ${count} ${first ? "(you and one more person)" : "(including you)"}. Other pledges stay unchanged.</span>`, mine ? "Update pledge" : "Pledge")}
  <p class="hint">Event guests see your name in chat. Only this gift’s group sees your pledge. Payments happen outside Wishmallow.</p>`;
@@ -806,15 +807,22 @@ function giftCards(gifts) {
     lines(
       list.map((g) => {
         const level = rank(g);
-        const title = esc(g.title);
+        const name = giftName(g.title);
+        const title = esc(name);
+        const destination =
+          'href="' +
+          esc(g.link) +
+          '" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"';
         const flags = level
           ? `<p class="rarity"><span aria-hidden="true">${"✦".repeat(level)}</span> ${esc(g.priority)}</p>`
           : "";
         return `<article class="slot tier${level}" data-gift="${g.id}">
  ${g.previousDate ? "<p>Past gift · " + esc(g.previousDate) + "</p>" : g.archived ? "<p>Archived by owner. Stop new purchases.</p>" : ""}
- ${flags}<a class="photo" href="${esc(g.link)}" target="_blank" rel="noreferrer" aria-label="Open ${title} at the shop"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""></a>
- <h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${title} ↗</a></h3>
- <small data-price="${g.price}">${money.format(g.price)}</small>
+ ${flags}<a class="photo" ${destination} aria-label="Open ${title} at the shop"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""></a>
+ <h3><a ${destination} title="${esc(g.title)}">${title}</a></h3>
+ ${name !== g.title ? '<details class="product-name"><summary>Full product name</summary><p>' + esc(g.title) + "</p></details>" : ""}
+ <div class="buy-row"><small data-price="${g.price}">${money.format(g.price)}</small>
+ <a class="button quiet shop-link" ${destination}>View on ${esc(shopName(g.link))} <span aria-hidden="true">↗</span></a></div>
  ${g.note ? "<p>" + esc(g.note) + "</p>" : ""}${g.deadline ? "<p>Pledge by " + esc(g.deadline) + " · IST</p>" : ""}${g.thanks ? "<p>Thank-you · " + esc(g.thanks) + "</p>" : ""}
  ${shopDetails(g)}
  <div class="stack">${controls(g)}</div></article>`;
@@ -830,7 +838,7 @@ function focusGift(id) {
   card.scrollIntoView({ block: "center" });
   card.classList.add("picked");
   card
-    .querySelector("button[data-action=reserve],summary")
+    .querySelector("button[data-action=reserve],.stack summary")
     ?.focus({ preventScroll: true });
 }
 function animateGift(id) {
@@ -1152,7 +1160,7 @@ async function run(action, data = {}, el) {
       const g = eligible[Math.floor(Math.random() * eligible.length)];
       $("#pick").innerHTML =
         '<p class="reveal">✦ ' +
-        esc(g.title) +
+        esc(giftName(g.title)) +
         " · " +
         money.format(g.price) +
         "</p>";

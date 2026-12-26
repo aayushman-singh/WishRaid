@@ -1,3 +1,4 @@
+import { giftName } from "./public/products.js";
 import { check, preview, productKey } from "./preview.js";
 import { requestConfirmation } from "./gifting.js";
 import { indiaDate } from "./public/dates.js";
@@ -76,7 +77,7 @@ export function prices(db, calendar, people) {
           title: e.title,
           gift: g.id,
           text:
-            g.title +
+            giftName(g.title) +
             " · " +
             message +
             (renew ? " Confirm your pledge again before it counts." : ""),

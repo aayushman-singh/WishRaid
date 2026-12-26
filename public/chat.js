@@ -1,3 +1,5 @@
+import { giftName } from "./products.js";
+
 export function mountChat({ state, api, esc, previous, requested, notice }) {
   const root = document.createElement("aside");
   root.className = "chat";
@@ -75,7 +77,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
         if (message.name !== state.me) count++;
       }
       unread += count;
-      return `<button type="button" data-room="${id}" aria-pressed="${id === selected}" title="${esc(room.title)}">${esc(room.title)}${count ? " · " + count : ""}</button>`;
+      return `<button type="button" data-room="${id}" aria-pressed="${id === selected}" title="${esc(room.title)}">${esc(giftName(room.title))}${count ? " · " + count : ""}</button>`;
     }).join("");
     if (rendered !== buttons) {
       tabs.innerHTML = buttons;
@@ -116,7 +118,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     const room = rooms.get(selected);
     input.disabled = false;
     form.querySelector("button").disabled = sending;
-    find(".room-title").textContent = room.title;
+    find(".room-title").textContent = giftName(room.title);
     find(".audience").textContent =
       selected === "main"
         ? "Event guests only · Host excluded"
@@ -175,7 +177,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       return;
     }
     if (retained[selected]) {
-      find(".room-title").textContent = current.title;
+      find(".room-title").textContent = giftName(current.title);
     } else if (
       !previous ||
       previous.messages.length !== current.messages.length ||

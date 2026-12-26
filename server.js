@@ -1,3 +1,4 @@
+import { giftName } from "./public/products.js";
 import { security, idle, trimChat } from "./security.js";
 import { calendar, canVisit } from "./calendar.js";
 import { prices } from "./prices.js";
@@ -552,7 +553,7 @@ app.post(
           if (name)
             notify(
               name,
-              gift.title + " · " + groupActions[action],
+              giftName(gift.title) + " · " + groupActions[action],
               action === "chat" ? gift.id : undefined,
             );
       }

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { giftName, shopName } from "./public/products.js";
 import { preview, productKey } from "./preview.js";
 test("Apple publishes an INR offer and an accessible image", async () => {
   const data = await preview(
@@ -7,6 +8,9 @@ test("Apple publishes an INR offer and an accessible image", async () => {
   );
   assert(data.price > 0);
   assert.match(data.title, /AirPods/);
+  assert.equal(shopName(data.link), "apple.com");
+  if (Array.from(data.title).length <= 48)
+    assert.equal(giftName(data.title), data.title);
   const photo = await fetch(data.image);
   assert.equal(photo.ok, true);
   assert.match(photo.headers.get("content-type"), /^image\//);
@@ -45,4 +49,16 @@ test("Blinkit publishes an INR offer for Amul chocolate", async () => {
   const product = await preview("https://blinkit.com/prn/x/prid/541457");
   assert.match(product.title, /Amul/i);
   assert(product.price > 0);
+});
+
+test("The Amazon gift label keeps the model and fits a short card", async () => {
+  const product = await preview("https://www.amazon.in/dp/B09XS7JWHH");
+  const label = giftName(product.title);
+  assert.equal(shopName(product.link), "Amazon");
+  assert.match(label, /WH-1000XM5/i);
+  assert(Array.from(label).length <= 48);
+  if (product.title.length > 48) {
+    assert(label.endsWith("\u2026"));
+    assert(product.title.startsWith(label.slice(0, -1) + " "));
+  }
 });

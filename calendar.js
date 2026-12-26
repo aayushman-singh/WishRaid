@@ -1,3 +1,4 @@
+import { giftName } from "./public/products.js";
 import { advanceEvent, moveEvent, expire } from "./gifting.js";
 import { indiaDate, nextAnnualDate, reminderLead } from "./public/dates.js";
 
@@ -163,7 +164,7 @@ export function calendar(db, vault, people) {
               ...gift,
               text:
                 "Your reservation for " +
-                g.title +
+                giftName(g.title) +
                 " expires on " +
                 new Date(g.expiresAt).toLocaleString("en-IN", {
                   timeZone: "Asia/Kolkata",
@@ -177,7 +178,11 @@ export function calendar(db, vault, people) {
               remind(name, ["pledge", e.id, g.id, g.deadline], {
                 ...gift,
                 text:
-                  "Pledges for " + g.title + " close on " + g.deadline + ".",
+                  "Pledges for " +
+                  giftName(g.title) +
+                  " close on " +
+                  g.deadline +
+                  ".",
               });
           }
         }

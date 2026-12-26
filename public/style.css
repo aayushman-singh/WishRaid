@@ -888,6 +888,30 @@ a.quest:hover {
 .slot h3 a:hover {
   text-decoration: underline;
 }
+.product-name {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.buy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.shop-link {
+  display: inline-block;
+  max-width: 100%;
+  padding: 9px 12px;
+  font-size: 15px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.shop-link:hover,
+.shop-link:focus-visible {
+  text-decoration: underline;
+}
 .slot [data-price] {
   color: var(--berry);
   font-size: 23px;

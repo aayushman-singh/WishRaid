@@ -223,8 +223,12 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     } catch (error) {
       if (!stopped) {
         stopped = true;
-        root.textContent = error.message + " Refresh the event to reopen chat.";
-        console.error(error);
+        const reason =
+          error instanceof SyntaxError
+            ? "The server returned an invalid chat update."
+            : error.message;
+        root.textContent = reason + " Refresh the event to reopen chat.";
+        console.error("Chat update failed", { selected, sending }, error);
       }
     } finally {
       busy = false;
@@ -271,7 +275,14 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       else update(data.main, data.threads, data.retained);
       schedule();
     } catch (error) {
-      if (!stopped) notice(error.message);
+      if (!stopped) {
+        console.error("Chat delivery failed", { room, selected }, error);
+        notice(
+          error instanceof SyntaxError
+            ? "Could not confirm delivery. Check the chat before you send again."
+            : error.message,
+        );
+      }
     } finally {
       pendingDraftRoom = undefined;
       sending = false;

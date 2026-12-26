@@ -1,5 +1,8 @@
 import { security, idle, trimChat } from "./security.js";
-import { excerpt } from "./public/occasions.js";
+import { calendar, canVisit } from "./calendar.js";
+import { prices } from "./prices.js";
+import { indiaDate } from "./public/dates.js";
+import { occasions, excerpt } from "./public/occasions.js";
 import { awards } from "./awards.js";
 import { openVault } from "./vault.js";
 import { community } from "./community.js";
@@ -8,8 +11,8 @@ import {
   paise,
   total,
   advanceEvent,
+  moveEvent,
   endOfDay,
-  expire,
   describe,
   updateWish,
   recordProgress,
@@ -36,6 +39,17 @@ const vault = openVault(
 const people = community(db, vault);
 const honors = awards(db, vault);
 const auth = security(db, vault);
+const schedule = calendar(db, vault, people);
+const shop = prices(db, schedule, people);
+const reads = ["read", "conversation", "watch"];
+function occasion(b) {
+  if (!b.occasion) return "";
+  check(
+    typeof b.occasion === "string" && Object.hasOwn(occasions, b.occasion),
+    "Choose an event preset.",
+  );
+  return b.occasion;
+}
 const origin = process.env.ORIGIN || "http://localhost:3548",
   google = process.env.GOOGLE_CLIENT_ID;
 function resetElection(g) {
@@ -60,6 +74,7 @@ function releaseInaccessible(e) {
   );
   for (const g of e.gifts) {
     if (!g.purchased && removed.has(g.solo)) delete g.solo;
+    if (g.renewals) g.renewals = g.renewals.filter((p) => !removed.has(p.name));
     if (!g.purchased && !g.upi) removeContributors(g, removed);
   }
 }
@@ -119,9 +134,7 @@ app.use(express.json({ limit: "16kb" }));
 function rateLimited(req, res) {
   console.warn(
     "API rate limit reached",
-    req.body?.action === "read" || req.body?.action === "conversation"
-      ? "read"
-      : "write",
+    reads.includes(req.body?.action) ? "read" : "write",
   );
   res.status(429).json({ error: "Too many requests. Wait a minute." });
 }
@@ -131,13 +144,13 @@ app.post(
     limit: 100,
     handler: rateLimited,
     windowMs: 60000,
-    skip: (req) => ["read", "conversation"].includes(req.body?.action),
+    skip: (req) => reads.includes(req.body?.action),
   }),
   rateLimit({
     limit: 300,
     handler: rateLimited,
     windowMs: 60000,
-    skip: (req) => !["read", "conversation"].includes(req.body?.action),
+    skip: (req) => !reads.includes(req.body?.action),
   }),
   async (req, res) => {
     check(
@@ -211,7 +224,7 @@ app.post(
       res.clearCookie("sid");
       return reply();
     }
-    if (action !== "read") check(me, "Sign in first.");
+    if (!["read", "watch"].includes(action)) check(me, "Sign in first.");
     if (action === "logoutAll") {
       const { changes } = q("DELETE FROM sessions WHERE name=?").run(me);
       console.info("All sessions revoked", changes);
@@ -220,6 +233,14 @@ app.post(
     }
     if (action === "activity") return reply();
     if (action === "claimBadges") return res.json(honors.claim(me));
+    if (action === "profile" && b.syncBirthdays === true) {
+      check(b.birthday, "Choose a birthday before updating events.");
+      schedule.atomic(() => {
+        people.handle(me, action, b, field);
+        schedule.syncBirthdays(me, b.birthday);
+      });
+      return reply();
+    }
     if (me && people.handle(me, action, b, field)) return reply();
     if (action === "preview")
       return res.json(await preview(field("link", 2048)));
@@ -243,6 +264,7 @@ app.post(
         description: b.description === undefined ? "" : description(),
         date: field("date"),
         yearly: b.yearly === true,
+        occasion: occasion(b),
         invite: id(),
         live: false,
         address: "",
@@ -250,9 +272,11 @@ app.post(
         gifts: [],
       };
       advanceEvent(e);
+      check(!e.needsDate, "Set the next festival date first.");
       q("INSERT INTO events VALUES(?,?)").run(e.id, vault.seal(e.id, e));
       return res.json({ id: e.id });
     }
+    if (me && action === "read" && !b.event) schedule.dueEvents();
     const contacts = me ? people.contacts(me) : null;
     const inbox = me && action === "read" ? people.inbox(me) : [];
     const unread = inbox.filter((n) => !n.seen).length;
@@ -268,11 +292,11 @@ app.post(
             )
           : new Set();
       const hosts = new Map();
+      const birthdays = new Map();
       const lists = [],
         tasks = [];
       for (const r of q("SELECT id,body FROM events").all()) {
-        const e = vault.read(r.id, r.body);
-        advanceEvent(e);
+        const e = schedule.read(r);
         const owner = e.owner === me;
         const member = e.members.find((m) => m.name === me);
         if (b.directory && e.live && member?.access !== "blocked") {
@@ -293,14 +317,25 @@ app.post(
         if (!me) continue;
         if (
           !owner &&
+          e.occasion === "My birthday" &&
+          e.date >= indiaDate() &&
+          contacts.friends.includes(e.owner) &&
+          canVisit(e, me)
+        ) {
+          if (!birthdays.has(e.owner)) birthdays.set(e.owner, []);
+          birthdays.get(e.owner).push(e);
+        }
+        if (
+          !owner &&
           (!member ||
             member.access === "blocked" ||
             (!e.live && member.key !== e.invite))
         )
           continue;
-        expire(e);
         const { id, title, date } = e;
         lists.push({
+          occasion: owner ? e.occasion : undefined,
+          needsDate: e.needsDate,
           yearly: !!e.yearly,
           id,
           title,
@@ -313,7 +348,8 @@ app.post(
         if (owner) continue;
         for (const g of e.gifts) {
           const pledge = g.team.find((p) => p.name === me);
-          if (g.solo !== me && !pledge) continue;
+          const renewal = g.renewals?.find((p) => p.name === me);
+          if (g.solo !== me && !pledge && !renewal) continue;
           tasks.push({
             id,
             title,
@@ -328,24 +364,26 @@ app.post(
                 : undefined,
             expiresAt: g.expiresAt,
             deadline: g.deadline,
-            amount: pledge?.amount,
+            amount: pledge?.amount ?? renewal?.amount,
             status: g.delivered
               ? "Delivered"
               : g.purchased
                 ? "Purchased"
-                : g.archived
+                : g.archived && !g.previousDate
                   ? "Archived"
-                  : g.solo === me
-                    ? "Reserved"
-                    : g.buyer === me
-                      ? "Buy for group"
-                      : pledge?.received
-                        ? "Payment confirmed"
-                        : pledge?.sent
-                          ? "Awaiting receipt"
-                          : g.upi
-                            ? "Payment due"
-                            : "Pledged",
+                  : renewal
+                    ? "Confirm pledge"
+                    : g.solo === me
+                      ? "Reserved"
+                      : g.buyer === me
+                        ? "Buy for group"
+                        : pledge?.received
+                          ? "Payment confirmed"
+                          : pledge?.sent
+                            ? "Awaiting receipt"
+                            : g.upi
+                              ? "Payment due"
+                              : "Pledged",
           });
         }
       }
@@ -360,7 +398,12 @@ app.post(
         profile: people.profile(me),
         roster: contacts.friends.map((name) => {
           const { look, birthday } = people.profile(name);
-          return { name, look, birthday };
+          const links = birthday
+            ? (birthdays.get(name) ?? [])
+                .filter((e) => e.date.slice(5) === birthday)
+                .map(({ id, date, title }) => ({ id, date, title }))
+            : [];
+          return { name, look, birthday, links };
         }),
         contacts,
         inbox,
@@ -369,13 +412,13 @@ app.post(
     }
     const row = q("SELECT id,body FROM events WHERE id=?").get(field("event"));
     check(row, "List unavailable.");
-    const e = vault.read(row.id, row.body),
+    const e = schedule.read(row),
       owner = e.owner === me;
-    advanceEvent(e);
-    expire(e);
+    const previous = { date: e.date, title: e.title, yearly: !!e.yearly };
     const member = e.members.find((m) => m.name === me);
     const invited = b.invite === e.invite || member?.key === e.invite;
     check(owner || e.live || invited, "This list is private.");
+    if (action === "watch") return res.json({ ...previous, day: indiaDate() });
     if (["follow", "unfollow"].includes(action)) {
       check(
         e.live && !owner && member?.access !== "blocked",
@@ -454,10 +497,15 @@ app.post(
           key: invited ? e.invite : null,
         });
       else if (member && invited) member.key = e.invite;
-      if (!owner && ["reserve", "pledge"].includes(action) && !joined)
+      if (
+        !owner &&
+        ["reserve", "pledge", "confirmPledge"].includes(action) &&
+        !joined
+      )
         e.members.find((m) => m.name === me).chatStart = e.chat?.length ?? 0;
       const groupActions = {
         pledge: "A new pledge arrived.",
+        confirmPledge: "A contributor confirmed a pledge.",
         change: "A pledge changed.",
         leave: "Someone left the group.",
         chat: "New group message.",
@@ -493,7 +541,9 @@ app.post(
         notify(b.name, "The buyer confirmed your transfer.");
       db.exec("BEGIN IMMEDIATE");
       try {
-        q("UPDATE events SET body=? WHERE id=?").run(vault.seal(e.id, e), e.id);
+        schedule.write(e);
+        if (owner && ["repeat", "schedule"].includes(action))
+          schedule.announce(e, previous, me);
         if (action === "publish" && !e.live)
           q("DELETE FROM follows WHERE event=?").run(e.id);
         if (action === "access" && b.access === "blocked")
@@ -516,6 +566,24 @@ app.post(
       return reply();
     };
     const gift = e.gifts.find((g) => g.id === b.gift);
+    if (action === "checkPrice") {
+      check(
+        gift &&
+          !gift.archived &&
+          member?.access !== "blocked" &&
+          e.date >= indiaDate(),
+        "Gift unavailable.",
+      );
+      if (gift.purchased || gift.upi) {
+        const product = await preview(gift.link);
+        return res.json({
+          price: product.price,
+          outOfStock: product.outOfStock,
+        });
+      }
+      await shop.refresh(row, e, gift);
+      return res.json({ price: gift.price, outOfStock: gift.outOfStock });
+    }
     if (action === "read") {
       const { title, date, live } = e;
       const result = {
@@ -537,6 +605,8 @@ app.post(
         title,
         date,
         yearly: !!e.yearly,
+        occasion: owner ? e.occasion : undefined,
+        needsDate: e.needsDate,
         live,
         owner,
         unread,
@@ -604,10 +674,25 @@ app.post(
     }
     if (owner) {
       switch (action) {
+        case "schedule": {
+          const date = field("date");
+          endOfDay(date);
+          check(
+            !e.yearly || date >= indiaDate(),
+            "Choose today or a later date for a yearly event.",
+          );
+          e.title = field("title");
+          if (b.occasion !== undefined) e.occasion = occasion(b);
+          moveEvent(e, date);
+          delete e.needsDate;
+          break;
+        }
         case "repeat":
           check(typeof b.yearly === "boolean", "Check the repeat setting.");
           e.yearly = b.yearly;
+          delete e.needsDate;
           advanceEvent(e);
+          check(!e.needsDate, "Set the next festival date first.");
           break;
         case "description":
           e.description = description();
@@ -697,6 +782,7 @@ app.post(
           );
           e.gifts.push({
             ...product,
+            checkedAt: Date.now(),
             id: id(),
             team: [],
 
@@ -745,6 +831,49 @@ app.post(
     }
     check(member?.access !== "blocked" && gift, "Request access first.");
     const g = gift;
+    const renewal = g.renewals?.find((p) => p.name === me);
+    if (action === "declinePledge") {
+      check(renewal, "No pledge to decline.");
+      g.renewals = g.renewals.filter((p) => p.name !== me);
+      return save();
+    }
+    if (["reserve", "pledge", "change", "confirmPledge"].includes(action)) {
+      check(
+        e.date >= indiaDate(),
+        "This event has ended. New reservations and pledges are closed.",
+      );
+      check(
+        b.eventDate === undefined || b.eventDate === e.date,
+        "The event date changed. Refresh before you commit.",
+      );
+      check(
+        !g.archived && !g.purchased && !g.upi && !g.solo,
+        "This gift is no longer available.",
+      );
+      if (action === "reserve") check(!g.team.length, "Group already started.");
+      else {
+        check(!g.buyer, "The group has a buyer.");
+        if (g.deadline)
+          check(Date.now() <= endOfDay(g.deadline), "Pledges are closed.");
+      }
+      if (action === "confirmPledge") check(renewal, "No pledge to confirm.");
+      const changed = await shop.refresh(row, e, g);
+      if (
+        changed ||
+        g.outOfStock ||
+        (b.price !== undefined && b.price !== g.price)
+      )
+        return res
+          .status(409)
+          .json({
+            refresh: true,
+            error: g.outOfStock
+              ? "This item is out of stock."
+              : "The price changed to ₹" +
+                g.price +
+                ". Review the new price before you commit.",
+          });
+    }
     if (recordProgress(g, me, action, b, field)) return save();
     if (g.purchased)
       check(["chat", "payment"].includes(action), "Already purchased.");
@@ -754,8 +883,7 @@ app.post(
           (g.purchased && action === "payment"),
         "The owner archived this gift.",
       );
-    if (g.deadline && ["pledge", "change"].includes(action))
-      check(Date.now() <= endOfDay(g.deadline), "Pledges are closed.");
+
     if (action === "release" && g.solo === me) {
       delete g.expiresAt;
       delete g.solo;
@@ -764,13 +892,15 @@ app.post(
     check(!g.solo, "Already reserved.");
     if (action === "reserve") {
       check(!g.team.length, "Group already started.");
+      delete g.renewals;
       g.solo = me;
       g.expiresAt = Date.now() + 48 * 3600000;
       return save();
     }
     const mine = g.team.find((p) => p.name === me);
-    if (action === "pledge" || action === "change") {
-      const amount = Number(b.amount);
+    if (["pledge", "change", "confirmPledge"].includes(action)) {
+      const input = action === "confirmPledge" ? renewal.amount : b.amount;
+      const amount = Number(input);
       if (b.equal) {
         check(
           paise(amount) === splitOffer(g, mine).share,
@@ -780,17 +910,19 @@ app.post(
       check(
         !g.buyer &&
           (action === "change" ? !!mine : !mine) &&
-          /^\d+(\.\d{1,2})?$/.test(String(b.amount)) &&
+          /^\d+(\.\d{1,2})?$/.test(String(input)) &&
           amount > 0 &&
           paise(amount) + total(g) - (mine ? paise(mine.amount) : 0) <=
             paise(g.price),
         "Check pledge amount or refresh this list.",
       );
+      if (g.renewals) g.renewals = g.renewals.filter((p) => p.name !== me);
       if (mine) {
         mine.amount = amount;
         resetElection(g);
       } else
         g.team.push({ name: me, amount, joinedAtMessage: g.messages.length });
+      if (total(g) === paise(g.price)) delete g.renewals;
       return save();
     }
     check(mine, "Join the group first.");
@@ -863,10 +995,17 @@ app.use((err, req, res, next) => {
     err.stack,
   );
   res.status(err.status || 500).json({
+    refresh: err.refresh,
     error:
       err.status === 400
         ? err.message
         : "Request failed. Check the server log.",
   });
 });
-app.listen(3548, "127.0.0.1");
+schedule.dueEvents();
+setInterval(schedule.dueEvents, 60000).unref();
+async function updatePrices() {
+  await shop.checkDue();
+  setTimeout(updatePrices, 3600000).unref();
+}
+app.listen(3548, "127.0.0.1", updatePrices);

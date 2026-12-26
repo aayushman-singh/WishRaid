@@ -2369,3 +2369,40 @@ body:has(.chat) main {
     margin: 0;
   }
 }
+
+.shop-check {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.shop-check button {
+  padding: 5px 9px;
+  min-height: 34px;
+  font-size: 14px;
+}
+.renewal,
+.event-ended {
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-left: 4px solid var(--tier, #993651);
+  border-radius: 10px;
+}
+.renewal p {
+  margin: 0 0 10px;
+}
+.reminder-options {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.festival-note[hidden] {
+  display: none;
+}
+[data-op="schedule"] {
+  max-width: 42rem;
+}

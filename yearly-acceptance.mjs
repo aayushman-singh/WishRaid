@@ -1,3 +1,4 @@
+import { indiaDate } from "./public/dates.js";
 import { request } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -27,7 +28,7 @@ const host = await client(true),
 const yesterday = new Date(Date.now() + 19800000 - 86400000)
   .toISOString()
   .slice(0, 10);
-event = (await host("create", { title: "Yearly wishlist", date: yesterday }))
+event = (await host("create", { title: "Yearly wishlist", date: indiaDate() }))
   .id;
 invite = (await host("read")).invite;
 console.log(host.nameId, buyer.nameId, event);
@@ -48,8 +49,11 @@ await host("edit", {
   gift: wish.id,
   priority: "Would love",
   note: "",
-  deadline: yesterday,
+  deadline: indiaDate(),
 });
+await host("schedule", { title: "Yearly wishlist", date: yesterday });
+await buyer("reserve", { gift: wish.id }, 400);
+await buyer("pledge", { gift: wish.id, amount: wish.price }, 400);
 await buyer("repeat", { yearly: true }, 400);
 await host("repeat", { yearly: true });
 const current = await host("read");

@@ -146,7 +146,12 @@ export function security(db, vault) {
     const row = q(
       "SELECT name,active FROM sessions WHERE token=? AND expires>? AND active>?",
     ).get(key, now, now - idle);
-    if (row && action !== "conversation" && action !== "claimBadges")
+    if (
+      row &&
+      action !== "conversation" &&
+      action !== "claimBadges" &&
+      action !== "watch"
+    )
       q("UPDATE sessions SET active=? WHERE token=?").run(now, key);
     return row?.name;
   }

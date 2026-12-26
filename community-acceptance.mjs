@@ -139,7 +139,11 @@ try {
     .filter({ hasText: "Wishmallow invitation check" })
     .waitFor();
   await go(g, "inbox");
-  await g.getByRole("link", { name: "Wishmallow invitation check" }).click();
+  await g
+    .locator("section")
+    .filter({ hasText: "You have an event invitation." })
+    .getByRole("link", { name: "Wishmallow invitation check", exact: true })
+    .click();
   await see(g, "Secret missions");
   await g.getByText("Secret missions", { exact: true }).click();
   await g.fill("[data-op=mission] [name=message]", "Private mission check");

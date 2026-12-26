@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
+import { festivalNames, indiaDate } from "./public/dates.js";
 import { occasions } from "./public/occasions.js";
 const browser = await chromium.launch({ channel: "msedge" });
 try {
@@ -38,8 +39,12 @@ try {
     assert.equal(await p.inputValue("[name=title]"), preset);
     assert.equal(
       await p.inputValue("[name=repeat]"),
-      ["My birthday", "Anniversary"].includes(preset) ? "yearly" : "once",
+      ["My birthday", "Anniversary", ...festivalNames].includes(preset)
+        ? "yearly"
+        : "once",
     );
+    if (festivalNames.includes(preset))
+      assert((await p.inputValue("[name=date]")) >= indiaDate(), preset);
     assert.equal(await p.inputValue("textarea[name=description]"), description);
   }
   await p.getByRole("button", { name: "Change preset" }).click();

@@ -1,3 +1,4 @@
+import { reminders } from "./public/dates.js";
 import { check } from "./preview.js";
 import { randomUUID } from "node:crypto";
 
@@ -17,6 +18,36 @@ export function community(db, vault) {
       Date.now(),
       vault.seal(id, content),
     );
+  }
+  function syncReminders(reminders) {
+    const existing = new Map(
+      q("SELECT id,content FROM inbox WHERE id GLOB 'reminder:*'")
+        .all()
+        .map((row) => [row.id, row.content]),
+    );
+    for (const [recipient, key, content] of reminders) {
+      const id =
+        "reminder:" +
+        vault.identity(JSON.stringify(["reminder", recipient, ...key]));
+      const current = existing.get(id);
+      if (!current) {
+        q("INSERT INTO inbox VALUES(?,?,?,0,?)").run(
+          id,
+          recipient,
+          Date.now(),
+          vault.seal(id, content),
+        );
+      } else if (
+        JSON.stringify(vault.read(id, current)) !== JSON.stringify(content)
+      ) {
+        q("UPDATE inbox SET content=? WHERE id=?").run(
+          vault.seal(id, content),
+          id,
+        );
+      }
+      existing.delete(id);
+    }
+    for (const id of existing.keys()) q("DELETE FROM inbox WHERE id=?").run(id);
   }
   function profile(name) {
     const row = q("SELECT content FROM profiles WHERE name=?").get(name);
@@ -68,6 +99,14 @@ export function community(db, vault) {
         }
         check(["show", "hide"].includes(b.wall), "Choose a wall setting.");
         data.wall = b.wall;
+        for (const [key, rule] of Object.entries(reminders)) {
+          if (b[key] === undefined) continue;
+          check(
+            [-1, ...rule.choices].map(String).includes(String(b[key])),
+            "Choose a valid reminder time.",
+          );
+          (data.reminders ??= {})[key] = Number(b[key]);
+        }
       } else {
         const { birthday, look } = b;
         check(
@@ -158,5 +197,5 @@ export function community(db, vault) {
       ).run(me, target, target, me);
     return true;
   }
-  return { notify, contacts, inbox, handle, profile };
+  return { notify, syncReminders, contacts, inbox, handle, profile };
 }

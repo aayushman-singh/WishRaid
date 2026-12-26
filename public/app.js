@@ -1,4 +1,12 @@
-import { indiaDate, nextAnnualDate } from "./dates.js";
+import {
+  indiaDate,
+  nextAnnualDate,
+  annualPreset,
+  festivalNames,
+  nextFestival,
+  reminders,
+  reminderLead,
+} from "./dates.js";
 import { mountChat } from "./chat.js";
 import {
   achievementGrid,
@@ -30,6 +38,7 @@ let params,
   invite,
   browsing,
   onlyFollowing,
+  includePast,
   search,
   pendingFollow,
   pendingGift;
@@ -44,7 +53,11 @@ async function api(action, data = {}) {
   const result = await r.json();
   if (!r.ok && result.error === "Sign in first." && state?.me)
     location.replace("/");
-  if (!r.ok) throw Error(result.error);
+  if (!r.ok) {
+    const error = Error(result.error);
+    error.refresh = result.refresh;
+    throw error;
+  }
   return result;
 }
 function notice(text) {
@@ -94,6 +107,7 @@ function readLocation() {
   params = new URLSearchParams(location.search);
   event = params.get("event");
   invite = location.hash.slice(1);
+  includePast = !!history.state?.includePast;
   onlyFollowing = params.get("section") === "following";
   browsing =
     !event &&
@@ -159,13 +173,16 @@ function results() {
           `<div class="public-event" data-list="${e.id}"><a href="/?event=${e.id}" class="quest">${listing(e)}<i>›</i></a>${followControl(e)}</div>`,
       ),
     );
+  if (!future.length && previous.length && !includePast)
+    return '<p class="empty">No upcoming events match. Select Include past events to see earlier lists.</p>';
   if (!matches.length)
     return `<p class="empty">${query ? "No events match your search." : onlyFollowing ? 'Follow an event from <a href="/?view=events&section=public">Public events</a> to see it here.' : "No public events yet."}</p>`;
-  return `${cards(future)}${previous.length ? "<h3>Past events</h3>" + cards(previous) : ""}`;
+  return `${cards(future)}${includePast && previous.length ? "<h3>Past events</h3>" + cards(previous) : ""}`;
 }
 function directoryPage() {
   return `<div class="directory"><h2>${state.me && onlyFollowing ? "Following" : "Public events"}</h2>
  <label>Search events<input id="search-events" type="search" value="${esc(search)}" placeholder="Event, host or event code"></label>
+ <label class="check"><input id="include-past" type="checkbox" ${includePast ? "checked" : ""}>Include past events</label>
  <p>${state.me ? "Only you can see which events you follow." : "Sign in to follow events, reserve a gift or contribute."}</p>
  <div id="results" aria-live="polite">${results()}</div></div>`;
 }
@@ -240,23 +257,26 @@ function friendCard(n) {
   const person = state.roster.find((p) => p.name === n);
   const history = state.tasks.filter((t) => t.recipient === n);
   return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(n)}</h3>${person.birthday ? dayText(nextAnnualDate(person.birthday)) + " · " + countdown(nextAnnualDate(person.birthday)) : ""}</div></div>
+ ${lines(person.links.map((link) => `<a href="/?event=${link.id}">Birthday wishlist · ${esc(link.title)}</a>`))}
  ${history.length ? `<details><summary>Your gifts to this friend · ${history.length}</summary>${lines(history.map((t) => `<p>${esc(t.gift)} · ${esc(t.date)}</p>`))}</details>` : ""}
  ${direct(n)}<details><summary>Write a wall note</summary>${form("wall", hidden("name", n) + input("message", "Note for their private wall"), "Send note")}</details>${named("disconnect", "Remove friend", n)}</div>`;
 }
 function taskCard(t) {
-  return `<a class="quest" href="/?event=${t.id}&gift=${t.giftId}"><img alt="" referrerpolicy="no-referrer" src="${esc(t.image)}"><div><small>${esc(t.status)}${t.amount ? " · " + money.format(t.amount) : ""}</small><b>${esc(t.gift)}</b><span>${esc(t.title)}</span>
+  return `<a class="quest" href="/?event=${t.id}&gift=${t.giftId}"><img alt="" referrerpolicy="no-referrer" src="${esc(t.image)}"><div><small>${esc(t.status)}${t.amount ? " · " + money.format(t.amount) : ""}</small><b>${esc(t.gift)}</b><span>${esc(t.title)} · ${esc(t.date)}</span>
  ${t.expiresAt ? "<span>Reserved until " + esc(new Date(t.expiresAt).toLocaleString("en-IN")) + "</span>" : ""}${t.deadline ? "<span>Pledge by " + esc(t.deadline) + "</span>" : ""}</div><i>›</i></a>`;
 }
 function calendarItem(e) {
   const detail = e.birthday
-    ? "Birthday"
+    ? e.id
+      ? "Open birthday wishlist · " + esc(e.listName)
+      : "Birthday"
     : (e.owner ? (e.live ? "Public" : "Private") : "Invited") +
       " · " +
       e.count +
       (e.count === 1 ? " wish" : " wishes") +
       (e.yearly ? " · Yearly · " + e.date.slice(0, 4) : "");
   const body = `<span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b><span>${detail}</span></div><strong>${countdown(e.date)}</strong>`;
-  return e.birthday
+  return e.birthday && !e.id
     ? `<div class="quest">${body}</div>`
     : `<a class="quest eventlink" href="/?event=${e.id}">${body}<i aria-hidden="true">›</i></a>`;
 }
@@ -279,19 +299,27 @@ function applyPreset(name) {
     !confirm("Replace the event name and description with this preset?")
   )
     return;
-  $(".create [name=repeat]").value = ["My birthday", "Anniversary"].includes(
-    name,
-  )
-    ? "yearly"
-    : "once";
+  $(".create [name=occasion]").value = name;
+  $(".create [name=repeat]").value = annualPreset(name) ? "yearly" : "once";
   title.dataset.preset = title.value = name;
   description.dataset.preset = description.value = occasions[name];
   if (!date.value || date.value === date.dataset.preset) {
     date.dataset.preset = date.value =
       name === "My birthday" && state.profile.birthday
         ? nextAnnualDate(state.profile.birthday)
-        : "";
+        : festivalNames.includes(name)
+          ? (nextFestival(name, indiaDate()) ?? "")
+          : "";
   }
+  const hint = $(".festival-note");
+  hint.hidden = !festivalNames.includes(name);
+  hint.textContent = !date.value
+    ? "The next date is unavailable. Set your event date."
+    : name === "Eid"
+      ? "Eid al-Fitr depends on moon sightings. Check your local date."
+      : name === "Secret Santa"
+        ? "Choose your gift exchange date."
+        : "Check your local date. You can change it for this year.";
   const summary = $(".preset-summary");
   summary.querySelector("strong").textContent = name;
   summary.hidden = false;
@@ -310,7 +338,19 @@ function eventsPage() {
  ${lines(owned.map(calendarItem)) || '<p class="empty">No upcoming events. Create one to start a wishlist.</p>'}
  ${invited.length ? `<h2 id="invitations" tabindex="-1">Invitations</h2>${lines(invited.map(calendarItem))}` : ""}
  <h2>Past events</h2><div class="past">${lines(past.map(calendarItem)) || '<p class="empty">No past events yet.</p>'}</div></div>
- <section class="create"><h2>Create an event</h2>${presets()}${form("create", input("title", "Event name") + input("date", "Event date", "date") + '<label>Repeat<select name="repeat"><option value="once">Once</option><option value="yearly">Repeat yearly</option></select></label>' + descriptionInput(), "Create private list")}<p>Yearly events keep unfulfilled wishes and the same link. Purchased gifts stay in gift history.</p></section></div>`;
+ <section class="create"><h2>Create an event</h2>${presets()}${form("create", hidden("occasion", "") + input("title", "Event name") + input("date", "Event date", "date") + '<span class="hint festival-note" hidden></span>' + '<label>Repeat<select name="repeat"><option value="once">Once</option><option value="yearly">Repeat yearly</option></select></label>' + descriptionInput(), "Create private list")}<p>Yearly events keep unfulfilled wishes and the same link. Purchased gifts stay in gift history.</p></section></div>`;
+}
+function reminderOptions() {
+  return (
+    '<fieldset class="reminder-options"><legend>Inbox reminders</legend>' +
+    lines(
+      Object.entries(reminders).map(([key, rule]) => {
+        const lead = reminderLead(state.profile, key);
+        return `<label>${rule.label}<select name="${key}">${lines([-1, ...rule.choices].map((n) => `<option value="${n}" ${n === lead ? "selected" : ""}>${n < 0 ? "Off" : n === 0 ? "On the day" : n + " " + rule.unit + (n === 1 ? "" : "s") + " before"}</option>`))}</select></label>`;
+      }),
+    ) +
+    "</fieldset>"
+  );
 }
 function accountSettings() {
   return `<section class="profile settings"><h2>Account settings</h2><small>Signed in as</small><p>${esc(state.me)}</p>
@@ -318,7 +358,7 @@ function accountSettings() {
    "settings",
    `<label>Public host name<input name="publicName" maxlength="60" value="${esc(state.profile.publicName || "")}" placeholder="Name people can search for"></label><span class="hint">Default for public events. A name set on an event takes priority. Public listings include a description preview.</span><label>Nickname on Home<input name="nickname" maxlength="30" value="${esc(state.profile.nickname || "")}" placeholder="${esc(state.me.split("@")[0])}"></label>
  <label>Private wall<select name="wall"><option value="show">Show on Home</option><option value="hide" ${state.profile.wall === "hide" ? "selected" : ""}>Hide on Home</option></select></label>
- <p>Only you can see your wall. Notes also appear in your inbox.</p>`,
+ <p>Only you can see your wall. Notes also appear in your inbox.</p>${reminderOptions()}`,
    "Save settings",
  )}
  <a href="/?view=profile">Edit character and birthday →</a>
@@ -343,11 +383,14 @@ function accountMenu() {
 function basecamp() {
   const birthdays = state.roster
     .filter((p) => p.birthday)
-    .map((p) => ({
-      title: p.name,
-      date: nextAnnualDate(p.birthday),
-      birthday: true,
-    }))
+    .flatMap((p) => {
+      const date = nextAnnualDate(p.birthday);
+      const entry = { title: p.name, date, birthday: true };
+      const links = p.links.filter((link) => link.date === date);
+      return links.length
+        ? links.map((link) => ({ ...entry, id: link.id, listName: link.title }))
+        : [entry];
+    })
     .sort((a, b) => a.date.localeCompare(b.date));
   const quests = state.tasks.filter(
     (t) => !["Delivered", "Archived"].includes(t.status),
@@ -423,7 +466,7 @@ function inbox(friends) {
          n,
        ) => `<section class="${n.seen ? "" : "unread"}"><small>${n.event ? "Event" : "Personal"} · ${esc(new Date(n.created).toLocaleString("en-IN"))}</small>
  <p>${n.wall ? "Wall note · " : ""}${n.from ? "From " + esc(n.from) + " · " : n.to ? "To " + esc(n.to) + " · " : ""}${esc(n.text)}</p>
- ${n.event ? `<a href="/?event=${n.event}${n.thread ? "&thread=" + n.thread : ""}">${esc(n.title)}${n.thread ? " · Open chat" : ""}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
+ ${n.event ? `<a href="/?event=${n.event}${n.thread ? "&thread=" + n.thread : n.gift ? "&gift=" + n.gift : ""}">${esc(n.title)}${n.thread ? " · Open chat" : ""}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
      ),
    ) || "<p>No messages here yet.</p>"
  }`;
@@ -472,6 +515,7 @@ function thread(m) {
 }
 function games() {
   if (!state.me || state.owner || state.access === "blocked") return "";
+  if (state.date < indiaDate()) return "";
   return `<section class="tools"><details><summary>Gift roulette</summary>${form("roulette", input("amount", "Maximum budget (₹)"), "Pick an available gift")}<div id="pick"></div></details>
  ${state.missions ? `<details><summary>Secret missions</summary><p>Invited guests can see your account name and ideas. The host cannot.</p>${lines(state.missions.map((m) => `<p>${esc(m.name)} · ${esc(m.text)}</p>`))}${form("mission", input("message", "Plan a surprise"), "Share idea")}</details>` : ""}</section>`;
 }
@@ -499,7 +543,9 @@ function tracking(g) {
       (g.card ? "<p>" + esc(g.card) + "</p>" : "") +
       button("deliver", "Mark delivered")
     );
-  return g.archived ? "" : button("purchase", "Mark purchased");
+  return g.archived && !(g.previousDate && g.upi)
+    ? ""
+    : button("purchase", "Mark purchased");
 }
 function settlement(g, p) {
   if (!g.upi || g.buyer === p.name) return "";
@@ -520,6 +566,18 @@ function addWish() {
   return `<section class="addwish"><h2>Add to my list</h2>${form("add", '<label>Product link<textarea rows="1" name="link" inputmode="url" autocomplete="off" spellcheck="false" required maxlength="2048" placeholder="Paste a shop link"></textarea></label>', "Import gift")}</section>`;
 }
 
+function editEvent() {
+  const choices = Object.keys(occasions);
+  const preset = `<label>Occasion<select name="occasion"><option value="">Custom event</option>${lines(choices.map((name) => `<option ${name === state.occasion ? "selected" : ""}>${esc(name)}</option>`))}</select></label>`;
+  return `<details class="editabout"><summary>Edit event</summary>${form(
+    "schedule",
+    `<label>Event name<input name="title" required maxlength="120" value="${esc(state.title)}"></label>
+   <label>Event date<input name="date" type="date" required value="${state.date}"></label>` +
+      preset +
+      "<p>Guests get a notice when you change the date or name. Pledge deadlines move with the date.</p>",
+    "Save event",
+  )}</details>`;
+}
 function ownerTools() {
   const preview = listing({
     ...state,
@@ -600,7 +658,11 @@ function pledgeDialog(id) {
 }
 function controls(g) {
   if (state.owner) return preferences(g);
-  if (!state.me) return button("choose", "Sign in to reserve");
+  const closed = state.date < indiaDate();
+  if (!state.me)
+    return closed || g.outOfStock || g.shopError
+      ? ""
+      : button("choose", "Sign in to reserve");
   if (g.total === undefined) return "";
   if (g.reserved && !g.mine) return '<p class="taken">Reserved</p>';
   const shipping = g.address
@@ -623,18 +685,29 @@ function controls(g) {
   const bar = g.total
     ? `<div class="meter"><div><b>${Math.floor((100 * g.total) / g.price)}% pledged</b><span>${money.format(left)} left</span></div><progress aria-label="Group funding" value="${g.total}" max="${g.price}"></progress></div>`
     : "";
+  const canCommit = !closed && !g.outOfStock && !g.shopError;
+  const canPledge =
+    canCommit && !g.closed && !g.archived && !g.buyer && left > 0;
+  const renewal = g.renewal
+    ? `<div class="renewal"><p>Your previous pledge of ${money.format(g.renewal)} does not count until you confirm.</p>
+   ${canPledge && g.renewal <= left ? button("confirmPledge", "Confirm " + money.format(g.renewal)) : ""}
+   ${button("declinePledge", "Decline pledge", quiet)}</div>`
+    : "";
   if (!g.team)
     return (
-      (g.total
-        ? ""
-        : button("reserve", "Reserve solo") +
-          "<p class='privacy'>48-hour hold · Hidden from the host</p>") +
+      renewal +
       bar +
-      (left && !g.closed
-        ? button("pitch", "Pitch in", quiet)
-        : left
-          ? "Pledges closed"
-          : "Fully pledged")
+      (!canCommit
+        ? ""
+        : (g.total
+            ? ""
+            : button("reserve", "Reserve solo") +
+              "<p class='privacy'>48-hour hold · Hidden from the host</p>") +
+          (canPledge
+            ? button("pitch", "Pitch in", quiet)
+            : left
+              ? "Pledges closed"
+              : "Fully pledged"))
     );
   return (
     bar +
@@ -644,7 +717,7 @@ function controls(g) {
           `<div class="contributor">${character(p.name, p.look)}<div><b>${esc(p.name)}</b> · ${money.format(p.amount)}${settlement(g, p)}</div></div>`,
       )
       .join("") +
-    (!g.closed && !g.archived && !g.buyer
+    (canCommit && !g.closed && !g.archived && !g.buyer
       ? button("changePledge", "Change pledge", quiet)
       : "") +
     (!g.archived && !left && !g.buyer ? election(g) : "") +
@@ -698,6 +771,29 @@ function inventory() {
       : "")
   );
 }
+function shopDetails(g) {
+  if (g.archived || state.date < indiaDate()) return "";
+  const changed =
+    g.wasPrice !== undefined
+      ? "<span>Previously " + money.format(g.wasPrice) + "</span>"
+      : "";
+  const status = g.shopError
+    ? "Price check failed. Check the shop again."
+    : g.outOfStock
+      ? "Out of stock"
+      : g.checkedAt
+        ? "Checked " +
+          new Date(g.checkedAt).toLocaleString("en-IN", {
+            day: "numeric",
+            month: "short",
+            hour: "numeric",
+            minute: "2-digit",
+            timeZone: "Asia/Kolkata",
+          }) +
+          " IST"
+        : "Price needs a check";
+  return `<div class="shop-check">${changed}<span>${esc(status)}</span>${state.me && state.access !== "blocked" && !g.purchased && !g.upi ? button("checkPrice", "Check price", quiet) : ""}</div>`;
+}
 function giftCards(gifts) {
   const tiers = { "Must have": 3, "Would love": 2, "Nice to have": 1 };
   const rank = (g) => tiers[g.priority] ?? 0;
@@ -720,7 +816,7 @@ function giftCards(gifts) {
  <h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${title} ↗</a></h3>
  <small data-price="${g.price}">${money.format(g.price)}</small>
  ${g.note ? "<p>" + esc(g.note) + "</p>" : ""}${g.deadline ? "<p>Pledge by " + esc(g.deadline) + " · IST</p>" : ""}${g.thanks ? "<p>Thank-you · " + esc(g.thanks) + "</p>" : ""}
- ${g.outOfStock ? "<p>Out of stock at import. Check the shop before buying.</p>" : ""}
+ ${shopDetails(g)}
  <div class="stack">${controls(g)}</div></article>`;
       }),
     ) || '<p class="empty">No gifts yet.</p>'
@@ -772,6 +868,80 @@ async function showAwards() {
 }
 document.addEventListener("visibilitychange", showAwards);
 let revision = 0;
+let paintedDay,
+  checkingEvent = false;
+async function watchEvent() {
+  if (
+    document.hidden ||
+    !state ||
+    checkingEvent ||
+    main.hasAttribute("aria-busy")
+  )
+    return;
+  const current = revision;
+  const original = state;
+  checkingEvent = true;
+  try {
+    if (!event) {
+      if (
+        paintedDay !== indiaDate() &&
+        !main.querySelector("form:focus-within")
+      )
+        await render();
+      return;
+    }
+    const head = await api("watch");
+    if (current !== revision || original !== state) return;
+    const changed =
+      head.date !== state.date ||
+      head.yearly !== state.yearly ||
+      head.title !== state.title ||
+      head.day !== paintedDay;
+    if (!changed) return;
+    const drafts = Array.from(main.querySelectorAll("form[data-dirty]")).map(
+      (form) => ({
+        op: form.dataset.op,
+        gift: form.closest("article")?.dataset.gift,
+        values: new FormData(form),
+      }),
+    );
+    if (
+      dialog.open &&
+      dialog.querySelector("[data-op=pledge],[data-op=change]")
+    )
+      dialog.close();
+    await render();
+    if (current + 1 !== revision) return;
+    for (const draft of drafts) {
+      const form = Array.from(main.querySelectorAll("form")).find(
+        (f) =>
+          f.dataset.op === draft.op &&
+          f.closest("article")?.dataset.gift === draft.gift,
+      );
+      if (!form) continue;
+      for (const [name, value] of draft.values) {
+        const input = form.elements.namedItem(name);
+        if (input && input.type !== "hidden") input.value = value;
+      }
+      form.dataset.dirty = "true";
+      const details = form.closest("details");
+      if (details) details.open = true;
+    }
+    notice("The event changed. Check the new date and gift details.");
+  } catch (error) {
+    if (current !== revision || original !== state) return;
+    notice(error.message);
+    console.error("Event update failed", event, error);
+  } finally {
+    checkingEvent = false;
+  }
+}
+main.addEventListener("input", (e) => {
+  const form = e.target.closest("form[data-op]");
+  if (form) form.dataset.dirty = "true";
+});
+setInterval(watchEvent, 6000);
+document.addEventListener("visibilitychange", watchEvent);
 async function render() {
   const current = ++revision;
   const result = await api("read", { directory: browsing });
@@ -804,6 +974,7 @@ setInterval(() => {
     location.replace("/");
 }, 10000);
 function paint() {
+  paintedDay = indiaDate();
   lastActivity = Date.now();
   const previous = chat?.snapshot();
   chat?.destroy();
@@ -812,10 +983,16 @@ function paint() {
   nav.innerHTML = state.me ? navigation() : button("login", "Sign in");
   if (!event) {
     main.innerHTML = home();
+    if ($("#include-past"))
+      $("#include-past").onchange = (e) => {
+        includePast = e.target.checked;
+        history.replaceState({ ...history.state, includePast }, "");
+        $("#results").innerHTML = results();
+      };
     if ($("#search-events"))
       $("#search-events").oninput = (e) => {
         search = e.target.value;
-        history.replaceState({ search, top: window.scrollY }, "");
+        history.replaceState({ search, includePast, top: window.scrollY }, "");
         $("#results").innerHTML = results();
       };
     main
@@ -841,7 +1018,8 @@ function paint() {
   main.innerHTML = `<div class="eventtitle"><div><small>${state.live ? "Public" : "Private"} · ${esc(dayText(state.date))} ${state.date.slice(0, 4)} · ${state.yearly ? "Yearly · " : ""} ${esc(countdown(state.date))}</small><h1>${esc(state.title)}</h1>${state.live ? `<p class="host-name">${state.host ? "Hosted by " + esc(state.host) : "Host name not set"}</p>` : ""}</div>${art}</div>
  ${state.live && !state.owner && state.access !== "blocked" ? `<div class="followbar"><a href="/?view=events&section=public">Public events</a>${followControl({ ...state, id: event })}</div>` : ""}
  ${state.description ? `<div class="about"><small>About this event</small><p>${esc(state.description)}</p></div>` : ""}
- ${state.owner ? `<details class="editabout"><summary>${state.description ? "Edit" : "Add"} description</summary>${form("description", descriptionInput(state.description), "Save description")}</details>` : ""}
+ ${state.date < indiaDate() ? `<p class="event-ended">${state.needsDate ? "The next festival date is unavailable. The owner must set a new date." : "This event has ended."} New reservations and pledges are closed.</p>` : ""}
+ ${state.owner ? editEvent() + `<details class="editabout"><summary>${state.description ? "Edit" : "Add"} description</summary>${form("description", descriptionInput(state.description), "Save description")}</details>` : ""}
  ${state.owner ? ownerTools() : games()}
  <div class="row inventoryhead"><h2>Wishlist · ${state.gifts.filter((g) => !g.archived).length}</h2><div><select aria-label="Sort gifts" id="sort"><option value="priority">Priority first</option><option value="price">Lowest price</option></select>${button("refresh", "Refresh", quiet)}</div></div>
  <div class="grid inventory">${inventory()}</div>${state.owner ? "" : guestTools()}`;
@@ -941,6 +1119,7 @@ async function run(action, data = {}, el) {
           !g.purchased &&
           !g.total &&
           !g.outOfStock &&
+          !g.shopError &&
           g.price <= Number(data.amount),
       );
       if (!eligible.length) throw Error("No available gifts in this budget.");
@@ -976,15 +1155,49 @@ async function run(action, data = {}, el) {
       if (Boolean(data.day) !== Boolean(data.month))
         throw Error("Choose both month and day, or leave both private.");
       data.birthday = data.day ? data.month + "-" + data.day : "";
+      if (data.birthday && data.birthday !== state.profile.birthday) {
+        const date = nextAnnualDate(data.birthday);
+        const linked = state.lists.filter(
+          (e) =>
+            e.owner &&
+            e.yearly &&
+            e.occasion === "My birthday" &&
+            e.date !== date,
+        );
+        if (linked.length)
+          data.syncBirthdays = confirm(
+            "Move " +
+              linked.length +
+              " yearly birthday wishlist(s) to " +
+              date +
+              "? Guests can see the new date. Cancel keeps the existing event dates.",
+          );
+      }
+    }
+    if (["reserve", "confirmPledge", "pledge", "change"].includes(action)) {
+      const id = data.gift ?? el.closest("article").dataset.gift;
+      const g = state.gifts.find((item) => item.id === id);
+      data.price = g.price;
+      data.eventDate = state.date;
+      if (
+        action === "confirmPledge" &&
+        !confirm(
+          "Confirm " + money.format(g.renewal) + " for " + state.date + "?",
+        )
+      )
+        return;
     }
     if (el) el.disabled = true;
     const route = params;
     if (action === "add") el.textContent = "Fetching gift…";
+    if (action === "checkPrice") el.textContent = "Checking shop…";
+    let shopResult;
     if (action !== "refresh") {
       const r = await api(action, {
         ...data,
         gift: data.gift ?? el?.closest("article")?.dataset.gift,
       });
+      if (action === "checkPrice") shopResult = r;
       if (action === "logout" || action === "logoutAll")
         return location.assign("/");
       if (route !== params) return;
@@ -1011,6 +1224,14 @@ async function run(action, data = {}, el) {
     }
     if (action === "follow" || action === "unfollow")
       notice(action === "follow" ? "Following event" : "Unfollowed event");
+    if (action === "checkPrice")
+      notice(
+        "Shop price " +
+          money.format(shopResult.price) +
+          (shopResult.outOfStock ? " · Out of stock" : ""),
+      );
+    if (action === "schedule") notice("Event saved");
+    if (action === "confirmPledge") notice("Pledge confirmed");
     if (action === "host") notice("Host name saved");
     if (action === "description") notice("Description saved");
     if (action === "settings") notice("Settings saved");
@@ -1037,10 +1258,20 @@ async function run(action, data = {}, el) {
     if (["access", "address", "rotate", "reply"].includes(action))
       $(".management details").open = true;
   } catch (err) {
+    if (err.refresh) {
+      dialog.close();
+      try {
+        await render();
+      } catch (refreshError) {
+        notice(refreshError.message);
+        return;
+      }
+    }
     notice(err.message);
   } finally {
     if (el) el.disabled = false;
     if (action === "add") el.textContent = "Import gift";
+    if (action === "checkPrice") el.textContent = "Check price";
   }
 }
 document.addEventListener("keydown", (e) => {
@@ -1175,6 +1406,7 @@ document.addEventListener("click", (e) => {
   history.replaceState(
     {
       search,
+      includePast,
       top: window.scrollY,
       row: row?.dataset.list,
       offset: row?.getBoundingClientRect().top,

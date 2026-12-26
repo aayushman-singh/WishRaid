@@ -1,4 +1,9 @@
-import { indiaDate, nextAnnualDate } from "./public/dates.js";
+import {
+  indiaDate,
+  nextAnnualDate,
+  festivalNames,
+  nextFestival,
+} from "./public/dates.js";
 import { check } from "./preview.js";
 
 export const paise = (value) => Math.round(value * 100);
@@ -24,21 +29,55 @@ export function endOfDay(date) {
   );
   return Date.parse(date + "T23:59:59.999+05:30");
 }
-export function advanceEvent(e) {
-  if (!e.yearly || e.date >= indiaDate()) return;
-  const next = nextAnnualDate(e.date.slice(5));
-  const shift = Date.parse(next) - Date.parse(e.date);
+export function requestConfirmation(g) {
+  check(!g.upi && !g.purchased, "This gift has a locked price.");
+  for (const { name, amount } of g.team) {
+    (g.renewals ??= []).push({ name, amount });
+  }
+  delete g.buyer;
+  g.team = [];
+}
+
+export function moveEvent(e, date) {
+  endOfDay(date);
+  const previous = e.date;
+  if (previous === date) return;
+  const shift = Date.parse(date) - Date.parse(previous);
+  const newOccurrence = previous < indiaDate() && date >= indiaDate();
   for (const g of e.gifts) {
-    if (g.purchased || g.delivered) {
-      g.previousDate ??= e.date;
+    if (g.previousDate) continue;
+    if (newOccurrence && (g.purchased || g.delivered || g.upi)) {
+      g.previousDate = previous;
       g.archived = true;
-    } else if (g.deadline) {
+      continue;
+    }
+    if (g.purchased || g.upi) continue;
+    if (
+      g.team.length &&
+      (newOccurrence || previous.slice(0, 4) !== date.slice(0, 4))
+    ) {
+      requestConfirmation(g);
+    }
+    if (g.deadline) {
       g.deadline = new Date(Date.parse(g.deadline) + shift)
         .toISOString()
         .slice(0, 10);
+      endOfDay(g.deadline);
     }
   }
-  e.date = next;
+  e.date = date;
+}
+
+export function advanceEvent(e) {
+  const today = indiaDate();
+  if (!e.yearly || e.date >= today) return;
+  const nextYear =
+    e.occasion === "Eid" ? today : Number(e.date.slice(0, 4)) + 1 + "-01-01";
+  const next = festivalNames.includes(e.occasion)
+    ? nextFestival(e.occasion, today > nextYear ? today : nextYear)
+    : nextAnnualDate(e.date.slice(5));
+  if (next) moveEvent(e, next);
+  else e.needsDate = true;
 }
 
 export function expire(e) {
@@ -64,6 +103,9 @@ export function describe(g, me, owner, blocked, address, day) {
   } = g;
   const item = {
     previousDate: g.previousDate,
+    checkedAt: g.checkedAt,
+    shopError: g.shopError,
+    wasPrice: g.wasPrice,
     id,
     title,
     image,
@@ -94,6 +136,7 @@ export function describe(g, me, owner, blocked, address, day) {
   const buyer = g.solo === me || g.buyer === me;
   if (archived && !buyer && !mine) return null;
   Object.assign(item, {
+    renewal: g.renewals?.find((p) => p.name === me)?.amount,
     reserved: !!g.solo,
     mine: g.solo === me,
     total: total(g) / 100,
@@ -174,7 +217,10 @@ export function recordProgress(g, me, action, b, field) {
       "Only the buyer can update this gift.",
     );
     if (action === "purchase") {
-      check(!g.archived && !g.purchased, "This gift is no longer open.");
+      check(
+        (!g.archived || (g.previousDate && g.upi)) && !g.purchased,
+        "This gift is no longer open.",
+      );
       g.purchased = Date.now();
       delete g.expiresAt;
     } else if (action === "deliver") {

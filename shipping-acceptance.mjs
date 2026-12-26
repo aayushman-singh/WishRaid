@@ -111,6 +111,27 @@ try {
     );
     await buyer.p.locator(".product-name summary").click();
   }
+  const [shop] = await Promise.all([
+    buyer.p.waitForEvent("popup"),
+    destination.click(),
+  ]);
+  try {
+    await shop.locator("#productTitle").first().waitFor();
+    assert.match(new URL(shop.url()).pathname, /B09XS7JWHH/);
+    assert.match(
+      await shop.locator("#productTitle").first().innerText(),
+      /WH-1000XM5/i,
+    );
+    assert(
+      await shop.evaluate(
+        () => window.opener === null && document.referrer === "",
+      ),
+    );
+    assert.equal(new URL(buyer.p.url()).searchParams.get("event"), event);
+    console.log("Amazon product and original wishlist tab PASS");
+  } finally {
+    await shop.close();
+  }
   await buyer.click("Reserve solo");
   await buyer.click("Ask for shipping details");
   await buyer.p.fill(
@@ -279,7 +300,12 @@ try {
     );
     await buyer.api("shippingAddress", { requestId: publicApproval }, 400);
     await anon.api("read");
-    await host.api("removeAddress");
+    await panel.getByText("Edit private address", { exact: true }).click();
+    host.p.once("dialog", (d) => d.accept());
+    await host.click("Remove address");
+    await host.p.getByText("Address removed", { exact: true }).waitFor();
+    assert.equal(await host.p.inputValue("[name=address]"), "");
+    assert.equal(await panel.locator('[data-access="approved"]').count(), 0);
     await visitor.api("shippingAddress", { requestId: publicApproval }, 400);
     assert.equal((await visitor.api("read")).shipping.status, "pending");
     await host.api("access", { name: visitor.name, access: "blocked" });

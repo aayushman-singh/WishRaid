@@ -868,7 +868,8 @@ async function showAwards() {
 }
 document.addEventListener("visibilitychange", showAwards);
 let revision = 0;
-let paintedDay,
+let lastInboxCheck = 0,
+  paintedDay,
   checkingEvent = false;
 async function watchEvent() {
   if (
@@ -882,25 +883,44 @@ async function watchEvent() {
   const original = state;
   checkingEvent = true;
   try {
-    if (!event) {
-      if (
-        paintedDay !== indiaDate() &&
-        !main.querySelector("form:focus-within")
-      )
-        await render();
-      return;
-    }
+    if (
+      !event &&
+      paintedDay !== indiaDate() &&
+      !main.querySelector("form[data-dirty]")
+    )
+      return await render(true);
+    if (!event && (!state.me || Date.now() - lastInboxCheck < 60000)) return;
+    lastInboxCheck = Date.now();
     const head = await api("watch");
     if (current !== revision || original !== state) return;
+    if (head.private) {
+      chat?.destroy();
+      chat = undefined;
+      dialog.close();
+      state = undefined;
+      main.textContent = "This list is private.";
+      return;
+    }
+    if (state.me && !head.signedIn) return location.replace("/");
+    if (state.me && state.unread !== head.unread) {
+      const inboxLink = nav.querySelector('a[href="/?view=inbox"]');
+      if (inboxLink) inboxLink.textContent = "Inbox · " + head.unread;
+      if (currentTab() === "inbox" && !main.querySelector("form[data-dirty]"))
+        return await render(true);
+      state.unread = head.unread;
+    }
+    if (!event) return;
     const changed =
       head.date !== state.date ||
       head.yearly !== state.yearly ||
       head.title !== state.title ||
+      head.shopRevision !== state.shopRevision ||
       head.day !== paintedDay;
     if (!changed) return;
     const drafts = Array.from(main.querySelectorAll("form[data-dirty]")).map(
       (form) => ({
         op: form.dataset.op,
+        recipient: form.querySelector("[type=hidden][name=name]")?.value,
         gift: form.closest("article")?.dataset.gift,
         values: new FormData(form),
       }),
@@ -910,12 +930,14 @@ async function watchEvent() {
       dialog.querySelector("[data-op=pledge],[data-op=change]")
     )
       dialog.close();
-    await render();
+    await render(true);
     if (current + 1 !== revision) return;
     for (const draft of drafts) {
       const form = Array.from(main.querySelectorAll("form")).find(
         (f) =>
           f.dataset.op === draft.op &&
+          f.querySelector("[type=hidden][name=name]")?.value ===
+            draft.recipient &&
           f.closest("article")?.dataset.gift === draft.gift,
       );
       if (!form) continue;
@@ -927,9 +949,13 @@ async function watchEvent() {
       const details = form.closest("details");
       if (details) details.open = true;
     }
-    notice("The event changed. Check the new date and gift details.");
+    notice(
+      head.shopRevision !== original.shopRevision
+        ? "Shop details changed. Review the price and availability."
+        : "The event changed. Check the date and gift details.",
+    );
   } catch (error) {
-    if (current !== revision || original !== state) return;
+    if (original !== state) return;
     notice(error.message);
     console.error("Event update failed", event, error);
   } finally {
@@ -942,12 +968,12 @@ main.addEventListener("input", (e) => {
 });
 setInterval(watchEvent, 6000);
 document.addEventListener("visibilitychange", watchEvent);
-async function render() {
+async function render(background = false) {
   const current = ++revision;
-  const result = await api("read", { directory: browsing });
+  const result = await api("read", { directory: browsing, background });
   if (current !== revision) return;
   state = result;
-  paint();
+  paint(background);
 }
 let lastActivity = Date.now(),
   lastCheck = Date.now();
@@ -973,9 +999,9 @@ setInterval(() => {
   if (state?.me && Date.now() - lastActivity >= config.idle)
     location.replace("/");
 }, 10000);
-function paint() {
+function paint(background = false) {
   paintedDay = indiaDate();
-  lastActivity = Date.now();
+  if (!background) lastActivity = Date.now();
   const previous = chat?.snapshot();
   chat?.destroy();
   chat = undefined;

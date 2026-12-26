@@ -25,7 +25,12 @@ export function calendar(db, vault, people) {
     }
   }
 
+  let lastMinute;
+  function invalidate() {
+    lastMinute = undefined;
+  }
   function write(e) {
+    invalidate();
     const body = vault.seal(e.id, e);
     update.run(body, e.id);
     return body;
@@ -100,6 +105,8 @@ export function calendar(db, vault, people) {
     }
   }
   function dueEvents() {
+    const minute = Math.floor(Date.now() / 60000);
+    if (minute === lastMinute) return;
     const reminders = [];
     const remind = (...args) => reminders.push(args);
     const today = indiaDate();
@@ -199,6 +206,15 @@ export function calendar(db, vault, people) {
       }
     }
     atomic(() => people.syncReminders(reminders));
+    lastMinute = minute;
   }
-  return { read, write, atomic, syncBirthdays, announce, dueEvents };
+  return {
+    read,
+    write,
+    atomic,
+    syncBirthdays,
+    announce,
+    dueEvents,
+    invalidate,
+  };
 }

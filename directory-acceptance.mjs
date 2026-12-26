@@ -112,15 +112,38 @@ try {
   await g.waitForSelector(item + " [data-action=unfollow]");
   await g.locator(item + " a").click();
   await g.waitForSelector(".followbar [data-action=unfollow]");
+  await h.getByText("Edit event", { exact: true }).click();
+  await h.fill(
+    "[data-op=schedule] [name=date]",
+    new Date(Date.now() + 19800000 - 86400000).toISOString().slice(0, 10),
+  );
+  await click(h, "Save event");
+  await h.getByText("Event saved").waitFor();
+  await g.locator(".event-ended").waitFor();
+  await anon.reload();
+  await anon.waitForSelector("#results");
+  assert(!(await anon.isChecked("#include-past")));
+  assert.equal(await anon.locator(item).count(), 0);
+  await anon.check("#include-past");
+  await anon.waitForSelector(item);
+  await anon.locator(item + " a").click();
+  await anon.waitForSelector(".event-ended");
+  await anon.goBack();
+  await anon.waitForSelector(item);
+  assert(await anon.isChecked("#include-past"));
   h.once("dialog", (d) => d.accept());
   await click(h, "Make private");
   await h.waitForSelector("[data-action=invite]");
+  await g.getByText("This list is private.", { exact: true }).waitFor();
+  assert.equal(await g.locator(".eventtitle").count(), 0);
   await g.goto(site + "?view=events&section=following");
   await g.waitForSelector("#results");
+  await g.check("#include-past");
   assert.equal(await g.locator(item).count(), 0);
   const visitor = await browser.newPage();
   await visitor.goto(site + "?view=events&section=public");
   await visitor.waitForSelector("#results");
+  await visitor.check("#include-past");
   assert.equal(await visitor.locator(item).count(), 0);
   console.log("Directory PASS");
 } finally {

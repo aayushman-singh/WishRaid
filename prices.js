@@ -24,6 +24,7 @@ export function prices(db, calendar, people) {
         error.stack,
       );
       if (get.get(e.id).body === row.body) {
+        if (!g.shopError) e.shopRevision = (e.shopRevision ?? 0) + 1;
         g.shopError = true;
         row.body = calendar.write(e);
       }
@@ -42,6 +43,8 @@ export function prices(db, calendar, people) {
     const changed = product.price !== g.price;
     const stockChanged = !!product.outOfStock !== !!g.outOfStock;
     const oldPrice = g.price;
+    if (changed || stockChanged || g.shopError)
+      e.shopRevision = (e.shopRevision ?? 0) + 1;
     if (changed) g.wasPrice = oldPrice;
     if ((changed || (stockChanged && product.outOfStock)) && g.team.length)
       requestConfirmation(g);

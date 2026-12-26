@@ -169,7 +169,18 @@ app.post(
     };
     const token =
       req.headers.cookie?.match(/(?:^|; *)sid=([\da-f-]+)/)?.[1] || "";
-    const me = auth.session(token, action);
+    const me = auth.session(
+      token,
+      action === "read" && b.background === true ? "watch" : action,
+    );
+    function updates() {
+      if (!me) return { signedIn: false };
+      const { unread } = q(
+        "SELECT COUNT(*) AS unread FROM (SELECT seen FROM inbox WHERE recipient=? ORDER BY created DESC LIMIT 100) WHERE seen=0",
+      ).get(me);
+      return { signedIn: true, unread };
+    }
+    if (action === "watch" && !b.event) return res.json(updates());
     const reply = () => res.json({ ok: true });
     if (["register", "login", "google"].includes(action)) {
       let name;
@@ -238,10 +249,15 @@ app.post(
       schedule.atomic(() => {
         people.handle(me, action, b, field);
         schedule.syncBirthdays(me, b.birthday);
+        schedule.invalidate();
       });
       return reply();
     }
-    if (me && people.handle(me, action, b, field)) return reply();
+    if (me && people.handle(me, action, b, field)) {
+      if (["profile", "settings", "accept", "disconnect"].includes(action))
+        schedule.invalidate();
+      return reply();
+    }
     if (action === "preview")
       return res.json(await preview(field("link", 2048)));
     const description = () => {
@@ -274,10 +290,11 @@ app.post(
       advanceEvent(e);
       check(!e.needsDate, "Set the next festival date first.");
       q("INSERT INTO events VALUES(?,?)").run(e.id, vault.seal(e.id, e));
+      schedule.invalidate();
       return res.json({ id: e.id });
     }
     if (me && action === "read" && !b.event) schedule.dueEvents();
-    const contacts = me ? people.contacts(me) : null;
+    const contacts = me && action !== "watch" ? people.contacts(me) : null;
     const inbox = me && action === "read" ? people.inbox(me) : [];
     const unread = inbox.filter((n) => !n.seen).length;
     if (!b.event && action === "read") {
@@ -417,8 +434,16 @@ app.post(
     const previous = { date: e.date, title: e.title, yearly: !!e.yearly };
     const member = e.members.find((m) => m.name === me);
     const invited = b.invite === e.invite || member?.key === e.invite;
+    if (action === "watch" && !owner && !e.live && !invited)
+      return res.json({ private: true });
     check(owner || e.live || invited, "This list is private.");
-    if (action === "watch") return res.json({ ...previous, day: indiaDate() });
+    if (action === "watch")
+      return res.json({
+        ...previous,
+        day: indiaDate(),
+        ...updates(),
+        shopRevision: e.shopRevision,
+      });
     if (["follow", "unfollow"].includes(action)) {
       check(
         e.live && !owner && member?.access !== "blocked",
@@ -427,6 +452,7 @@ app.post(
       if (action === "follow")
         q("INSERT OR IGNORE INTO follows VALUES(?,?)").run(me, e.id);
       else q("DELETE FROM follows WHERE name=? AND event=?").run(me, e.id);
+      schedule.invalidate();
       return reply();
     }
     const joined = !owner && chatMember(e, member);
@@ -607,6 +633,7 @@ app.post(
         yearly: !!e.yearly,
         occasion: owner ? e.occasion : undefined,
         needsDate: e.needsDate,
+        shopRevision: e.shopRevision,
         live,
         owner,
         unread,
@@ -863,16 +890,14 @@ app.post(
         g.outOfStock ||
         (b.price !== undefined && b.price !== g.price)
       )
-        return res
-          .status(409)
-          .json({
-            refresh: true,
-            error: g.outOfStock
-              ? "This item is out of stock."
-              : "The price changed to ₹" +
-                g.price +
-                ". Review the new price before you commit.",
-          });
+        return res.status(409).json({
+          refresh: true,
+          error: g.outOfStock
+            ? "This item is out of stock."
+            : "The price changed to ₹" +
+              g.price +
+              ". Review the new price before you commit.",
+        });
     }
     if (recordProgress(g, me, action, b, field)) return save();
     if (g.purchased)

@@ -185,9 +185,44 @@ try {
     (await guest("read")).gifts.find((x) => x.id === group.id).total,
     amount,
   );
-  await guest("leave", { gift: group.id });
+  await owner("repeat", { yearly: false });
+  await owner("schedule", { title: "Birthday dinner", date: relative(-1) });
+  await owner("repeat", { yearly: true });
+  await g.p.reload();
+  await g.p.locator("[data-action=declinePledge]").click();
+  await g.p
+    .locator("[data-action=declinePledge]")
+    .waitFor({ state: "detached" });
+  const declined = (await guest("read")).gifts.find((x) => x.id === group.id);
+  assert.equal(declined.total, 0);
+  assert.equal(declined.renewal, undefined);
+  await g.go("?view=settings", ".reminder-options");
+  for (const key of ["eventDays", "pledgeDays", "holdHours"])
+    await g.p.selectOption("[name=" + key + "]", "-1");
+  await g.p.click("[data-op=settings] button");
+  await g.p.getByText("Settings saved").waitFor();
+  await owner("repeat", { yearly: false });
+  await owner("schedule", { title: "Birthday dinner", date: today });
+  await guest("reserve", { gift: solo.id });
+  const muted = await dashboard();
+  assert.deepEqual(muted.profile.reminders, {
+    eventDays: -1,
+    pledgeDays: -1,
+    holdHours: -1,
+  });
+  assert(
+    !muted.inbox.some((n) =>
+      /reservation for|Pledges for|Birthday dinner is on|birthday on/.test(
+        n.text,
+      ),
+    ),
+  );
+  await guest("release", { gift: solo.id });
   assert.equal((await dashboard()).tasks.length, 0);
-  console.log("Closure, pledge confirmation and release PASS", event);
+  console.log(
+    "Closure, pledge confirmation, decline, muted reminders and release PASS",
+    event,
+  );
 } finally {
   await browser.close();
 }

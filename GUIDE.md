@@ -8,6 +8,8 @@ Each event has one wishlist. The owner can publish the event or share a private 
 Anyone who has the correct link can read the list. Sign in to reserve or pledge.
 The host sees names only for shipping requests. Group members see each other and their pledges.
 Select Refresh to get new votes. Chat checks for messages every four seconds while the page is visible.
+The event page waits ten seconds after each reply before it checks for event changes.
+Both checks stop when you hide the tab. They resume when you return.
 Inbox shows the latest 100 notices and messages. Choose Personal for direct messages, wall notes and friend requests.
 Choose Events for joined chats and event notices. All combines both groups.
 Select a chat notice to open its conversation. Repeated notices for one thread share one entry.
@@ -188,6 +190,9 @@ Sharing payment details locks the group. Verify the payment details separately. 
 15. Run `node shipping-acceptance.mjs` to check shop links and address approval on private and public lists.
     The check uses published India Post office addresses. It clears the address and makes the event private.
     Run the checks in sequence to stay within the service request limits.
+16. Run `node polling-acceptance.mjs <public-event-id>` with the event ID from a public link.
+    This read-only check opens the event in Edge, selects Refresh and times two event checks.
+    It reports the time, action, response status and size. It does not sign in or send messages.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

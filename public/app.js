@@ -51,7 +51,16 @@ async function api(action, data = {}) {
     body: JSON.stringify({ event, invite, action, ...data }),
   });
   if (r.status === 429) throw Error("Too many requests. Wait a minute.");
-  const result = await r.json();
+  let result;
+  try {
+    result = await r.json();
+  } catch (cause) {
+    if (!(cause instanceof SyntaxError)) throw cause;
+    throw new SyntaxError(
+      `Wishmallow returned an invalid reply (HTTP ${r.status}). Refresh the page.`,
+      { cause },
+    );
+  }
   if (!r.ok && result.error === "Sign in first." && state?.me)
     location.replace("/");
   if (!r.ok) {
@@ -1016,15 +1025,16 @@ document.addEventListener("visibilitychange", showAwards);
 let revision = 0;
 let lastInboxCheck = 0,
   paintedDay,
+  watchTimer,
   checkingEvent = false;
+function scheduleWatch() {
+  clearTimeout(watchTimer);
+  if (!document.hidden && state) watchTimer = setTimeout(watchEvent, 10000);
+}
 async function watchEvent() {
-  if (
-    document.hidden ||
-    !state ||
-    checkingEvent ||
-    main.hasAttribute("aria-busy")
-  )
-    return;
+  clearTimeout(watchTimer);
+  if (document.hidden || !state || checkingEvent) return;
+  if (main.hasAttribute("aria-busy")) return scheduleWatch();
   const current = revision;
   const original = state;
   checkingEvent = true;
@@ -1121,13 +1131,13 @@ async function watchEvent() {
     console.error("Event update failed", event, error);
   } finally {
     checkingEvent = false;
+    scheduleWatch();
   }
 }
 main.addEventListener("input", (e) => {
   const form = e.target.closest("form[data-op]");
   if (form) form.dataset.dirty = "true";
 });
-setInterval(watchEvent, 6000);
 document.addEventListener("visibilitychange", watchEvent);
 async function render(background = false) {
   const current = ++revision;
@@ -1161,6 +1171,7 @@ setInterval(() => {
     location.replace("/");
 }, 10000);
 function paint(background = false) {
+  scheduleWatch();
   paintedDay = indiaDate();
   if (!background) lastActivity = Date.now();
   const previous = chat?.snapshot();

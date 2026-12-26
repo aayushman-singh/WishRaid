@@ -83,13 +83,42 @@ Friends shows the gifts you helped deliver to each friend.
 Sort wishes by priority or price. Guests can select a gift before sign-in and confirm the reservation after sign-in.
 A group invitation gives each current member access to that event.
 Removing a friend does not revoke a previous invitation. Expire the invite to revoke access.
-A friend who buys a gift can see your shipping address. Deny address overrides this access for the event.
-The Add friend control on a shipping request grants event access only.
 
-1. Open your event and paste a product purchase link under Add to my list. The shop must publish the name, photo and price in Indian rupees.
-2. Give guests the event link. A private invite grants access to anyone who has it.
-3. Ask buyers to send a shipping request. Verify their identity outside the app before you select Add friend.
-4. Enter the shipping address under Event access and shipping. Only approved solo buyers and selected group buyers get it.
+### Shop links
+
+1. Paste the product link under Add to my list. The shop must provide a name, photo and rupee price.
+2. Give guests the event link. Anyone with a valid private invitation can read the list.
+3. Select Full product name to see a long name. The card shows up to 48 characters.
+4. Select the shop button, photo or title to open the product in a new tab. Check the variant before you buy.
+
+### Shipping for hosts
+
+Public and private lists use the same address rules. You can publish a list without an address.
+A home address or post office box stays private. Friends also need approval.
+Never put your address in the event description, a wish, a message or a reply.
+
+1. Open the event. Select Event access and shipping.
+2. Select Add private address. Enter the delivery address. Select Save address.
+3. Open a pending request from My events or select Open shipping in your inbox.
+4. Check the account name and message. The request shows how the buyer joined. It hides the gift.
+5. Use Reply privately if necessary. Confirm the identity of the buyer before you share your address.
+6. Select Approve address or Deny address. The buyer gets an inbox notice.
+7. Select Revoke address to stop further access. A buyer can keep a copy of an address they already saw.
+
+When you change or remove the address, approved requests need approval again.
+A change to the event date closes the requests. A new buyer must send a new request.
+
+### Shipping for buyers
+
+1. Sign in. Reserve a gift or become the selected group buyer.
+2. Select Ask for shipping details. Enter a note and select Request shipping details.
+3. Check Shipping details or the inbox for the decision. Use Open shipping to return to the event.
+4. After approval, select Show address. Use the address only for delivery.
+
+Wishmallow checks approval each time you open the address. The address does not appear in notifications.
+Approval applies to your account and this event. It ends when you lose access or have no more gifts to deliver.
+
+### Wish details
 
 Use Edit wish to add size, colour, priority and a pledge deadline.
 Archiving hides the wish from new guests. Restore it to make it available again.
@@ -156,6 +185,9 @@ Sharing payment details locks the group. Verify the payment details separately. 
 12. Run `node security-acceptance.mjs` to check the sign-in controls and revoke two sessions for a new account.
 13. Run `node yearly-acceptance.mjs` to check the next date, open wishes and gift history.
 14. Run `node calendar-acceptance.mjs` to check birthday access, date changes, prices, reminders and pledge confirmation.
+15. Run `node shipping-acceptance.mjs` to check shop links and address approval on private and public lists.
+    The check uses published India Post office addresses. It clears the address and makes the event private.
+    Run the checks in sequence to stay within the service request limits.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

@@ -21,6 +21,21 @@ Your sign-in name stays out of the directory. Check the preview before you publi
 Sign in and select Follow to save an event under Following. If you start as a guest, select Confirm follow after sign-in. Hosts cannot see who follows them.
 Following gives no access to private events or delivery addresses. Making an event private removes its followers.
 My events lists your events, invitations and past events. Dates use India Standard Time.
+
+### Yearly events
+
+1. Select My birthday or Anniversary to repeat each year. Other presets start with Once.
+2. Set the event date. Change Repeat if necessary. Create the list.
+3. For an existing list, open the event. Select Repeat yearly or Stop repeating.
+
+After the event day ends, the same link shows the next date.
+A 29 February event repeats on the next 29 February.
+Stop repeating keeps the date currently on the list.
+Unfulfilled wishes keep their reservations and group pledges. Reservation time limits still apply.
+Pledge deadlines keep the same number of days before the event.
+Purchased gifts move to Gift history. Buyers can still mark delivery.
+Owners can open delivered gifts and send thanks. Archived wishes stay archived.
+
 Use Friends to request or accept a connection, send a private message, or save a group.
 Share the account name from Account settings. Google accounts use a generated name for invitations and conversations.
 Use the account name instead of an email address to add a friend.

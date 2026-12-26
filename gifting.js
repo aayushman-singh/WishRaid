@@ -1,3 +1,4 @@
+import { indiaDate, nextAnnualDate } from "./public/dates.js";
 import { check } from "./preview.js";
 
 export const paise = (value) => Math.round(value * 100);
@@ -23,6 +24,23 @@ export function endOfDay(date) {
   );
   return Date.parse(date + "T23:59:59.999+05:30");
 }
+export function advanceEvent(e) {
+  if (!e.yearly || e.date >= indiaDate()) return;
+  const next = nextAnnualDate(e.date.slice(5));
+  const shift = Date.parse(next) - Date.parse(e.date);
+  for (const g of e.gifts) {
+    if (g.purchased || g.delivered) {
+      g.previousDate ??= e.date;
+      g.archived = true;
+    } else if (g.deadline) {
+      g.deadline = new Date(Date.parse(g.deadline) + shift)
+        .toISOString()
+        .slice(0, 10);
+    }
+  }
+  e.date = next;
+}
+
 export function expire(e) {
   for (const g of e.gifts) {
     if (g.solo && !g.purchased && g.expiresAt <= Date.now()) {
@@ -45,6 +63,7 @@ export function describe(g, me, owner, blocked, address, day) {
     deadline,
   } = g;
   const item = {
+    previousDate: g.previousDate,
     id,
     title,
     image,
@@ -57,7 +76,10 @@ export function describe(g, me, owner, blocked, address, day) {
     deadline,
   };
   if (owner) {
-    if (g.delivered && Date.now() >= endOfDay(day) - 86399999) {
+    if (
+      g.delivered &&
+      Date.now() >= endOfDay(g.previousDate ?? day) - 86399999
+    ) {
       item.reveal = true;
       item.opened = g.opened;
       if (g.opened) {
@@ -101,6 +123,10 @@ export function describe(g, me, owner, blocked, address, day) {
 }
 export function updateWish(g, action, b, field, eventDate) {
   check(g, "Gift unavailable.");
+  check(
+    !g.previousDate || ["open", "thanks"].includes(action),
+    "This gift belongs to a past event.",
+  );
   switch (action) {
     case "edit": {
       check(
@@ -127,7 +153,8 @@ export function updateWish(g, action, b, field, eventDate) {
       break;
     case "open":
       check(
-        g.delivered && Date.now() >= endOfDay(eventDate) - 86399999,
+        g.delivered &&
+          Date.now() >= endOfDay(g.previousDate ?? eventDate) - 86399999,
         "This gift is not ready.",
       );
       g.opened = true;

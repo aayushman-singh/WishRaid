@@ -7,6 +7,7 @@ import {
   splitOffer,
   paise,
   total,
+  advanceEvent,
   endOfDay,
   expire,
   describe,
@@ -231,18 +232,24 @@ app.post(
     };
     if (action === "create") {
       endOfDay(field("date"));
+      check(
+        b.yearly === undefined || typeof b.yearly === "boolean",
+        "Check the repeat setting.",
+      );
       const e = {
         id: id(),
         owner: me,
         title: field("title"),
         description: b.description === undefined ? "" : description(),
         date: field("date"),
+        yearly: b.yearly === true,
         invite: id(),
         live: false,
         address: "",
         members: [],
         gifts: [],
       };
+      advanceEvent(e);
       q("INSERT INTO events VALUES(?,?)").run(e.id, vault.seal(e.id, e));
       return res.json({ id: e.id });
     }
@@ -265,6 +272,7 @@ app.post(
         tasks = [];
       for (const r of q("SELECT id,body FROM events").all()) {
         const e = vault.read(r.id, r.body);
+        advanceEvent(e);
         const owner = e.owner === me;
         const member = e.members.find((m) => m.name === me);
         if (b.directory && e.live && member?.access !== "blocked") {
@@ -274,6 +282,7 @@ app.post(
             id: e.id,
             title: e.title,
             date: e.date,
+            yearly: !!e.yearly,
             host: e.host || hosts.get(e.owner),
             excerpt: excerpt(e.description),
             owner,
@@ -292,6 +301,7 @@ app.post(
         expire(e);
         const { id, title, date } = e;
         lists.push({
+          yearly: !!e.yearly,
           id,
           title,
           date,
@@ -311,7 +321,7 @@ app.post(
             giftId: g.id,
             thanks: g.thanks,
             image: g.image,
-            date,
+            date: g.previousDate ?? date,
             recipient:
               g.delivered && contacts.friends.includes(e.owner)
                 ? e.owner
@@ -361,6 +371,7 @@ app.post(
     check(row, "List unavailable.");
     const e = vault.read(row.id, row.body),
       owner = e.owner === me;
+    advanceEvent(e);
     expire(e);
     const member = e.members.find((m) => m.name === me);
     const invited = b.invite === e.invite || member?.key === e.invite;
@@ -525,6 +536,7 @@ app.post(
         look: me ? people.profile(me).look : undefined,
         title,
         date,
+        yearly: !!e.yearly,
         live,
         owner,
         unread,
@@ -592,6 +604,11 @@ app.post(
     }
     if (owner) {
       switch (action) {
+        case "repeat":
+          check(typeof b.yearly === "boolean", "Check the repeat setting.");
+          e.yearly = b.yearly;
+          advanceEvent(e);
+          break;
         case "description":
           e.description = description();
           break;
@@ -675,7 +692,7 @@ app.post(
           );
           const key = productKey(product.link);
           check(
-            !e.gifts.some((g) => productKey(g.link) === key),
+            !e.gifts.some((g) => !g.previousDate && productKey(g.link) === key),
             "This gift is already on the list.",
           );
           e.gifts.push({

@@ -1,3 +1,4 @@
+import { indiaDate, nextAnnualDate } from "./dates.js";
 import { mountChat } from "./chat.js";
 import {
   achievementGrid,
@@ -131,7 +132,7 @@ function eventCode(id) {
   return id.slice(0, 8).toUpperCase();
 }
 function listing(e) {
-  return `<span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b><span class="host-name">${e.host ? "Hosted by " + esc(e.host) : "Host name not set"}</span>${e.excerpt ? `<span class="excerpt">${esc(e.excerpt)}</span>` : ""}<span>${e.date.slice(0, 4)} · ${countdown(e.date)} · ${e.count} ${e.count === 1 ? "wish" : "wishes"}</span><span class="code">Event code · ${esc(eventCode(e.id))}</span></div>`;
+  return `<span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b><span class="host-name">${e.host ? "Hosted by " + esc(e.host) : "Host name not set"}</span>${e.excerpt ? `<span class="excerpt">${esc(e.excerpt)}</span>` : ""}<span>${e.date.slice(0, 4)} · ${e.yearly ? "Yearly · " : ""}${countdown(e.date)} · ${e.count} ${e.count === 1 ? "wish" : "wishes"}</span><span class="code">Event code · ${esc(eventCode(e.id))}</span></div>`;
 }
 function results() {
   const norm = (t) =>
@@ -210,18 +211,6 @@ function countdown(date) {
         ? "Tomorrow"
         : days + " days left";
 }
-const indiaDate = () =>
-  new Date(Date.now() + 19800000).toISOString().slice(0, 10);
-function nextBirthday(day) {
-  const today = indiaDate();
-  let year = Number(today.slice(0, 4));
-  while (true) {
-    const date = year + "-" + day;
-    if (date >= today && new Date(date).toISOString().startsWith(date))
-      return date;
-    year++;
-  }
-}
 function dayText(date) {
   return new Date(date).toLocaleDateString("en-IN", {
     day: "numeric",
@@ -250,7 +239,7 @@ function profileEditor() {
 function friendCard(n) {
   const person = state.roster.find((p) => p.name === n);
   const history = state.tasks.filter((t) => t.recipient === n);
-  return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(n)}</h3>${person.birthday ? dayText(nextBirthday(person.birthday)) + " · " + countdown(nextBirthday(person.birthday)) : ""}</div></div>
+  return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(n)}</h3>${person.birthday ? dayText(nextAnnualDate(person.birthday)) + " · " + countdown(nextAnnualDate(person.birthday)) : ""}</div></div>
  ${history.length ? `<details><summary>Your gifts to this friend · ${history.length}</summary>${lines(history.map((t) => `<p>${esc(t.gift)} · ${esc(t.date)}</p>`))}</details>` : ""}
  ${direct(n)}<details><summary>Write a wall note</summary>${form("wall", hidden("name", n) + input("message", "Note for their private wall"), "Send note")}</details>${named("disconnect", "Remove friend", n)}</div>`;
 }
@@ -264,7 +253,8 @@ function calendarItem(e) {
     : (e.owner ? (e.live ? "Public" : "Private") : "Invited") +
       " · " +
       e.count +
-      (e.count === 1 ? " wish" : " wishes");
+      (e.count === 1 ? " wish" : " wishes") +
+      (e.yearly ? " · Yearly · " + e.date.slice(0, 4) : "");
   const body = `<span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b><span>${detail}</span></div><strong>${countdown(e.date)}</strong>`;
   return e.birthday
     ? `<div class="quest">${body}</div>`
@@ -289,12 +279,17 @@ function applyPreset(name) {
     !confirm("Replace the event name and description with this preset?")
   )
     return;
+  $(".create [name=repeat]").value = ["My birthday", "Anniversary"].includes(
+    name,
+  )
+    ? "yearly"
+    : "once";
   title.dataset.preset = title.value = name;
   description.dataset.preset = description.value = occasions[name];
   if (!date.value || date.value === date.dataset.preset) {
     date.dataset.preset = date.value =
       name === "My birthday" && state.profile.birthday
-        ? nextBirthday(state.profile.birthday)
+        ? nextAnnualDate(state.profile.birthday)
         : "";
   }
   const summary = $(".preset-summary");
@@ -315,7 +310,7 @@ function eventsPage() {
  ${lines(owned.map(calendarItem)) || '<p class="empty">No upcoming events. Create one to start a wishlist.</p>'}
  ${invited.length ? `<h2 id="invitations" tabindex="-1">Invitations</h2>${lines(invited.map(calendarItem))}` : ""}
  <h2>Past events</h2><div class="past">${lines(past.map(calendarItem)) || '<p class="empty">No past events yet.</p>'}</div></div>
- <section class="create"><h2>Create an event</h2>${presets()}${form("create", input("title", "Event name") + input("date", "Event date", "date") + descriptionInput(), "Create private list")}<p>Each event has one wishlist. You can invite friends or publish it later.</p></section></div>`;
+ <section class="create"><h2>Create an event</h2>${presets()}${form("create", input("title", "Event name") + input("date", "Event date", "date") + '<label>Repeat<select name="repeat"><option value="once">Once</option><option value="yearly">Repeat yearly</option></select></label>' + descriptionInput(), "Create private list")}<p>Yearly events keep unfulfilled wishes and the same link. Purchased gifts stay in gift history.</p></section></div>`;
 }
 function accountSettings() {
   return `<section class="profile settings"><h2>Account settings</h2><small>Signed in as</small><p>${esc(state.me)}</p>
@@ -350,7 +345,7 @@ function basecamp() {
     .filter((p) => p.birthday)
     .map((p) => ({
       title: p.name,
-      date: nextBirthday(p.birthday),
+      date: nextAnnualDate(p.birthday),
       birthday: true,
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -489,6 +484,7 @@ function preferences(g) {
       ? `<div class="reveal"><small>Gift unlocked</small><p>${esc(g.card || "Your gift has arrived!")}</p>${g.thanks ? "Thank-you sent" : form("thanks", input("message", "Thank the senders"), "Send thank-you")}</div>`
       : button("open", "✦ Open my gift")
     : "";
+  if (g.previousDate) return reveal;
   return (
     reveal +
     `<details><summary>Edit wish</summary>${form("edit", `<label>Priority<select name="priority">${options}</select></label><label>Size, colour or notes<textarea maxlength="500" name="note">${esc(g.note ?? "")}</textarea></label><label>Pledge deadline · optional<input type="date" name="deadline" max="${esc(state.date)}" value="${esc(g.deadline ?? "")}"></label>`, "Save wish")}${button(g.archived ? "restore" : "archive", g.archived ? "Restore wish" : "Archive wish", quiet)}</details>`
@@ -530,7 +526,8 @@ function ownerTools() {
     id: event,
     count: state.gifts.filter((g) => !g.archived).length,
   });
-  return `${addWish()}<section class="management"><p class="visibility">${state.live ? "Listed in" : "Preview before publishing to"} <a href="/?view=events&section=public">Public events</a> · ${button("editHost", state.host ? "Edit host name" : "Add host name", quiet)}</p>
+  return `${addWish()}<section class="management">
+  <div class="row"><span>${state.yearly ? "Repeats yearly" : "One-time event"}</span>${button("repeat", state.yearly ? "Stop repeating" : "Repeat yearly", quiet)}</div><p class="visibility">${state.live ? "Listed in" : "Preview before publishing to"} <a href="/?view=events&section=public">Public events</a> · ${button("editHost", state.host ? "Edit host name" : "Add host name", quiet)}</p>
   <div class="listing-preview quest">${preview}</div><div class="row">${button("publish", state.live ? "Make private" : "Publish list")}${state.live ? button("share", "Copy public link") : button("invite", "Copy private invite")}</div>
 
  <details><summary>Event access and shipping · ${state.members.length} requests</summary>
@@ -693,7 +690,15 @@ function controls(g) {
 
 let sortBy = "priority";
 function inventory() {
-  const gifts = state.gifts;
+  const past = state.gifts.filter((g) => g.previousDate);
+  return (
+    giftCards(state.gifts.filter((g) => !g.previousDate)) +
+    (past.length
+      ? '<h2 style="grid-column:1/-1">Gift history</h2>' + giftCards(past)
+      : "")
+  );
+}
+function giftCards(gifts) {
   const tiers = { "Must have": 3, "Would love": 2, "Nice to have": 1 };
   const rank = (g) => tiers[g.priority] ?? 0;
   const list = [...gifts].sort(
@@ -710,7 +715,7 @@ function inventory() {
           ? `<p class="rarity"><span aria-hidden="true">${"✦".repeat(level)}</span> ${esc(g.priority)}</p>`
           : "";
         return `<article class="slot tier${level}" data-gift="${g.id}">
- ${g.archived ? "<p>Archived by owner. Stop new purchases.</p>" : ""}
+ ${g.previousDate ? "<p>Past gift · " + esc(g.previousDate) + "</p>" : g.archived ? "<p>Archived by owner. Stop new purchases.</p>" : ""}
  ${flags}<a class="photo" href="${esc(g.link)}" target="_blank" rel="noreferrer" aria-label="Open ${title} at the shop"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""></a>
  <h3><a href="${esc(g.link)}" target="_blank" rel="noreferrer">${title} ↗</a></h3>
  <small data-price="${g.price}">${money.format(g.price)}</small>
@@ -833,7 +838,7 @@ function paint() {
     }
     return;
   }
-  main.innerHTML = `<div class="eventtitle"><div><small>${state.live ? "Public" : "Private"} · ${esc(dayText(state.date))} · ${esc(countdown(state.date))}</small><h1>${esc(state.title)}</h1>${state.live ? `<p class="host-name">${state.host ? "Hosted by " + esc(state.host) : "Host name not set"}</p>` : ""}</div>${art}</div>
+  main.innerHTML = `<div class="eventtitle"><div><small>${state.live ? "Public" : "Private"} · ${esc(dayText(state.date))} ${state.date.slice(0, 4)} · ${state.yearly ? "Yearly · " : ""} ${esc(countdown(state.date))}</small><h1>${esc(state.title)}</h1>${state.live ? `<p class="host-name">${state.host ? "Hosted by " + esc(state.host) : "Host name not set"}</p>` : ""}</div>${art}</div>
  ${state.live && !state.owner && state.access !== "blocked" ? `<div class="followbar"><a href="/?view=events&section=public">Public events</a>${followControl({ ...state, id: event })}</div>` : ""}
  ${state.description ? `<div class="about"><small>About this event</small><p>${esc(state.description)}</p></div>` : ""}
  ${state.owner ? `<details class="editabout"><summary>${state.description ? "Edit" : "Add"} description</summary>${form("description", descriptionInput(state.description), "Save description")}</details>` : ""}
@@ -966,6 +971,7 @@ async function run(action, data = {}, el) {
     };
     if (Object.hasOwn(confirmations, action) && !confirm(confirmations[action]))
       return;
+    if (action === "repeat") data.yearly = !state.yearly;
     if (action === "profile") {
       if (Boolean(data.day) !== Boolean(data.month))
         throw Error("Choose both month and day, or leave both private.");
@@ -1061,6 +1067,10 @@ document.onsubmit = (e) => {
   e.preventDefault();
   const formData = new FormData(e.target);
   const fields = Object.fromEntries(formData);
+  if (e.target.dataset.op === "create") {
+    fields.yearly = fields.repeat === "yearly";
+    delete fields.repeat;
+  }
   if (e.target.dataset.op === "connect" && !fields.name.includes("@"))
     fields.name = fields.name.toLowerCase();
   if (e.target.dataset.op === "circle") fields.names = formData.getAll("names");

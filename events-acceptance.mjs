@@ -36,10 +36,16 @@ try {
     assert(await p.locator(".presets").isHidden());
     assert.equal(await p.locator(".preset-summary strong").innerText(), preset);
     assert.equal(await p.inputValue("[name=title]"), preset);
+    assert.equal(
+      await p.inputValue("[name=repeat]"),
+      ["My birthday", "Anniversary"].includes(preset) ? "yearly" : "once",
+    );
     assert.equal(await p.inputValue("textarea[name=description]"), description);
   }
   await p.getByRole("button", { name: "Change preset" }).click();
   await p.getByRole("button", { name: "Anniversary" }).click();
+  assert.equal(await p.inputValue("[name=repeat]"), "yearly");
+  await p.selectOption("[name=repeat]", "once");
   await p.fill(
     "[name=date]",
     new Date(Date.now() + 19800000 - 86400000).toISOString().slice(0, 10),
@@ -106,6 +112,19 @@ try {
   await item.waitFor();
   await p.goForward();
   await p.waitForSelector(".eventtitle");
+  const repeat = p.locator("[data-action=repeat]");
+  await repeat.click();
+  await p.getByText("Repeats yearly", { exact: true }).waitFor();
+  await p.reload();
+  await p.getByText("Repeats yearly", { exact: true }).waitFor();
+  await events.click();
+  await p.locator(".eventlink:has-text('Yearly')").waitFor();
+  assert.equal(await item.count(), 0);
+  await p.locator(".eventlink").click();
+  await repeat.click();
+  await p.getByText("One-time event", { exact: true }).waitFor();
+  await p.reload();
+  await p.getByText("One-time event", { exact: true }).waitFor();
   await p.locator('header a[href="/?view=inbox"]').click();
   await p.locator('header a[href="/?view=friends"]').click();
   await p.waitForSelector(".roster");

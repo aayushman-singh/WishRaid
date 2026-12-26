@@ -819,6 +819,68 @@ a.quest:hover {
   background: var(--surface);
   border-radius: 12px;
 }
+#shipping-panel {
+  min-width: 0;
+  max-width: 100%;
+  scroll-margin-top: 12px;
+}
+#shipping-panel > summary,
+.quest .request-count,
+.request-state {
+  color: var(--berry);
+  font-weight: 700;
+}
+#shipping-panel summary {
+  padding-block: 6px;
+}
+.address-editor {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.shipping-request {
+  padding: 14px;
+  margin: 12px 0 18px;
+}
+.shipping-request[data-status="pending"] {
+  border-color: var(--berry);
+}
+.shipping-request .row {
+  gap: 10px;
+}
+.shipping-request .row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shipping-request .hint {
+  margin-top: 6px;
+}
+.shipping-request .hint,
+.shipping-hint {
+  color: var(--muted);
+  font-size: 15px;
+}
+.shipping-request [data-op="reply"] {
+  margin: 18px 0 4px;
+  gap: 8px;
+}
+.shipping-request [data-op="reply"] button {
+  justify-self: start;
+  color: var(--berry);
+  background: var(--surface);
+  padding: 8px 14px;
+  border: 1px solid var(--edge);
+  box-shadow: 0 3px #e89ab0;
+  font-size: 16px;
+}
+.delivery-address {
+  padding: 14px;
+  font-size: 18px;
+  white-space: pre-wrap;
+  user-select: all;
+  background: var(--blush);
+  border-radius: 10px;
+}
 .inventoryhead {
   margin: 24px 0 12px;
 }

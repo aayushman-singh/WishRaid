@@ -276,10 +276,17 @@ function calendarItem(e) {
       e.count +
       (e.count === 1 ? " wish" : " wishes") +
       (e.yearly ? " · Yearly · " + e.date.slice(0, 4) : "");
-  const body = `<span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b><span>${detail}</span></div><strong>${countdown(e.date)}</strong>`;
+  const requests = e.shippingPending
+    ? '<span class="request-count">' +
+      e.shippingPending +
+      " shipping request" +
+      (e.shippingPending === 1 ? "" : "s") +
+      " pending</span>"
+    : "";
+  const body = `<span class="stamp">${dayText(e.date).replace(" ", "<br>")}</span><div><b>${esc(e.title)}</b><span>${detail}</span>${requests}</div><strong>${countdown(e.date)}</strong>`;
   return e.birthday && !e.id
     ? `<div class="quest">${body}</div>`
-    : `<a class="quest eventlink" href="/?event=${e.id}">${body}<i aria-hidden="true">›</i></a>`;
+    : `<a class="quest eventlink" href="/?event=${e.id}${e.shippingPending ? "&shipping=1" : ""}">${body}<i aria-hidden="true">›</i></a>`;
 }
 function descriptionInput(value = "") {
   return `<label>Description (optional)<textarea name="description" maxlength="2000" rows="4" placeholder="What are you celebrating? What should guests know?">${esc(value)}</textarea></label><span class="hint">Anyone with access to the event can read this.</span>`;
@@ -467,7 +474,7 @@ function inbox(friends) {
          n,
        ) => `<section class="${n.seen ? "" : "unread"}"><small>${n.event ? "Event" : "Personal"} · ${esc(new Date(n.created).toLocaleString("en-IN"))}</small>
  <p>${n.wall ? "Wall note · " : ""}${n.from ? "From " + esc(n.from) + " · " : n.to ? "To " + esc(n.to) + " · " : ""}${esc(n.text)}</p>
- ${n.event ? `<a href="/?event=${n.event}${n.thread ? "&thread=" + n.thread : n.gift ? "&gift=" + n.gift : ""}">${esc(n.title)}${n.thread ? " · Open chat" : ""}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
+ ${n.event ? `<a href="/?event=${n.event}${n.shipping ? "&shipping=1" : n.thread ? "&thread=" + n.thread : n.gift ? "&gift=" + n.gift : ""}">${esc(n.title)}${n.shipping ? " · Open shipping" : n.thread ? " · Open chat" : ""}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
      ),
    ) || "<p>No messages here yet.</p>"
  }`;
@@ -481,7 +488,7 @@ function dashboard() {
     return eventTabs() + (browsing ? directoryPage() : eventsPage());
   if (tab === "inbox") return inbox(friends);
   if (tab === "friends")
-    return `<h1>Friends</h1><div class="grid roster"><article><small>Add a friend</small><p>Friends can see your shipping address when they buy a gift for you.</p>
+    return `<h1>Friends</h1><div class="grid roster"><article><small>Add a friend</small><p>Friends need your approval before they can see a shipping address.</p>
  ${form("connect", input("name", "Friend’s account name"), "Send request")}
  ${lines(incoming.map((n) => `<p>${esc(n)} wants to connect.</p><div class="row">${named("accept", "Accept", n)}${named("disconnect", "Decline", n)}</div>`))}
  ${lines(outgoing.map((n) => `<p>Pending · ${esc(n)}</p>${named("disconnect", "Cancel request", n)}`))}</article>
@@ -589,16 +596,146 @@ function ownerTools() {
   <div class="row"><span>${state.yearly ? "Repeats yearly" : "One-time event"}</span>${button("repeat", state.yearly ? "Stop repeating" : "Repeat yearly", quiet)}</div><p class="visibility">${state.live ? "Listed in" : "Preview before publishing to"} <a href="/?view=events&section=public">Public events</a> · ${button("editHost", state.host ? "Edit host name" : "Add host name", quiet)}</p>
   <div class="listing-preview quest">${preview}</div><div class="row">${button("publish", state.live ? "Make private" : "Publish list")}${state.live ? button("share", "Copy public link") : button("invite", "Copy private invite")}</div>
 
- <details><summary>Event access and shipping · ${state.members.length} requests</summary>
- ${button("rotate", "Expire invite link", 'class="quiet"')}
- ${form("address", `<label>Shipping address<textarea name="address" required>${esc(state.address)}</textarea></label>`, "Save address")}
- ${state.members.map((m) => `<article><strong>${esc(m.name)}</strong> · ${m.access || "Pending"}<p>${esc(m.note)}</p><div class="row">${["denied", "friend", "blocked"].map((a, i) => button("access", ["Deny address", "Add friend", "Block"][i], `data-name="${esc(m.name)}" data-access="${a}"`)).join("")}</div>${thread(m)}${m.access !== "blocked" ? form("reply", hidden("name", m.name) + input("message", "Ask about this request"), "Reply privately") : ""}</article>`).join("")}</details>${invitations()}</section>`;
+ ${hostShipping()}${invitations()}</section>`;
+}
+const shippingLabels = {
+  pending: "Pending approval",
+  approved: "Address approved",
+  denied: "Address denied",
+  revoked: "Access revoked",
+  blocked: "Blocked",
+  closed: "Request closed",
+};
+function shippingMessages(m) {
+  return `<p>${esc(m.note)}</p>${thread(m)}`;
+}
+function privateReply(m) {
+  if (m.status !== "pending") return "";
+  return form(
+    "reply",
+    hidden("name", m.name) +
+      hidden("requestId", m.requestId) +
+      '<label>Private message<input name="message" maxlength="500" required></label>',
+    "Reply privately",
+  );
+}
+function shippingRequest(m) {
+  const decision = (value, label, extra = quiet) =>
+    button(
+      "access",
+      label,
+      `data-name="${esc(m.name)}" data-access="${value}" data-request-id="${esc(m.requestId ?? "")}" ${extra}`,
+    );
+  const pending = m.status === "pending";
+  const approved = m.status === "approved";
+  const review = m.requestId && !approved;
+  return `<article class="shipping-request" data-status="${m.status}">
+    <div class="row"><strong>${esc(m.name)}</strong><span class="request-state">${shippingLabels[m.status]}</span></div>
+    <p class="hint">${state.friends.includes(m.name) ? "Friend" : "Outside your friends list"} · ${m.invitedDirectly ? "Invited by you" : m.usedInvite ? "Invite link" : "Public list"}</p>
+    ${shippingMessages(m)}
+    ${review && !state.address ? "<p>Save your address before you approve this request.</p>" : ""}
+    <div class="row">
+    ${review && state.address ? decision("approved", "Approve address", "") : ""}
+    ${pending ? decision("denied", "Deny address") : ""}
+    ${approved ? decision("revoked", "Revoke address") : ""}
+    ${m.status === "blocked" ? decision("guest", "Unblock") : decision("blocked", "Block")}
+    </div>
+    ${privateReply(m)}
+  </article>`;
+}
+function hostShipping() {
+  const pending = state.members.filter((m) => m.status === "pending");
+  const other = state.members.filter(
+    (m) => m.status !== "pending" && m.status !== "closed",
+  );
+  const closed = state.members.filter((m) => m.status === "closed");
+  return `<details id="shipping-panel" class="host-shipping">
+    <summary>Event access and shipping · ${pending.length} pending</summary>
+    <p>Your shipping address stays private on public and private lists. Every buyer needs your approval, including friends.</p>
+    <details class="address-editor" ${state.address ? "" : "open"}><summary>${state.address ? "Edit private address" : "Add private address"}</summary>
+    ${form(
+      "address",
+      `<label>Shipping address or post office box<textarea name="address" maxlength="500" autocomplete="off" required>${esc(state.address)}</textarea></label>
+      <span class="hint">Changing or removing the address cancels approval. Never put it in the public description or a message.</span>`,
+      "Save address",
+    )}
+    ${state.address ? button("removeAddress", "Remove address", quiet) : ""}
+    </details>
+    <h3>Shipping requests</h3>
+    <p>Check who sent the request. You cannot see their gift. Access ends after delivery or a change of buyer or date.</p>
+    ${lines([...pending, ...other].map(shippingRequest)) || '<p class="empty">No active requests.</p>'}
+    ${closed.length ? `<details><summary>Closed requests (${closed.length})</summary>${lines(closed.map(shippingRequest))}</details>` : ""}
+    ${button("rotate", "Expire invite link", quiet)}
+  </details>`;
+}
+function showAddressButton() {
+  return button("showAddress", "Show address", quiet);
 }
 function guestTools() {
   if (!state.me) return "";
   if (state.access === "blocked") return "Access denied.";
-  return `<details class="shipping" ${state.thread?.length ? "open" : ""}><summary>Shipping details</summary>${thread(state)}Only the owner sees your request and account name. Do not mention the gift.
- ${form("request", input("note", "Introduce yourself or ask for shipping details"), "Request shipping details")}</details>`;
+  const request = state.shipping;
+  if (!request)
+    return '<p class="shipping-hint">Only solo buyers and selected group buyers can request the shipping address. The host must approve each buyer.</p>';
+  const available = request.status === "available";
+  return `<details id="shipping-panel" class="shipping"><summary>Shipping details${available ? "" : " · " + shippingLabels[request.status]}</summary>
+    ${
+      available
+        ? `<p>The host sees your account name and message. Keep the gift a surprise.</p>
+    ${form("request", '<label>Introduce yourself<input name="note" maxlength="300" required></label>', "Request shipping details")}`
+        : (request.status === "approved" ? showAddressButton() : "") +
+          shippingMessages(request) +
+          privateReply(request)
+    }
+  </details>`;
+}
+function shippingControl() {
+  const request = state.shipping;
+  if (!request) return "";
+  if (request.status === "approved")
+    return "<p>Address approved</p>" + showAddressButton();
+  return button(
+    "shipping",
+    request.status === "available"
+      ? "Ask for shipping details"
+      : shippingLabels[request.status],
+    quiet,
+  );
+}
+function openShipping() {
+  const panel = $("#shipping-panel");
+  if (!panel) return notice("No active shipping request.");
+  panel.open = true;
+  const target =
+    panel.querySelector("[name=note]") ?? panel.querySelector("summary");
+  target.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "start" });
+}
+function hideAddress() {
+  const address = dialog.querySelector(".delivery-address");
+  if (!address) return;
+  address.replaceChildren();
+  dialog.close();
+}
+dialog.addEventListener("close", () =>
+  dialog.querySelector(".delivery-address")?.replaceChildren(),
+);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hideAddress();
+});
+window.addEventListener("pagehide", hideAddress);
+async function showAddress() {
+  const current = state,
+    route = params;
+  const data = await api("shippingAddress", {
+    requestId: state.shipping.requestId,
+  });
+  if (state !== current || params !== route || dialog.open || document.hidden)
+    return;
+  $("dialog div").innerHTML =
+    '<h2>Shipping address</h2><p class="delivery-address"></p><p>Use this address only for delivery. Keep it out of chats.</p>';
+  dialog.querySelector(".delivery-address").textContent = data.address;
+  dialog.showModal();
 }
 function election(g) {
   const me = g.team.find((p) => p.name === state.me);
@@ -666,9 +803,10 @@ function controls(g) {
       : button("choose", "Sign in to reserve");
   if (g.total === undefined) return "";
   if (g.reserved && !g.mine) return '<p class="taken">Reserved</p>';
-  const shipping = g.address
-    ? `<p>Ship to ${esc(g.address)}</p>`
-    : button("shipping", "Ask for shipping details", quiet);
+  const shipping =
+    !g.delivered && !g.previousDate && (!g.archived || g.purchased || g.upi)
+      ? shippingControl()
+      : "";
   if (g.mine)
     return (
       shipping +
@@ -913,18 +1051,28 @@ async function watchEvent() {
     if (state.me && state.unread !== head.unread) {
       const inboxLink = nav.querySelector('a[href="/?view=inbox"]');
       if (inboxLink) inboxLink.textContent = "Inbox · " + head.unread;
-      if (currentTab() === "inbox" && !main.querySelector("form[data-dirty]"))
+      if (
+        (currentTab() === "inbox" ||
+          (currentTab() === "events" &&
+            $(".create") &&
+            !$(".create [name=title]").value)) &&
+        !main.querySelector("form[data-dirty]")
+      )
         return await render(true);
       state.unread = head.unread;
     }
     if (!event) return;
+    const shippingChanged = head.shippingVersion !== state.shippingVersion;
+    if (shippingChanged) hideAddress();
     const changed =
+      shippingChanged ||
       head.date !== state.date ||
       head.yearly !== state.yearly ||
       head.title !== state.title ||
       head.shopRevision !== state.shopRevision ||
       head.day !== paintedDay;
     if (!changed) return;
+    const shippingOpen = $("#shipping-panel")?.open;
     const drafts = Array.from(main.querySelectorAll("form[data-dirty]")).map(
       (form) => ({
         op: form.dataset.op,
@@ -940,6 +1088,7 @@ async function watchEvent() {
       dialog.close();
     await render(true);
     if (current + 1 !== revision) return;
+    if (shippingOpen && $("#shipping-panel")) $("#shipping-panel").open = true;
     for (const draft of drafts) {
       const form = Array.from(main.querySelectorAll("form")).find(
         (f) =>
@@ -956,14 +1105,18 @@ async function watchEvent() {
       form.dataset.dirty = "true";
       const details = form.closest("details");
       if (details) details.open = true;
+      if (form.closest("#shipping-panel")) $("#shipping-panel").open = true;
     }
     notice(
-      head.shopRevision !== original.shopRevision
-        ? "Shop details changed. Review the price and availability."
-        : "The event changed. Check the date and gift details.",
+      shippingChanged
+        ? "Shipping details changed. Check the event."
+        : head.shopRevision !== original.shopRevision
+          ? "Shop details changed. Review the price and availability."
+          : "The event changed. Check the date and gift details.",
     );
   } catch (error) {
     if (original !== state) return;
+    hideAddress();
     notice(error.message);
     console.error("Event update failed", event, error);
   } finally {
@@ -1081,6 +1234,11 @@ function paint(background = false) {
     params.delete("step");
     history.replaceState(null, "", "/?" + params + location.hash);
   }
+  if (!background && params.has("shipping")) {
+    openShipping();
+    params.delete("shipping");
+    history.replaceState(history.state, "", "/?" + params + location.hash);
+  }
   if (pendingGift && state.me) {
     focusGift(pendingGift);
     pendingGift = undefined;
@@ -1139,12 +1297,34 @@ async function run(action, data = {}, el) {
       )
     )
       return;
-    if (action === "shipping") {
-      const panel = $(".shipping");
-      panel.open = true;
-      panel.querySelector("input").focus();
+    if (action === "shipping") return openShipping();
+    if (action === "showAddress") return await showAddress();
+    if (
+      action === "access" &&
+      data.access === "approved" &&
+      !confirm(
+        "Share your saved shipping address with " +
+          data.name +
+          " for this event? They can keep a copy once they see it.",
+      )
+    )
       return;
-    }
+    if (
+      action === "removeAddress" &&
+      !confirm(
+        "Remove your address and cancel all current approvals for this event?",
+      )
+    )
+      return;
+    if (
+      action === "address" &&
+      data.address.trim() !== state.address &&
+      state.members.some((m) => m.status === "approved") &&
+      !confirm(
+        "Changing your address cancels current approvals. Approve each buyer again to share it. Continue?",
+      )
+    )
+      return;
     if (action === "roulette") {
       const eligible = state.gifts.filter(
         (g) =>
@@ -1276,6 +1456,14 @@ async function run(action, data = {}, el) {
       notice("Reserved for 48 hours");
     }
     if (action === "request") notice("Request sent");
+    if (action === "address") notice("Address saved privately");
+    if (action === "removeAddress") notice("Address removed");
+    if (action === "access")
+      notice(
+        data.access === "guest"
+          ? "Guest unblocked"
+          : shippingLabels[data.access],
+      );
     if (
       [
         "inviteFriends",
@@ -1289,8 +1477,18 @@ async function run(action, data = {}, el) {
       notice("Sent");
     if (action === "mission")
       $('[data-op="mission"]').closest("details").open = true;
-    if (["access", "address", "rotate", "reply"].includes(action))
-      $(".management details").open = true;
+    if (
+      [
+        "access",
+        "address",
+        "removeAddress",
+        "rotate",
+        "reply",
+        "request",
+      ].includes(action) &&
+      $("#shipping-panel")
+    )
+      $("#shipping-panel").open = true;
   } catch (err) {
     if (err.refresh) {
       dialog.close();

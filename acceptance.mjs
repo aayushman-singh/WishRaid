@@ -211,9 +211,13 @@ try {
   await click(a, "Reply privately");
   await see(a, "Private request check");
   await c.reload();
+  await click(c, "Pending approval");
   await see(c, "Private request check");
-  await click(a, "Add friend");
-  await see(a, "· friend");
+  assert.equal(await a.locator('[data-access="approved"]').count(), 0);
+  await click(a, "Deny address");
+  await see(a, "Address denied");
+  await see(c, "Address denied");
+  assert.equal(await c.locator('[data-action="showAddress"]').count(), 0);
   a.once("dialog", (d) => d.accept());
   await click(a, "Make private");
   await see(a, "Publish list");

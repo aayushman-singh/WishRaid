@@ -74,7 +74,7 @@ try {
   await h.getByText("Private message", { exact: true }).click();
   await h.fill("[data-op=direct] [name=message]", "Checking private delivery");
   await click(h, "Send privately");
-  await see(h, "Sent");
+  await h.locator("output").filter({ hasText: /^Sent$/ }).waitFor();
   await h.getByText("Write a wall note").click();
   await h.fill("[data-op=wall] [name=message]", "Checking wall delivery");
   await click(h, "Send note");
@@ -130,7 +130,7 @@ try {
   console.log(await h.locator("[data-gift]").getAttribute("data-gift"));
   await h.getByText("Invite friends", { exact: true }).click();
   await click(h, "Invite group · Acceptance group");
-  await see(h, "Sent");
+  await h.locator("output").filter({ hasText: /^Sent$/ }).waitFor();
   await go(g, "tasks");
   await g.getByRole("link", { name: "View invitations" }).click();
   await g.waitForSelector("#invitations:focus");
@@ -148,7 +148,7 @@ try {
   await g.getByText("Secret missions", { exact: true }).click();
   await g.fill("[data-op=mission] [name=message]", "Private mission check");
   await click(g, "Share idea");
-  await see(g, "Sent");
+  await g.locator("output").filter({ hasText: /^Sent$/ }).waitFor();
   await see(g, "Private mission check");
   await g.getByText("Gift roulette", { exact: true }).click();
   await g.fill(

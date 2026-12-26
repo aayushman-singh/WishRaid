@@ -1,3 +1,13 @@
+import {
+  approvedAddress,
+  canRequestShipping,
+  replyToRequest,
+  requestDetails,
+  requestShipping,
+  reviewRequest,
+  saveAddress,
+  shippingVersion,
+} from "./shipping.js";
 import { giftName } from "./public/products.js";
 import { security, idle, trimChat } from "./security.js";
 import { calendar, canVisit } from "./calendar.js";
@@ -353,6 +363,9 @@ app.post(
         const { id, title, date } = e;
         lists.push({
           occasion: owner ? e.occasion : undefined,
+          shippingPending: owner
+            ? e.members.filter((m) => m.shipping?.status === "pending").length
+            : undefined,
           needsDate: e.needsDate,
           yearly: !!e.yearly,
           id,
@@ -438,8 +451,11 @@ app.post(
     if (action === "watch" && !owner && !e.live && !invited)
       return res.json({ private: true });
     check(owner || e.live || invited, "This list is private.");
+    if (action === "shippingAddress")
+      return res.json({ address: approvedAddress(e, member, b) });
     if (action === "watch")
       return res.json({
+        shippingVersion: shippingVersion(e, member, owner),
         ...previous,
         day: indiaDate(),
         ...updates(),
@@ -513,11 +529,14 @@ app.post(
       if (name !== me)
         notices.set(name, { event: e.id, title: e.title, text, thread });
     }
+    function shippingNotice(name, text) {
+      notices.set(name, { event: e.id, title: e.title, text, shipping: true });
+    }
     const posting = action === "chat" || action === "eventChat";
     const currentChat = posting && joined && b.version === chatVersion();
     const save = () => {
       const trimmed = posting && trimChat(e);
-      if (!owner && !member && action !== "request")
+      if (!owner && !member)
         e.members.push({
           name: me,
           access: "guest",
@@ -638,11 +657,21 @@ app.post(
         live,
         owner,
         unread,
-        access: member?.access,
+        access:
+          member?.access === "blocked"
+            ? "blocked"
+            : member
+              ? "guest"
+              : undefined,
+        shippingVersion: shippingVersion(e, member, owner),
+        shipping:
+          !owner && canRequestShipping(e, member)
+            ? member.shipping
+              ? requestDetails(member)
+              : { status: "available" }
+            : undefined,
         friends: owner ? contacts.friends : undefined,
         circles: owner ? contacts.circles : undefined,
-        thread:
-          !owner && member?.access !== "blocked" ? member?.thread : undefined,
         missions:
           !owner && me && invited && member?.access !== "blocked"
             ? (e.missions || [])
@@ -655,28 +684,17 @@ app.post(
         Object.assign(result, {
           members: e.members
             .filter((m) => m.note)
-            .map(({ name, note, access, thread }) => ({
-              name,
-              note,
-              access,
-              thread,
+            .map((m) => ({
+              ...requestDetails(m),
+              invitedDirectly: !!m.invitedToChat && m.key === e.invite,
+              usedInvite: m.key === e.invite,
             })),
           invite: e.invite,
           address: e.address,
         });
-      const trusted =
-        member?.access === "friend" ||
-        (contacts?.friends.includes(e.owner) && member?.access !== "denied");
       result.gifts = e.gifts
         .map((g) =>
-          describe(
-            g,
-            me,
-            owner,
-            member?.access === "blocked",
-            trusted ? e.address : undefined,
-            e.date,
-          ),
+          describe(g, me, owner, member?.access === "blocked", e.date),
         )
         .filter(Boolean);
       const looks = new Map();
@@ -757,9 +775,7 @@ app.post(
         }
         case "reply": {
           const m = e.members.find((m) => m.name === b.name);
-          check(m?.note && m.access !== "blocked", "Request unavailable.");
-          (m.thread ??= []).push({ host: true, text: field("message", 500) });
-          notify(m.name, "The host replied to your shipping request.");
+          replyToRequest(e, m, b, true, field("message", 500), shippingNotice);
           break;
         }
         case "host":
@@ -784,19 +800,19 @@ app.post(
           e.invite = id();
           break;
         case "address":
-          e.address = field("address", 500);
+          saveAddress(e, field("address", 500), shippingNotice);
           break;
-        case "access": {
-          const m = e.members.find((m) => m.name === b.name);
-          check(
-            m?.note &&
-              ["guest", "friend", "blocked", "denied"].includes(b.access),
-            "Invalid access.",
+        case "removeAddress":
+          saveAddress(e, "", shippingNotice);
+          break;
+        case "access":
+          reviewRequest(
+            e,
+            e.members.find((m) => m.name === b.name),
+            b,
+            shippingNotice,
           );
-          m.access = b.access;
-          notify(m.name, "The host updated your shipping request.");
           break;
-        }
         case "add": {
           const product = await preview(field("link", 2048));
           check(
@@ -844,17 +860,18 @@ app.post(
       return save();
     }
     if (action === "request") {
-      check(member?.access !== "blocked", "Access denied.");
-      const m = member || {
-        name: me,
-        access: "guest",
-        key: invited ? e.invite : null,
-      };
-      const note = field("note", 300);
-      if (m.note) (m.thread ??= []).push({ host: false, text: note });
-      else m.note = note;
-      notify(e.owner, "A guest sent a shipping request.");
-      if (!member) e.members.push(m);
+      requestShipping(e, member, field("note", 300), shippingNotice);
+      return save();
+    }
+    if (action === "reply") {
+      replyToRequest(
+        e,
+        member,
+        b,
+        false,
+        field("message", 500),
+        shippingNotice,
+      );
       return save();
     }
     check(member?.access !== "blocked" && gift, "Request access first.");

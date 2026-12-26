@@ -88,7 +88,7 @@ export function expire(e) {
     }
   }
 }
-export function describe(g, me, owner, blocked, address, day) {
+export function describe(g, me, owner, blocked, day) {
   const {
     id,
     title,
@@ -145,8 +145,7 @@ export function describe(g, me, owner, blocked, address, day) {
     purchased: g.purchased,
     delivered: g.delivered,
   });
-  if (buyer)
-    Object.assign(item, { address, expiresAt: g.expiresAt, card: g.card });
+  if (buyer) Object.assign(item, { expiresAt: g.expiresAt, card: g.card });
   if (mine || buyer) item.thanks = g.thanks;
   if (mine)
     Object.assign(item, {

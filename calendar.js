@@ -1,3 +1,4 @@
+import { closeInactiveRequests } from "./shipping.js";
 import { giftName } from "./public/products.js";
 import { advanceEvent, moveEvent, expire } from "./gifting.js";
 import { indiaDate, nextAnnualDate, reminderLead } from "./public/dates.js";
@@ -32,6 +33,7 @@ export function calendar(db, vault, people) {
   }
   function write(e) {
     invalidate();
+    closeInactiveRequests(e);
     const body = vault.seal(e.id, e);
     update.run(body, e.id);
     return body;
@@ -86,6 +88,7 @@ export function calendar(db, vault, people) {
       }
     }
     expire(e);
+    closeInactiveRequests(e);
     return e;
   }
   function syncBirthdays(name, day) {

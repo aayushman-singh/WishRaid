@@ -52,6 +52,9 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     input.setCustomValidity("");
     input.value = drafts.get(id) ?? "";
     expand(true);
+    focusRoom();
+  }
+  function focusRoom() {
     tabs
       .querySelector('[aria-pressed="true"]')
       .scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -79,24 +82,33 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     toggle.firstChild.textContent =
       "Group chat " + (unread ? "(" + unread + ") " : "");
   }
-  let followLatest = true;
+  let followLatest = previous?.followLatest ?? true;
   log.onscroll = () => {
-    followLatest = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+    if (panel.hidden || !rooms.has(selected)) return;
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+    if (atEnd && !followLatest) {
+      markRead(selected, rooms.get(selected));
+      drawTabs();
+    }
+    followLatest = atEnd;
   };
   const resize = new ResizeObserver(() => {
     if (followLatest) log.scrollTop = log.scrollHeight;
   });
   resize.observe(log);
+  const time = new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   function bubble(m) {
-    return `<div class="bubble ${m.name === state.me ? "mine" : ""}"><b>${m.name === state.me ? "You" : esc(m.name)}</b> ${m.created ? `<time title="${new Date(m.created).toLocaleString()}">${new Date(m.created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>` : ""}<div>${esc(m.text)}</div></div>`;
+    return `<div class="bubble ${m.name === state.me ? "mine" : ""}"><b>${m.name === state.me ? "You" : esc(m.name)}</b> ${m.created ? `<time title="${new Date(m.created).toLocaleString()}">${time.format(m.created)}</time>` : ""}<div>${esc(m.text)}</div></div>`;
   }
   function append(id, message) {
     const room = rooms.get(id);
     room.messages.push(message);
     if (id !== selected) return;
     if (room.messages.length === 1) log.replaceChildren();
-    log.insertAdjacentHTML("beforeend", bubble(message));
-    if (followLatest) log.scrollTop = log.scrollHeight;
+    updateLog(0, [message]);
   }
   function draw(force) {
     const room = rooms.get(selected);
@@ -113,15 +125,39 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       "<p>No messages since you joined. Start the conversation.</p>";
     if (followLatest) log.scrollTop = log.scrollHeight;
   }
-  function update(main, threads) {
+  function updateLog(removed, added) {
+    if (!removed && !added.length) return;
+    if (removed) {
+      const top = log.scrollTop;
+      const height = log.scrollHeight;
+      for (let i = 0; i < removed; i++) log.firstElementChild.remove();
+      if (!followLatest) log.scrollTop = top - (height - log.scrollHeight);
+    }
+    if (added.length)
+      log.insertAdjacentHTML("beforeend", added.map(bubble).join(""));
+    if (followLatest) log.scrollTop = log.scrollHeight;
+  }
+  function update(main, threads, retained = {}) {
+    const oldRooms = rooms;
     const previous = rooms.get(selected);
     rooms = new Map([
       ["main", { title: "Main", messages: main }],
       ...threads.map((t) => [t.id, t]),
     ]);
-    for (const [id, room] of rooms)
-      if (!seen.has(id) || (!panel.hidden && id === selected))
+    for (const [id, room] of rooms) {
+      const keep = retained[id];
+      if (keep) {
+        const old = oldRooms.get(id).messages;
+        if (id === selected && !panel.hidden)
+          updateLog(old.length - keep, room.messages);
+        room.messages = old.slice(-keep).concat(room.messages);
+      }
+      if (
+        !seen.has(id) ||
+        (!document.hidden && !panel.hidden && id === selected && followLatest)
+      )
         markRead(id, room);
+    }
     const current = rooms.get(selected);
     if (!current) {
       drafts.delete(selected);
@@ -136,18 +172,34 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       drawTabs();
       return;
     }
-    if (
+    if (retained[selected]) {
+      find(".room-title").textContent = current.title;
+    } else if (
       !previous ||
       previous.messages.length !== current.messages.length ||
       previous.messages.at(-1)?.created !== current.messages.at(-1)?.created ||
       previous.title !== current.title
     )
-      draw(!previous);
+      draw(!previous && followLatest);
     drawTabs();
+  }
+  function visibilityChanged() {
+    clearTimeout(timer);
+    if (document.hidden || stopped) return;
+    if (!panel.hidden && followLatest && rooms.has(selected)) {
+      markRead(selected, rooms.get(selected));
+      drawTabs();
+    }
+    refresh();
   }
   function schedule() {
     clearTimeout(timer);
-    if (!stopped) timer = setTimeout(refresh, 4000);
+    if (!stopped && !document.hidden) timer = setTimeout(refresh, 4000);
+  }
+  function lastMessageTimes() {
+    return Object.fromEntries(
+      Array.from(rooms, ([id, room]) => [id, room.messages.at(-1)?.created]),
+    );
   }
   async function refresh() {
     if (stopped || busy) return;
@@ -158,10 +210,13 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     busy = true;
     try {
       const before = version;
-      const data = await api("conversation", { version });
+      const data = await api("conversation", {
+        version,
+        after: lastMessageTimes(),
+      });
       if (!stopped && !sending && before === version && !data.unchanged) {
         version = data.version;
-        update(data.main, data.threads);
+        update(data.main, data.threads, data.retained);
       }
     } catch (error) {
       if (!stopped) {
@@ -195,6 +250,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
         gift: room === "main" ? undefined : room,
         message,
         includeConversation: true,
+        after: lastMessageTimes(),
         version,
       });
       if (stopped) return;
@@ -202,7 +258,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       if (drafts.get(room)?.trim() === message) drafts.delete(room);
       version = data.version;
       if (data.appended) append(room, data.appended);
-      else update(data.main, data.threads);
+      else update(data.main, data.threads, data.retained);
       schedule();
     } catch (error) {
       if (!stopped) notice(error.message);
@@ -222,27 +278,46 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       toggle.focus();
     }
   };
+  if (previous) panel.hidden = !previous.open;
   update(
     state.chat,
     state.gifts.filter((g) => g.team),
   );
   if (previous) {
     input.value = drafts.get(selected) ?? "";
-    expand(previous.open);
-  } else if (requested && selected) select(requested);
+    if (!previous.open) expand(false);
+    else if (!followLatest) log.scrollTop = previous.top;
+    if (previous.typing && selected) {
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(...previous.typing);
+    }
+  } else if (requested && selected) focusRoom();
   else if (!requested && matchMedia("(max-width: 720px)").matches)
     expand(false);
+  document.addEventListener("visibilitychange", visibilityChanged);
   schedule();
   return {
     select,
     snapshot() {
       if (stopped) return;
       drafts.set(selected, input.value);
-      return { selected, drafts, seen, open: !panel.hidden };
+      return {
+        selected,
+        drafts,
+        seen,
+        open: !panel.hidden,
+        top: log.scrollTop,
+        typing:
+          document.activeElement === input
+            ? [input.selectionStart, input.selectionEnd]
+            : null,
+        followLatest,
+      };
     },
     destroy() {
       stopped = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", visibilityChanged);
       resize.disconnect();
       root.remove();
     },

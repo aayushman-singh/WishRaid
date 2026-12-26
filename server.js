@@ -389,9 +389,21 @@ app.post(
       ].join(":");
     }
     function sendConversation(version) {
+      const retained = {};
+      function changes(id, messages) {
+        const after = b.after?.[id];
+        if (!after) return messages;
+        const index = messages.findIndex((m) => m.created === after);
+        if (index < 0 || messages[index + 1]?.created === after)
+          return messages;
+        retained[id] = index + 1;
+        return messages.slice(index + 1);
+      }
+      const main = changes("main", conversation(e, member));
       return res.json({
         version,
-        main: conversation(e, member),
+        main,
+        retained: b.after ? retained : undefined,
         threads: e.gifts.flatMap((g) => {
           const mine = g.team.find((p) => p.name === me);
           return mine
@@ -399,7 +411,10 @@ app.post(
                 {
                   id: g.id,
                   title: g.title,
-                  messages: g.messages.slice(mine.joinedAtMessage),
+                  messages: changes(
+                    g.id,
+                    g.messages.slice(mine.joinedAtMessage),
+                  ),
                 },
               ]
             : [];

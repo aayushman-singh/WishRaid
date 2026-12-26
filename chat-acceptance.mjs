@@ -15,7 +15,10 @@ async function call(p, action, data = {}, expected = 200) {
   return result;
 }
 async function account(width) {
-  const p = await browser.newPage({ viewport: { width, height: 900 } });
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+  });
+  const p = await context.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(10000);
   p.username = "chat-" + randomUUID().slice(0, 8);
@@ -192,6 +195,55 @@ try {
     assert(log.y + log.height <= sendButton.y);
     assert(sendButton.y + sendButton.height <= height);
   }
+  const log = a.locator(".chat [role=log]");
+  await log.press("Home");
+  await a.waitForFunction(() => {
+    const list = document.querySelector(".chat [role=log]");
+    return list.scrollTop === 0 && list.scrollHeight > list.clientHeight + 32;
+  });
+  const original = await a.locator(".bubble").first().elementHandle();
+  const receipt = a.waitForResponse(
+    async (r) =>
+      r.url() === site + "/api" &&
+      r.request().postDataJSON().action === "conversation" &&
+      (await r.json()).main?.length === 1,
+  );
+  await send(b, "Which day works for delivery?");
+  const result = await (await receipt).json();
+  assert.equal(result.retained.main, 2);
+  assert.equal(result.main[0].text, "Which day works for delivery?");
+  await a.getByText("Group chat (1)", { exact: false }).waitFor();
+  assert(await original.evaluate((el) => el.isConnected));
+  assert.equal(await log.evaluate((el) => el.scrollTop), 0);
+  await a.setViewportSize({ width: 667, height: 320 });
+  await a.locator("[data-action=refresh]").press("Enter");
+  await original.waitForElementState("hidden");
+  assert.equal(await log.evaluate((el) => el.scrollTop), 0);
+  assert.match(await a.innerText(".chat-toggle"), /\(1\)/);
+  await log.press("End");
+  await a.waitForFunction(
+    () => !document.querySelector(".chat-toggle").textContent.includes("(1)"),
+  );
+  const tab = await a.context().newPage();
+  tab.setDefaultTimeout(12000);
+  await tab.goto(url + "&thread=main");
+  await tab.fill(".chat input", "Separate draft");
+  await a.bringToFront();
+  await a.fill(".chat input", "First draft");
+  await send(b, "Check both tabs for the delivery time");
+  await a.getByText("Check both tabs for the delivery time").waitFor();
+  await tab.bringToFront();
+  await tab.getByText("Check both tabs for the delivery time").waitFor();
+  for (const page of [tab, a]) {
+    assert.equal(
+      await page.getByText("Check both tabs for the delivery time").count(),
+      1,
+    );
+  }
+  assert.equal(await tab.inputValue(".chat input"), "Separate draft");
+  assert.equal(await a.inputValue(".chat input"), "First draft");
+  await tab.close();
+  await a.bringToFront();
   await a.setViewportSize({ width: 1280, height: 900 });
   assert.equal(await a.locator("[data-room]").count(), 3);
   await a.click(".chat-toggle");

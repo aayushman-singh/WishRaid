@@ -11,7 +11,8 @@ Select Refresh to get new votes. Chat checks for messages every four seconds whi
 Inbox shows the latest 100 notices and messages. Choose Personal for direct messages, wall notes and friend requests.
 Choose Events for joined chats and event notices. All combines both groups.
 Select a chat notice to open its conversation. Repeated notices for one thread share one entry.
-Under My events, select Public events to search all public wishlists by title, public host name or event code.
+Under My events, select Public events to search by title, public host name or event code.
+Public events and Following show current and future lists first. Select Include past events to see older lists.
 Use Back to restore your search and position.
 Anyone can browse this directory. Set a public host name in Account settings or select Add host name on the event.
 The host name on the event takes priority over the account setting. Publishing requires a public host name.
@@ -24,17 +25,38 @@ My events lists your events, invitations and past events. Dates use India Standa
 
 ### Yearly events
 
-1. Select My birthday or Anniversary to repeat each year. Other presets start with Once.
-2. Set the event date. Change Repeat if necessary. Create the list.
-3. For an existing list, open the event. Select Repeat yearly or Stop repeating.
+1. Select My birthday, Anniversary or a [festival](docs/festivals.md). These presets select Repeat yearly. Other presets select Once.
+2. Check the date and Repeat setting. Select Create private list.
+3. On an existing list, select Repeat yearly or Stop repeating.
+4. To change the name, date or occasion, select Edit event. Select Save event.
 
 After the event day ends, the same link shows the next date.
 A 29 February event repeats on the next 29 February.
-Stop repeating keeps the date currently on the list.
-Unfulfilled wishes keep their reservations and group pledges. Reservation time limits still apply.
-Pledge deadlines keep the same number of days before the event.
-Purchased gifts move to Gift history. Buyers can still mark delivery.
-Owners can open delivered gifts and send thanks. Archived wishes stay archived.
+Check local festival dates. You can change this year's date without changing the festival for later years.
+Stop repeating keeps the current date. A past event accepts no new reservations or pledges.
+Guests get a notice when the host changes the date or name.
+An open event page checks for changes every six seconds.
+
+Unfulfilled wishes stay on the list. A reservation keeps its original time limit.
+Pledge deadlines move by the same number of days as the event.
+When an event starts a new year or reopens, each contributor must confirm an unpaid pledge again.
+Open My gifts to confirm or decline. The total includes only confirmed amounts.
+Purchased gifts and groups with payment details stay in Gift history when the list repeats.
+Buyers can still record delivery. Owners can open delivered gifts and send thanks.
+Archived wishes stay archived.
+
+### Birthday lists and reminders
+
+1. Open Character & birthday to change your birthday.
+2. Confirm the new date to move your yearly My birthday lists. Cancel keeps their dates.
+3. Open Account settings. Under Inbox reminders, select a time or Off for each type. Save the settings.
+
+Home and Friends link to a friend's birthday list only if you have access and the birthday matches.
+The inbox shows event and birthday reminders seven days in advance by default.
+The other defaults are one day before a pledge deadline and six hours before a reservation expires.
+Wishmallow removes reminders that no longer apply.
+
+### Friends and gifts
 
 Use Friends to request or accept a connection, send a private message, or save a group.
 Share the account name from Account settings. Google accounts use a generated name for invitations and conversations.
@@ -71,6 +93,10 @@ The Add friend control on a shipping request grants event access only.
 
 Use Edit wish to add size, colour, priority and a pledge deadline.
 Archiving hides the wish from new guests. Restore it to make it available again.
+Wishmallow checks open gifts hourly for prices that are at least 24 hours old.
+Select Check price for a new shop check. Wishmallow also checks before each reservation or pledge.
+Review a changed price before you commit. A failed check or an item without stock blocks new commitments.
+After a price change or loss of stock, contributors must confirm unpaid pledges again.
 A new solo reservation expires after 48 hours. The app checks the time on each request.
 When My gifts is empty, open public events or available invitations from that page.
 Use My gifts to review your reservations and pledges. A purchase locks the gift.
@@ -127,8 +153,9 @@ Sharing payment details locks the group. Verify the payment details separately. 
 9. Run `node badge-acceptance.mjs` for live badge previews, announcements, reduced motion, reservation release and sharing. This check copies a badge link and downloads its image.
 10. Run `node directory-acceptance.mjs` for publication, search, following and private access.
 11. Run `node chat-acceptance.mjs` for host names, splits, chat access and inbox filters. This creates accounts, an event, gifts, pledges and messages.
-
 12. Run `node security-acceptance.mjs` to check the sign-in controls and revoke two sessions for a new account.
+13. Run `node yearly-acceptance.mjs` to check the next date, open wishes and gift history.
+14. Run `node calendar-acceptance.mjs` to check birthday access, date changes, prices, reminders and pledge confirmation.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

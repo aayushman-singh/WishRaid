@@ -23,6 +23,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     version = state.chatVersion,
     timer,
     sending = false,
+    pendingDraftRoom,
     busy = false,
     stopped = false;
   function expand(open) {
@@ -53,6 +54,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     input.value = drafts.get(id) ?? "";
     expand(true);
     focusRoom();
+    if (pendingDraftRoom === id) input.select();
   }
   function focusRoom() {
     tabs
@@ -229,7 +231,10 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
       schedule();
     }
   }
-  input.oninput = () => input.setCustomValidity("");
+  input.oninput = () => {
+    input.setCustomValidity("");
+    if (selected === pendingDraftRoom) pendingDraftRoom = undefined;
+  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -243,6 +248,9 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     if (form.querySelector("button").disabled) return;
     const send = form.querySelector("button");
     sending = true;
+    pendingDraftRoom = room;
+    input.focus({ preventScroll: true });
+    input.select();
     send.disabled = true;
     send.textContent = "Sending…";
     try {
@@ -254,8 +262,10 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
         version,
       });
       if (stopped) return;
-      if (selected === room && input.value.trim() === message) input.value = "";
-      if (drafts.get(room)?.trim() === message) drafts.delete(room);
+      if (pendingDraftRoom === room) {
+        if (selected === room) input.value = "";
+        drafts.delete(room);
+      }
       version = data.version;
       if (data.appended) append(room, data.appended);
       else update(data.main, data.threads, data.retained);
@@ -263,6 +273,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     } catch (error) {
       if (!stopped) notice(error.message);
     } finally {
+      pendingDraftRoom = undefined;
       sending = false;
       send.disabled = !rooms.has(selected);
       send.textContent = "Send";

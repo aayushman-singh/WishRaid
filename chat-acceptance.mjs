@@ -114,7 +114,12 @@ try {
       r.url() === site + "/api" &&
       r.request().postDataJSON().action === "eventChat",
   );
-  await send(a, "Before another guest joins");
+  const composer = a.locator(".chat input");
+  await composer.fill("Before another guest joins");
+  await a.keyboard.press("Enter");
+  await a.keyboard.type("Next draft");
+  await a.getByText("Before another guest joins", { exact: true }).waitFor();
+  assert.equal(await composer.inputValue(), "Next draft");
   assert.equal(
     (await (await sent).json()).appended.text,
     "Before another guest joins",
@@ -134,6 +139,7 @@ try {
   assert.equal(await b.locator(".bubble").count(), 0);
   const firstBubble = await a.locator(".bubble").first().elementHandle();
   await send(a, "Coordinate our gift delivery");
+  assert(await composer.evaluate((el) => el === document.activeElement));
   assert(await firstBubble.evaluate((el) => el.isConnected));
   await b.getByText("Coordinate our gift delivery").waitFor();
   await b.fill(".chat input", "Event draft");

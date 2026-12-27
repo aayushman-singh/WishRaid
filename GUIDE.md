@@ -113,7 +113,9 @@ Removing a friend does not revoke a previous invitation. Expire the invite to re
 ### Shipping for hosts
 
 Public and private lists use the same address rules. You can publish a list without an address.
-A home address or post office box stays private. Friends also need approval.
+Friends who reserve a gift or become the selected group buyer can see your saved address automatically.
+Other buyers need your approval. The same rules apply to a post office box.
+An invitation, a follow, a friend request or a pledge alone never gives access.
 Never put your address in the event description, a wish, a message or a reply.
 
 1. Open the event. Select Event access and shipping.
@@ -124,18 +126,21 @@ Never put your address in the event description, a wish, a message or a reply.
 6. Select Approve address or Deny address. The buyer gets an inbox notice.
 7. Select Revoke address to stop further access. A buyer can keep a copy of an address they already saw.
 
-When you change or remove the address, approved requests need approval again.
-A change to the event date closes the requests. A new buyer must send a new request.
+Friends who buy can see the new address when you change it. Other buyers need approval again.
+Removing a friend ends automatic access. Revoke a separate approval to end that permission.
+If you deny or revoke access, that buyer needs approval even if you become friends.
+Removing the address stops access for everyone. Changing the event date closes previous requests.
 
 ### Shipping for buyers
 
 1. Sign in. Reserve a gift or become the selected group buyer.
-2. Select Ask for shipping details. Enter a note and select Request shipping details.
-3. Check Shipping details or the inbox for the decision. Use Open shipping to return to the event.
-4. After approval, select Show address. Use the address only for delivery.
+2. If you see Friend access, select Show address. You can use the address for delivery.
+3. Otherwise, select Ask for shipping details. Enter a note and select Request shipping details.
+4. Check Shipping details or the inbox for the decision. Use Open shipping to return to the event.
+5. After approval, select Show address. Use the address only for delivery.
 
-Wishmallow checks approval each time you open the address. The address does not appear in notifications.
-Approval applies to your account and this event. It ends when you lose access or have no more gifts to deliver.
+Wishmallow checks your access each time you open the address. Notifications never include the address.
+Access applies to your account and this event. It ends when you lose entry or have no more gifts to deliver.
 
 ### Wish details
 
@@ -205,6 +210,7 @@ Sharing payment details locks the group. Verify the payment details separately. 
 13. Run `node yearly-acceptance.mjs` to check the next date, open wishes and gift history.
 14. Run `node calendar-acceptance.mjs` to check birthday access, date changes, prices, reminders and pledge confirmation.
 15. Run `node shipping-acceptance.mjs` to check shop links and address approval on private and public lists.
+    Run `node shipping-acceptance.mjs --friends` to check friend access, removal, group buyers and approval for other buyers.
     The check uses published India Post office addresses. It clears the address and makes the event private.
     Run the checks in sequence to stay within the service request limits.
 16. Run `node polling-acceptance.mjs <public-event-id>` with the event ID from a public link.

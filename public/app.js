@@ -498,7 +498,7 @@ function dashboard() {
     return eventTabs() + (browsing ? directoryPage() : eventsPage());
   if (tab === "inbox") return inbox(friends);
   if (tab === "friends")
-    return `<h1>Friends</h1><div class="grid roster"><article><small>Add a friend</small><p>Friends need your approval before they can see a shipping address.</p>
+    return `<h1>Friends</h1><div class="grid roster"><article><small>Add a friend</small><p>Friends can see your saved shipping address when they reserve a gift or become the group buyer.</p>
  ${form("connect", input("name", "Friend’s account name"), "Send request")}
  ${lines(incoming.map((n) => `<p>${esc(n)} wants to connect.</p><div class="row">${named("accept", "Accept", n)}${named("disconnect", "Decline", n)}</div>`))}
  ${lines(outgoing.map((n) => `<p>Pending · ${esc(n)}</p>${named("disconnect", "Cancel request", n)}`))}</article>
@@ -643,6 +643,7 @@ function ownerTools() {
  ${hostShipping()}${invitations()}</section>`;
 }
 const shippingLabels = {
+  friend: "Friend access",
   pending: "Pending approval",
   approved: "Address approved",
   denied: "Address denied",
@@ -650,8 +651,11 @@ const shippingLabels = {
   blocked: "Blocked",
   closed: "Request closed",
 };
+function canShowAddress(status) {
+  return status === "friend" || status === "approved";
+}
 function shippingMessages(m) {
-  return `<p>${esc(m.note)}</p>${thread(m)}`;
+  return m.note ? `<p>${esc(m.note)}</p>${thread(m)}` : "";
 }
 function privateReply(m) {
   if (m.status !== "pending") return "";
@@ -671,13 +675,14 @@ function shippingRequest(m) {
       `data-name="${esc(m.name)}" data-access="${value}" data-request-id="${esc(m.requestId ?? "")}" ${extra}`,
     );
   const pending = m.status === "pending";
-  const approved = m.status === "approved";
+  const friend = state.friends.includes(m.name);
+  const approved = canShowAddress(m.status);
   const review = m.requestId && !approved;
   return `<article class="shipping-request" data-status="${m.status}">
     <div class="row"><strong>${esc(m.name)}</strong><span class="request-state">${shippingLabels[m.status]}</span></div>
-    <p class="hint">${state.friends.includes(m.name) ? "Friend" : "Outside your friends list"} · ${m.invitedDirectly ? "Invited by you" : m.usedInvite ? "Invite link" : "Public list"}</p>
+    <p class="hint">${friend ? "Friend" : "Outside your friends list"} · ${m.invitedDirectly ? "Invited by you" : m.usedInvite ? "Invite link" : "Public list"}</p>
     ${shippingMessages(m)}
-    ${review && !state.address ? "<p>Save your address before you approve this request.</p>" : ""}
+    ${review && !state.address ? "<p>Save your address to share it with a buyer.</p>" : ""}
     <div class="row">
     ${review && state.address ? decision("approved", "Approve address", "") : ""}
     ${pending ? decision("denied", "Deny address") : ""}
@@ -695,18 +700,18 @@ function hostShipping() {
   const closed = state.members.filter((m) => m.status === "closed");
   return `<details id="shipping-panel" class="host-shipping">
     <summary>Event access and shipping · ${pending.length} pending</summary>
-    <p>Your shipping address stays private on public and private lists. Every buyer needs your approval, including friends.</p>
+    <p>Friends who reserve a gift or become the group buyer can see your saved address automatically. Other buyers need your approval. This applies to public and private lists.</p>
     <details class="address-editor" ${state.address ? "" : "open"}><summary>${state.address ? "Edit private address" : "Add private address"}</summary>
     ${form(
       "address",
       `<label>Shipping address or post office box<textarea name="address" maxlength="500" autocomplete="off" required>${esc(state.address)}</textarea></label>
-      <span class="hint">Changing or removing the address cancels approval. Never put it in the public description or a message.</span>`,
+      <span class="hint">Friends who buy can see the new address. Other buyers need approval again. Keep addresses out of descriptions and messages.</span>`,
       "Save address",
     )}
     ${state.address ? button("removeAddress", "Remove address", quiet) : ""}
     </details>
     <h3>Shipping requests</h3>
-    <p>Check who sent the request. You cannot see their gift. Access ends after delivery or a change of buyer or date.</p>
+    <p>Check who sent the request. The gift stays hidden. If you deny or revoke access, even a friend needs your approval.</p>
     ${lines([...pending, ...other].map(shippingRequest)) || '<p class="empty">No active requests.</p>'}
     ${closed.length ? `<details><summary>Closed requests (${closed.length})</summary>${lines(closed.map(shippingRequest))}</details>` : ""}
     ${button("rotate", "Expire invite link", quiet)}
@@ -720,14 +725,17 @@ function guestTools() {
   if (state.access === "blocked") return "Access denied.";
   const request = state.shipping;
   if (!request)
-    return '<p class="shipping-hint">Only solo buyers and selected group buyers can request the shipping address. The host must approve each buyer.</p>';
+    return '<p class="shipping-hint">Only solo buyers and selected group buyers can see a shipping address. Friends get access automatically. Other buyers need approval.</p>';
   const available = request.status === "available";
   return `<details id="shipping-panel" class="shipping"><summary>Shipping details${available ? "" : " · " + shippingLabels[request.status]}</summary>
     ${
       available
         ? `<p>The host sees your account name and message. Keep the gift a surprise.</p>
     ${form("request", '<label>Introduce yourself<input name="note" maxlength="300" required></label>', "Request shipping details")}`
-        : (request.status === "approved" ? showAddressButton() : "") +
+        : (request.status === "friend"
+            ? "<p>You can use your friend’s address for delivery.</p>"
+            : "") +
+          (canShowAddress(request.status) ? showAddressButton() : "") +
           shippingMessages(request) +
           privateReply(request)
     }
@@ -736,8 +744,10 @@ function guestTools() {
 function shippingControl() {
   const request = state.shipping;
   if (!request) return "";
-  if (request.status === "approved")
-    return "<p>Address approved</p>" + showAddressButton();
+  if (canShowAddress(request.status))
+    return (
+      "<p>" + shippingLabels[request.status] + "</p>" + showAddressButton()
+    );
   return button(
     "shipping",
     request.status === "available"
@@ -1344,7 +1354,10 @@ async function run(action, data = {}, el) {
     )
       return;
     if (action === "shipping") return openShipping();
-    if (action === "showAddress") return await showAddress();
+    if (action === "showAddress") {
+      el.disabled = true;
+      return await showAddress();
+    }
     if (
       action === "access" &&
       data.access === "approved" &&
@@ -1367,7 +1380,7 @@ async function run(action, data = {}, el) {
       data.address.trim() !== state.address &&
       state.members.some((m) => m.status === "approved") &&
       !confirm(
-        "Changing your address cancels current approvals. Approve each buyer again to share it. Continue?",
+        "Friends who buy can see the new address. Other buyers need your approval again. Continue?",
       )
     )
       return;

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { indiaDate } from "./public/dates.js";
+import { checkFriendShipping } from "./friend-shipping.mjs";
 
 const origin = "https://wishmallow.xyz";
 // India Post publishes both offices at https://www.indiapost.gov.in/help%26Support/contactus.
@@ -66,7 +67,7 @@ async function account(width, register = true) {
   return { p, api, name, open, click, fit };
 }
 
-try {
+async function run() {
   host = await account(390);
   const buyer = await account(390);
   const visitor = await account(1280);
@@ -85,6 +86,20 @@ try {
   gift = initial.gifts[0].id;
   console.log("Event", event, "Gift", gift);
   await host.api("inviteFriends", { name: buyer.name });
+  if (process.argv.includes("--friends")) {
+    return checkFriendShipping({
+      host,
+      buyer,
+      visitor,
+      anon,
+      event,
+      gift,
+      initial,
+      office,
+      otherOffice,
+    });
+  }
+  await host.api("disconnect", { name: buyer.name });
   await visitor.api("read", {}, 400);
   for (const client of [anon, visitor, buyer]) {
     const data = await client.api("read", { invite });
@@ -159,7 +174,7 @@ try {
   await host.p.getByText("1 shipping request pending", { exact: true }).click();
   const panel = host.p.locator("#shipping-panel");
   await panel.locator(".shipping-request").waitFor();
-  await panel.getByText(/Friend.*Invited by you/).waitFor();
+  await panel.getByText(/Outside your friends list.*Invited by you/).waitFor();
   assert.equal(await panel.locator('[data-access="approved"]').count(), 0);
   await host.p.fill("textarea[name=address]", office);
   await host.click("Save address");
@@ -201,7 +216,7 @@ try {
   await buyer.click("Reply privately");
   await panel.getByText(/Guest .*I can arrange/).waitFor();
   console.log(
-    "Private invitation, friend approval gate, owner queue and replies PASS",
+    "Private invitation, nonfriend approval gate, owner queue and replies PASS",
   );
 
   const approve = async () => {
@@ -374,6 +389,9 @@ try {
   console.log(
     "Group buyer, contributor limits, new election, rescheduling and delivery PASS",
   );
+}
+try {
+  await run();
   assert.deepEqual(errors, []);
 } finally {
   try {

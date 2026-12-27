@@ -59,6 +59,12 @@ export function community(db, vault) {
       vault.seal("profile:" + name, data),
     );
   }
+  const accepted = q(
+    "SELECT 1 FROM connections WHERE accepted=1 AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))",
+  );
+  function areFriends(a, b) {
+    return !!accepted.get(a, b, b, a);
+  }
   function contacts(me) {
     const friends = [],
       incoming = [],
@@ -203,6 +209,7 @@ export function community(db, vault) {
   return {
     notify,
     syncReminders,
+    areFriends,
     contacts,
     inbox,
     handle,

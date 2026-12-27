@@ -1,12 +1,12 @@
 import {
   approvedAddress,
-  canRequestShipping,
   replyToRequest,
   requestDetails,
   requestShipping,
   reviewRequest,
   saveAddress,
-  shippingVersion,
+  shippingState,
+  shippingStatus,
 } from "./shipping.js";
 import { ideas, learn, setTaste } from "./recommendations.js";
 import { giftName } from "./public/products.js";
@@ -378,7 +378,11 @@ app.post(
         lists.push({
           occasion: owner ? e.occasion : undefined,
           shippingPending: owner
-            ? e.members.filter((m) => m.shipping?.status === "pending").length
+            ? e.members.filter(
+                (m) =>
+                  m.shipping?.status === "pending" &&
+                  shippingStatus(e, m, people.areFriends) === "pending",
+              ).length
             : undefined,
           needsDate: e.needsDate,
           yearly: !!e.yearly,
@@ -466,10 +470,13 @@ app.post(
       return res.json({ private: true });
     check(owner || e.live || invited, "This list is private.");
     if (action === "shippingAddress")
-      return res.json({ address: approvedAddress(e, member, b) });
+      return res.json({
+        address: approvedAddress(e, member, b, people.areFriends),
+      });
     if (action === "watch")
       return res.json({
-        shippingVersion: shippingVersion(e, member, owner),
+        shippingVersion: shippingState(e, member, owner, people.areFriends)
+          .shippingVersion,
         ...previous,
         day: indiaDate(),
         ...updates(),
@@ -683,13 +690,7 @@ app.post(
             : member
               ? "guest"
               : undefined,
-        shippingVersion: shippingVersion(e, member, owner),
-        shipping:
-          !owner && canRequestShipping(e, member)
-            ? member.shipping
-              ? requestDetails(member)
-              : { status: "available" }
-            : undefined,
+        ...shippingState(e, member, owner, people.areFriends),
         friends: owner ? contacts.friends : undefined,
         circles: owner ? contacts.circles : undefined,
         missions:
@@ -707,7 +708,7 @@ app.post(
           members: e.members
             .filter((m) => m.note)
             .map((m) => ({
-              ...requestDetails(m),
+              ...requestDetails(m, shippingStatus(e, m, people.areFriends)),
               invitedDirectly: !!m.invitedToChat && m.key === e.invite,
               usedInvite: m.key === e.invite,
             })),
@@ -797,7 +798,15 @@ app.post(
         }
         case "reply": {
           const m = e.members.find((m) => m.name === b.name);
-          replyToRequest(e, m, b, true, field("message", 500), shippingNotice);
+          replyToRequest(
+            e,
+            m,
+            b,
+            true,
+            field("message", 500),
+            shippingNotice,
+            people.areFriends,
+          );
           break;
         }
         case "host":
@@ -833,6 +842,7 @@ app.post(
             e.members.find((m) => m.name === b.name),
             b,
             shippingNotice,
+            people.areFriends,
           );
           break;
         case "add": {
@@ -884,7 +894,13 @@ app.post(
       return save();
     }
     if (action === "request") {
-      requestShipping(e, member, field("note", 300), shippingNotice);
+      requestShipping(
+        e,
+        member,
+        field("note", 300),
+        shippingNotice,
+        people.areFriends,
+      );
       return save();
     }
     if (action === "reply") {
@@ -895,6 +911,7 @@ app.post(
         false,
         field("message", 500),
         shippingNotice,
+        people.areFriends,
       );
       return save();
     }

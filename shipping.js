@@ -36,19 +36,52 @@ export function closeInactiveRequests(e) {
   }
 }
 
-export function shippingVersion(e, member, owner) {
-  if (owner) return e.shippingRevision ?? 0;
-  if (member?.access === "blocked") return "blocked";
-  if (canRequestShipping(e, member)) return member.shipping?.id ?? "buyer";
+export function shippingStatus(e, m, areFriends) {
+  if (m?.access === "blocked") return "blocked";
+  if (!canRequestShipping(e, m)) return "closed";
+  if (
+    e.address &&
+    !m.requiresShippingApproval &&
+    (!m.shipping || m.shipping.status === "pending") &&
+    areFriends(e.owner, m.name)
+  )
+    return "friend";
+  return m.shipping?.status ?? "available";
 }
 
-export function requestDetails(m) {
+export function shippingState(e, member, owner, areFriends) {
+  if (owner) {
+    const automatic = e.members
+      .filter(
+        (m) =>
+          m.shipping?.status === "pending" &&
+          shippingStatus(e, m, areFriends) === "friend",
+      )
+      .map((m) => m.shipping.id);
+    return {
+      shippingVersion: [e.shippingRevision ?? 0, ...automatic].join(":"),
+    };
+  }
+  const status = shippingStatus(e, member, areFriends);
+  if (status === "blocked") return { shippingVersion: status };
+  if (status === "closed") return {};
+  if (status === "friend")
+    return {
+      shippingVersion: "friend:" + e.addressVersion,
+      shipping: { status },
+    };
+  return {
+    shippingVersion: member.shipping?.id ?? "buyer",
+    shipping: member.shipping ? requestDetails(member, status) : { status },
+  };
+}
+
+export function requestDetails(m, status) {
   return {
     name: m.name,
     note: m.note,
     thread: m.thread,
-    status:
-      m.access === "blocked" ? "blocked" : (m.shipping?.status ?? "closed"),
+    status: m.access === "blocked" ? "blocked" : m.shipping ? status : "closed",
     requestId: m.shipping?.id,
   };
 }
@@ -63,7 +96,14 @@ function activeRequest(e, member, b) {
   return member.shipping;
 }
 
-export function approvedAddress(e, member, b) {
+export function approvedAddress(e, member, b, areFriends) {
+  if (shippingStatus(e, member, areFriends) === "friend") {
+    check(
+      b.requestId === undefined,
+      "Shipping access changed. Refresh the event.",
+    );
+    return e.address;
+  }
   const request = activeRequest(e, member, b);
   check(
     request.status === "approved" && e.address,
@@ -75,6 +115,7 @@ export function approvedAddress(e, member, b) {
 export function saveAddress(e, address, notify) {
   if (address === e.address) return;
   e.address = address;
+  e.addressVersion = randomUUID();
   changed(e);
   for (const m of e.members) {
     if (!m.shipping) continue;
@@ -83,17 +124,21 @@ export function saveAddress(e, address, notify) {
     m.shipping.status = "pending";
     notify(
       m.name,
-      "The host changed the shipping address. Your request needs approval again.",
+      "The host changed the shipping address. Check Shipping details in the event.",
     );
   }
 }
 
-export function requestShipping(e, m, note, notify) {
+export function requestShipping(e, m, note, notify, areFriends) {
   check(
     canRequestShipping(e, m),
     "Reserve a gift or become the group buyer first.",
   );
   check(!m.shipping, "You already have a shipping request for this event.");
+  check(
+    shippingStatus(e, m, areFriends) !== "friend",
+    "You have access as a friend. Select Show address.",
+  );
   m.note = note;
   delete m.thread;
   m.access = "guest";
@@ -102,10 +147,10 @@ export function requestShipping(e, m, note, notify) {
   notify(e.owner, m.name + " requested your shipping address.");
 }
 
-export function replyToRequest(e, m, b, host, text, notify) {
-  const request = activeRequest(e, m, b);
+export function replyToRequest(e, m, b, host, text, notify, areFriends) {
+  activeRequest(e, m, b);
   check(
-    request.status === "pending",
+    shippingStatus(e, m, areFriends) === "pending",
     "This shipping request is no longer pending.",
   );
   (m.thread ??= []).push({ host, text });
@@ -118,12 +163,13 @@ export function replyToRequest(e, m, b, host, text, notify) {
   );
 }
 
-export function reviewRequest(e, m, b, notify) {
+export function reviewRequest(e, m, b, notify, areFriends) {
   check(m?.note, "Shipping request unavailable.");
   if (b.access === "blocked" || b.access === "guest") {
     const block = b.access === "blocked";
     check(block !== (m.access === "blocked"), "This guest's access changed.");
     m.access = b.access;
+    m.requiresShippingApproval = true;
     delete m.shipping;
     changed(e);
     notify(
@@ -135,23 +181,29 @@ export function reviewRequest(e, m, b, notify) {
     return;
   }
   const request = activeRequest(e, m, b);
+  const status = shippingStatus(e, m, areFriends);
   if (b.access === "approved") {
     check(e.address, "Save a shipping address before approval.");
-    check(request.status !== "approved", "You already approved this request.");
+    check(
+      status !== "approved" && status !== "friend",
+      "This buyer already has access.",
+    );
     notify(
       m.name,
       "The host approved your shipping request. Select Show address in the event.",
     );
   } else if (b.access === "denied") {
-    check(request.status === "pending", "This request is no longer pending.");
+    check(status === "pending", "This request is no longer pending.");
     notify(m.name, "The host denied your shipping request.");
   } else {
     check(
-      b.access === "revoked" && request.status === "approved",
+      b.access === "revoked" && (status === "approved" || status === "friend"),
       "Select a valid shipping decision.",
     );
     notify(m.name, "The host revoked your access to the shipping address.");
   }
   request.status = b.access;
+  if (b.access === "approved") delete m.requiresShippingApproval;
+  else m.requiresShippingApproval = true;
   changed(e, m);
 }

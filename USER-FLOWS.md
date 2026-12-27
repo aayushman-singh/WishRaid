@@ -36,7 +36,7 @@ Start at [Wishmallow](https://wishmallow.xyz). Event dates use India Standard Ti
 | G5 | Share the cost | 1. Open **Pitch in**. 2. Enter a pledge or use **Split equally**. 3. Pledge. 4. Use **Main** for event plans or **Gift chat** for the gift. | Only confirmed amounts count. Confirm or decline a previous pledge after the list repeats. The host cannot see the team. |
 | G6 | Choose a buyer | 1. Fund the gift. 2. Volunteer or pass. 3. Vote if several people volunteer. | A majority selects a buyer. A sole volunteer wins once everyone responds. |
 | G7 | Settle outside the app | 1. The buyer shares bank or Unified Payments Interface (UPI) details. 2. Contributors verify and pay separately. 3. Each records payment. 4. The buyer confirms receipt. | Wishmallow tracks confirmations. It does not move money. |
-| G8 | Get shipping access | 1. Reserve solo or become the group buyer. 2. Select **Ask for shipping details**. 3. Send a request. 4. After approval, select **Show address**. | Public and private events require approval for each buyer. Invitations, pledges and friendship give no access to addresses. |
+| G8 | Get shipping access | 1. Reserve solo or become the group buyer. 2. With **Friend access**, select **Show address**. 3. Other buyers select **Ask for shipping details** and wait for approval. | Both public and private lists check the buyer and the friendship. Invitations, pledges and friend requests alone give no access. A denial or revocation overrides friend access. |
 | G9 | Complete a gift | 1. Buy the gift. 2. Mark it purchased. 3. Save an anonymous card. 4. Confirm delivery. | The host can open the delivered gift from the event date and send a thank-you. |
 
 ## Friends and achievements

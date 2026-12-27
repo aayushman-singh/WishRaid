@@ -158,6 +158,12 @@ export async function preview(link, depth = 0) {
   );
   const prices = new Set();
   function addPrice(value, currency) {
+    if (
+      /^(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d{1,2})?$/.test(
+        String(value),
+      )
+    )
+      value = value.replaceAll(",", "");
     check(currency === "INR", "Use a shop link with a price in Indian rupees.");
     check(
       /^\d+(\.\d{1,2})?$/.test(String(value)) &&

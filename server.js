@@ -8,6 +8,7 @@ import {
   saveAddress,
   shippingVersion,
 } from "./shipping.js";
+import { ideas, learn, setTaste } from "./recommendations.js";
 import { giftName } from "./public/products.js";
 import { security, idle, trimChat } from "./security.js";
 import { calendar, canVisit } from "./calendar.js";
@@ -220,13 +221,20 @@ app.post(
           Buffer.from(salt),
           await promisify(scrypt)(b.password, salt, 64),
         ]);
-        if (action === "register")
-          check(
-            q("INSERT OR IGNORE INTO users VALUES(?,?)").run(name, hash)
-              .changes,
-            "Username taken.",
-          );
-        else
+        if (action === "register") {
+          const profile = {};
+          if (b.ageBand !== undefined || b.interest !== undefined)
+            setTaste(profile, b);
+          schedule.atomic(() => {
+            check(
+              q("INSERT OR IGNORE INTO users VALUES(?,?)").run(name, hash)
+                .changes,
+              "Username taken.",
+            );
+            if (profile.ageBand || profile.interest)
+              people.saveProfile(name, profile);
+          });
+        } else
           check(
             timingSafeEqual(row.hash, hash),
             "Check your username and password.",
@@ -251,6 +259,12 @@ app.post(
       const { changes } = q("DELETE FROM sessions WHERE name=?").run(me);
       console.info("All sessions revoked", changes);
       res.clearCookie("sid");
+      return reply();
+    }
+    if (action === "taste") {
+      const profile = people.profile(me);
+      setTaste(profile, b);
+      people.saveProfile(me, profile);
       return reply();
     }
     if (action === "activity") return reply();
@@ -594,6 +608,11 @@ app.post(
           q("DELETE FROM follows WHERE event=?").run(e.id);
         if (action === "access" && b.access === "blocked")
           q("DELETE FROM follows WHERE name=? AND event=?").run(b.name, e.id);
+        if (action === "add" && owner) {
+          const profile = people.profile(me);
+          learn(profile, e.gifts.at(-1));
+          people.saveProfile(me, profile);
+        }
         honors.record(e);
         for (const [name, content] of notices) people.notify(name, content);
         db.exec("COMMIT");
@@ -632,6 +651,7 @@ app.post(
     }
     if (action === "read") {
       const { title, date, live } = e;
+      const profile = me && people.profile(me);
       const result = {
         me,
         ...(me && honors.status(me)),
@@ -647,7 +667,7 @@ app.post(
           !!q("SELECT 1 FROM follows WHERE name=? AND event=?").get(me, e.id),
         description: e.description,
         excerpt: owner ? excerpt(e.description) : undefined,
-        look: me ? people.profile(me).look : undefined,
+        look: profile?.look,
         title,
         date,
         yearly: !!e.yearly,
@@ -682,6 +702,8 @@ app.post(
       };
       if (owner)
         Object.assign(result, {
+          ideas: ideas(e, profile),
+          taste: { ageBand: profile.ageBand, interest: profile.interest },
           members: e.members
             .filter((m) => m.note)
             .map((m) => ({
@@ -819,6 +841,8 @@ app.post(
             row.body === q("SELECT body FROM events WHERE id=?").get(e.id).body,
             "List changed. Refresh and try again.",
           );
+          if (b.suggested)
+            check(!product.outOfStock, "This gift is out of stock.");
           const key = productKey(product.link);
           check(
             !e.gifts.some((g) => !g.previousDate && productKey(g.link) === key),

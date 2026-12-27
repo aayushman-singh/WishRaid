@@ -1,3 +1,4 @@
+import { ages, interests } from "./gift-options.js";
 import {
   indiaDate,
   nextAnnualDate,
@@ -97,7 +98,7 @@ function auth(action) {
   const login = action === "login";
   $("dialog div").innerHTML =
     `<h2>${login ? "Sign in" : "Create account"}</h2><aside></aside>${config.google ? '<div class="divider">or use a password</div>' : ""}
- ${form(action, input("name", "Username") + input("password", "Password", "password") + (login ? "" : '<span class="hint">Use at least 12 characters.</span>'), login ? "Sign in" : "Create account")}
+ ${form(action, input("name", "Username") + input("password", "Password", "password") + (login ? "" : '<span class="hint">Use at least 12 characters.</span>' + `<details class="taste"><summary>Gift preferences (optional)</summary>${tasteFields()}<small>Only you see these choices.</small></details>`), login ? "Sign in" : "Create account")}
  ${button(login ? "register" : "login", login ? "Create account" : "Sign in instead", 'class="quiet"')}`;
   if (!dialog.open) dialog.showModal();
   showGoogle();
@@ -261,7 +262,7 @@ function profileEditor() {
  <label>Day<select name="day"><option value="">Private</option>${options(31, null, birthday?.slice(3))}</select></label></div></fieldset>`,
    "Save profile",
  )}
- <p>Leave both fields private to hide your birthday. Friends see the month and day only.</p></section>`;
+ <p>Leave both fields private to hide your birthday. Friends see the month and day only.</p>${tasteEditor(state.profile)}</section>`;
 }
 function friendCard(n) {
   const person = state.roster.find((p) => p.name === n);
@@ -579,8 +580,42 @@ function settlement(g, p) {
     : " · Pending";
 }
 
+function tasteFields(taste = {}) {
+  const choices = (values, value) =>
+    values
+      .map((v) => `<option ${v === value ? "selected" : ""}>${esc(v)}</option>`)
+      .join("");
+  return `<div class="taste-options"><label>Age range<select name="ageBand"><option value="">Prefer not to say</option>${choices(ages, taste.ageBand)}</select></label>
+  <label>Interest<select name="interest"><option value="">No preference</option>${choices(interests, taste.interest)}</select></label></div>`;
+}
+
+function tasteEditor(taste) {
+  return `<details class="taste"><summary>Personalize gift ideas</summary>
+  <p class="hint">Only you see these choices. Your last 12 recognized gifts help rank ideas across lists.</p>
+  ${form("taste", tasteFields(taste) + '<label class="reset-ideas"><input type="checkbox" name="reset"> Forget past picks</label>', "Save preferences")}</details>`;
+}
+
+function giftIdeas() {
+  const cards = (items) =>
+    `<div class="idea-grid">${items
+      .map(
+        (item) => `<div class="idea">
+    <img loading="lazy" referrerpolicy="no-referrer" width="74" height="74" alt="" src="${esc(item.image)}">
+    <div><small>${esc(item.reason)}</small><a target="_blank" rel="noopener noreferrer" href="${esc(item.link)}">${esc(item.name)}&nbsp;↗</a></div>
+    ${button("add", "+ Add", `data-link="${esc(item.link)}" data-suggested="true" aria-label="Add ${esc(item.name)}"`)}
+  </div>`,
+      )
+      .join("")}</div>`;
+  const ideas = state.ideas;
+  if (!ideas.length) return "";
+  return `<div class="gift-ideas"><div class="idea-heading"><h3>Gift ideas for you</h3><small>Only you can see these</small></div>
+  ${cards(ideas.slice(0, 3))}
+  ${ideas.length > 3 ? `<details><summary>More ideas (${ideas.length - 3})</summary>${cards(ideas.slice(3))}</details>` : ""}
+  ${tasteEditor(state.taste)}</div>`;
+}
+
 function addWish() {
-  return `<section class="addwish"><h2>Add to my list</h2>${form("add", '<label>Product link<textarea rows="1" name="link" inputmode="url" autocomplete="off" spellcheck="false" required maxlength="2048" placeholder="Paste a shop link"></textarea></label>', "Import gift")}</section>`;
+  return `<section class="addwish"><h2>Add to my list</h2>${form("add", '<label>Product link<textarea rows="1" name="link" inputmode="url" autocomplete="off" spellcheck="false" required maxlength="2048" placeholder="Paste a shop link"></textarea></label>', "Import gift")}${giftIdeas()}</section>`;
 }
 
 function editEvent() {
@@ -1459,6 +1494,9 @@ async function run(action, data = {}, el) {
     if (action === "confirmPledge") notice("Pledge confirmed");
     if (action === "host") notice("Host name saved");
     if (action === "description") notice("Description saved");
+    if (action === "taste") notice("Gift preferences saved");
+    if (action === "add" && data.suggested)
+      notice("Gift added to your wishlist");
     if (action === "settings") notice("Settings saved");
     if (action === "profile") notice("Profile saved");
     if (action === "open") animateGift(el.closest("article").dataset.gift);
@@ -1513,7 +1551,8 @@ async function run(action, data = {}, el) {
     notice(err.message);
   } finally {
     if (el) el.disabled = false;
-    if (action === "add") el.textContent = "Import gift";
+    if (action === "add")
+      el.textContent = data.suggested ? "+ Add" : "Import gift";
     if (action === "checkPrice") el.textContent = "Check price";
   }
 }

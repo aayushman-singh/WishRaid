@@ -53,6 +53,12 @@ export function community(db, vault) {
     const row = q("SELECT content FROM profiles WHERE name=?").get(name);
     return row ? vault.read("profile:" + name, row.content) : {};
   }
+  function saveProfile(name, data) {
+    q("INSERT OR REPLACE INTO profiles VALUES(?,?)").run(
+      name,
+      vault.seal("profile:" + name, data),
+    );
+  }
   function contacts(me) {
     const friends = [],
       incoming = [],
@@ -124,10 +130,7 @@ export function community(db, vault) {
         );
         Object.assign(data, { birthday, look: Number(look) });
       }
-      q("INSERT OR REPLACE INTO profiles VALUES(?,?)").run(
-        me,
-        vault.seal("profile:" + me, data),
-      );
+      saveProfile(me, data);
       return true;
     }
     if (action === "seen") {
@@ -197,5 +200,13 @@ export function community(db, vault) {
       ).run(me, target, target, me);
     return true;
   }
-  return { notify, syncReminders, contacts, inbox, handle, profile };
+  return {
+    notify,
+    syncReminders,
+    contacts,
+    inbox,
+    handle,
+    profile,
+    saveProfile,
+  };
 }

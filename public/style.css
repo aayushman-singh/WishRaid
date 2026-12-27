@@ -2492,3 +2492,77 @@ body:has(.chat) main {
 [data-op="schedule"] {
   max-width: 42rem;
 }
+
+.gift-ideas {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 14px;
+}
+.idea-heading,
+.reset-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.idea-heading h3 {
+  margin: 0;
+}
+.idea-heading small {
+  color: var(--muted);
+}
+.idea-grid,
+.taste-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.idea {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.idea img {
+  height: 74px;
+  width: 74px;
+  object-fit: contain;
+  grid-row: span 2;
+}
+.idea a {
+  display: block;
+  font:
+    bold 16px/1.25 Game,
+    sans-serif;
+  color: var(--ink);
+}
+.idea small {
+  color: var(--berry);
+  font-size: 13px;
+}
+.idea button {
+  justify-self: start;
+  padding: 6px 15px;
+  font-size: 15px;
+}
+.gift-ideas summary,
+.taste summary {
+  font-size: 16px;
+  color: var(--berry);
+  padding: 6px 0;
+}
+.taste-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+.reset-ideas input {
+  width: auto;
+  margin: 0;
+}
+.taste form {
+  max-width: 580px;
+}

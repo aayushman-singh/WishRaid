@@ -1,0 +1,93 @@
+[
+  {
+    "name": "boAt Rockerz 480 headphones",
+    "topic": "Audio",
+    "kind": "headphones",
+    "link": "https://www.boat-lifestyle.com/products/rockerz-480-wireless-headphone",
+    "image": "https://www.boat-lifestyle.com/cdn/shop/files/Artboard1_ac192d39-3b63-4a80-a049-73e0a6c2b149.png?v=1728871112&width=180"
+  },
+  {
+    "name": "Kreo Hive98 gaming keyboard",
+    "topic": "Gaming",
+    "kind": "keyboard",
+    "link": "https://kreo-tech.com/products/hive98-v2-blur-edition-gaming-keyboard",
+    "image": "https://kreo-tech.com/cdn/shop/files/17983051627961120747.jpg?v=1798305328&width=180"
+  },
+  {
+    "name": "boAt Lunar Orbit 2 watch",
+    "topic": "Fitness",
+    "kind": "watch",
+    "link": "https://www.boat-lifestyle.com/products/boat-lunar-orbit-2-smartwatch",
+    "image": "https://www.boat-lifestyle.com/cdn/shop/files/LunarDicoveryNeopp.105.png?v=1773216882&width=180"
+  },
+  {
+    "name": "Kreo Locus XL mouse pad",
+    "topic": "Gaming",
+    "kind": "mousepad",
+    "link": "https://kreo-tech.com/products/locus-xl-mousepad-topography",
+    "image": "https://kreo-tech.com/cdn/shop/files/4_ab424ac0-0d3d-42c9-b8fe-513e878145a3.png?v=1794988017&width=180"
+  },
+  {
+    "name": "boAt Airdopes 141 earbuds",
+    "topic": "Audio",
+    "kind": "earbuds",
+    "link": "https://www.boat-lifestyle.com/products/airdopes-141",
+    "image": "https://www.boat-lifestyle.com/cdn/shop/files/AD141-FI_Grey01.png?v=1698391770&width=180"
+  },
+  {
+    "name": "boAt Nirvana Luxe speaker",
+    "topic": "Audio",
+    "kind": "speaker",
+    "link": "https://www.boat-lifestyle.com/products/boat-nirvana-luxe-bluetooth-speaker",
+    "image": "https://www.boat-lifestyle.com/cdn/shop/files/MAINIMAGEB.png?v=1768213782&width=180"
+  },
+  {
+    "name": "Kreo Hive75 gaming keyboard",
+    "topic": "Gaming",
+    "kind": "keyboard",
+    "link": "https://kreo-tech.com/products/hive75-v2-blur-edition-gaming-keyboard",
+    "image": "https://kreo-tech.com/cdn/shop/files/17983040346438123383.jpg?v=1798305409&width=180"
+  },
+  {
+    "name": "Atomberg Zenova mixer grinder",
+    "topic": "Cooking",
+    "kind": "mixer",
+    "link": "https://mahajanelectronics.com/products/atomberg-zenova-bldc-mixer-grinder-4-jars-sand-grey",
+    "image": "https://mahajanelectronics.com/cdn/shop/files/1_c998976b-3345-435f-aa93-19fb48fbd135.jpg?v=1797439832&width=180"
+  },
+  {
+    "name": "Voltas Beko 10 kg washing machine",
+    "topic": "Appliances",
+    "kind": "washer",
+    "link": "https://mahajanelectronics.com/products/voltas-beko-wtt100upa-10kg-5-star-semi-automatic-washing-machine-black",
+    "image": "https://mahajanelectronics.com/cdn/shop/files/Voltas_Beko_WTT100UPA_10Kg_5_Star_Semi_Automatic_Top_Load_Washing_Machine_Double_Waterfall_Black-Online_Mahajan_Electronics.jpg?v=1797188159&width=180"
+  },
+  {
+    "name": "LG 210 L refrigerator",
+    "topic": "Appliances",
+    "kind": "fridge",
+    "link": "https://mahajanelectronics.com/products/lg-gld2236yaws-210l-3-star-single-door-refrigerator-wine-spring",
+    "image": "https://mahajanelectronics.com/cdn/shop/files/LG_GLD2236YAWS_210L_2026_Direct_Cool_Single_Door_3_Star_Refrigerator_Fast_Ice_Making_Wine_Spring-Online_Mahajan_Electronics.jpg?v=1797035762&width=180"
+  },
+  {
+    "name": "LG 28 L microwave",
+    "topic": "Cooking",
+    "kind": "microwave",
+    "link": "https://mahajanelectronics.com/products/lg-mjen286ufwf-28l-convertible-microwave-oven-air-fry-black",
+    "image": "https://mahajanelectronics.com/cdn/shop/files/LG_MJEN286UFWF_28L_Convertible_Microwave_Oven_Air_Fry_Charcoal_Heater_WiFi_331_Auto_Cook_Rotisserie_Black-Online_Mahajan_Electronics.jpg?v=1794599446&width=180"
+  },
+  {
+    "name": "Bajaj Kompact mixer grinder",
+    "topic": "Cooking",
+    "kind": "mixer",
+    "link": "https://www.bajajelectricals.com/products/bajaj-kompact-500w-grey-mixer-grinder",
+    "image": "https://www.bajajelectricals.com/cdn/shop/files/Kompact_1500x1500_d1c23f5a-caf6-466b-b373-c1014c72c1a3.jpg?crop=center&height=1200&v=1790664929&width=1200&width=180"
+  },
+  {
+    "name": "boAt Rockerz 551 ANC headphones",
+    "topic": "Audio",
+    "kind": "headphones",
+    "link": "https://www.boat-lifestyle.com/products/rockerz-551-anc-noise-cancelling-headphone",
+    "image": "https://www.boat-lifestyle.com/cdn/shop/products/Nirvana551ANCPackaging1.3.png?v=1681413243&width=180"
+  }
+]

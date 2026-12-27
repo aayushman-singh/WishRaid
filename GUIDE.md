@@ -58,6 +58,23 @@ The inbox shows event and birthday reminders seven days in advance by default.
 The other defaults are one day before a pledge deadline and six hours before a reservation expires.
 Wishmallow removes reminders that no longer apply.
 
+### Gift ideas
+
+1. Open a wishlist that you own.
+2. Under **Add to my list**, select a product name to check the shop page.
+3. Select **+ Add** to import the product at the current shop price.
+4. Select **More ideas** to see other products. You can also paste a shop link.
+
+Select **Personalize gift ideas** on your profile or wishlist to change your age range or interest.
+Both settings are optional and private. Your birthday month and day do not give the app your age.
+
+Wishmallow ranks products from a small catalog. It uses the occasion and your preferences.
+For weddings, it gives priority to mixers, washing machines and refrigerators.
+It tracks the categories of your last 12 recognized additions across lists, including pasted links.
+Newer choices have more weight. Guests cannot see your recommendations.
+Select **Forget past picks**, then **Save preferences** to clear this history.
+Your gifts stay on your lists. New additions start a new history.
+
 ### Friends and gifts
 
 Use Friends to request or accept a connection, send a private message, or save a group.

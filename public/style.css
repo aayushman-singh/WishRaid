@@ -510,11 +510,6 @@ main img {
     font-size: 14px;
   }
 }
-.roster .hint {
-  margin-top: 0;
-  font-size: 14px;
-  line-height: 1.45;
-}
 progress {
   width: 100%;
   accent-color: var(--berry);

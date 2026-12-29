@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a change for hosts, guests or maintainers.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: Tell us what prevents you from doing it today.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: How will you know the change works?
+      description: Describe the result you expect to see.
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Who should see the information?
+      description: For a sharing feature, tell us what must stay private. Leave out personal details.

@@ -1,7 +1,15 @@
-## User problem and change
+## What changes for the user?
 
-## Verification steps and results
+Link the issue if one exists. Describe the problem and the result.
 
-## Privacy and access changes
+## How did you verify the change?
 
-Remove private data from logs and screenshots. Link the related issue if one exists.
+- [ ] I ran `npm run check`.
+- [ ] I checked the affected flow and listed the steps and results below.
+
+Include the browser and screen width for changes to the interface.
+
+## Privacy and compatibility
+
+Describe changes to data access, stored data or configuration.
+Remove names, invitation links, credentials, addresses and payment details from all logs and screenshots.

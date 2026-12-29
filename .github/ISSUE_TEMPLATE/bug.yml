@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a problem with Wishmallow.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use [private reporting](https://github.com/aayushman-singh/WishRaid/security/advisories/new) for security or privacy problems.
+        Remove names, invitation links, account details, addresses and payment information from screenshots and logs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - Account or profile
+        - Friends or messages
+        - Wishlist or product import
+        - Reservations or group gifts
+        - Events or invitations
+        - Self-hosted installation
+        - Another part of Wishmallow
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce the problem?
+      description: List the steps in order. Say if you were a host or a guest.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened?
+      description: Include the exact error text with private data removed.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, device or server version
+      description: For a self-hosted installation, include the Node.js version and commit.

@@ -1,13 +1,20 @@
 {
   "name": "wishmallow",
   "version": "1.0.0",
-  "description": "",
+  "description": "Create shared wishlists, reserve gifts and split the cost with friends.",
   "scripts": {
     "test": "node --test",
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js && node --test awards.test.js characters.test.js gifting.test.js occasions.test.js photos.test.js recommendations.test.js seo.test.js theme.test.js",
+    "build:preview": "node build-preview.mjs"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "wishlist",
+    "gift-registry",
+    "group-gifting",
+    "self-hosted"
+  ],
+  "author": "Aayushman Singh",
   "type": "module",
   "dependencies": {
     "@fontsource/chakra-petch": "^5.3.1",
@@ -24,5 +31,17 @@
     "playwright": "^1.66.0",
     "prettier": "^3.10.3"
   },
-  "private": true
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://wishmallow.xyz/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aayushman-singh/WishRaid.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aayushman-singh/WishRaid/issues"
+  },
+  "engines": {
+    "node": ">=22.23.1"
+  }
 }

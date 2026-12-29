@@ -222,18 +222,71 @@ main img {
   background: white;
   border-radius: 10px;
 }
-output {
+.toast:not([hidden]) {
   position: fixed;
-  bottom: 24px;
+  bottom: max(24px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  padding: 16px;
-  background: var(--pink);
-  color: var(--ink);
-  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 18px;
+  background: var(--ink);
+  color: var(--surface);
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px var(--pink);
+  border-radius: 14px;
   width: max-content;
-  max-width: 90%;
-  z-index: 9;
+  max-width: min(92vw, 460px);
+  overflow-wrap: anywhere;
+  z-index: 20;
+}
+.toast::before {
+  content: "✦";
+  color: var(--pink);
+  font: bold 22px Game;
+}
+.toast[data-kind="error"] {
+  background: var(--berry);
+}
+.toast[data-kind="error"]::before {
+  content: "!";
+  color: white;
+}
+.toast button {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  font-size: 22px;
+  flex: 0 0 34px;
+  height: 34px;
+}
+.toast button:focus-visible {
+  outline-color: white;
+}
+#decision h2 {
+  margin: 0;
+}
+#decision p {
+  color: var(--muted);
+}
+.choices {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+.choices button {
+  padding: 10px 16px;
+}
+.choices .quiet {
+  margin: 0;
+}
+.choices [hidden] {
+  display: none;
 }
 .identity,
 .identity-actions {
@@ -2111,7 +2164,7 @@ a.quest:hover {
     }
   }
   dialog[open],
-  output:not([hidden]),
+  .toast:not([hidden]),
   .account[open] > div,
   .hero ~ .grid article,
   details:not(.account)[open] > :not(summary) {

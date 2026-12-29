@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
     <title>Wishmallow | Shared Wishlists and Group Gifts</title>
     <link rel="icon" href="/mallow.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -84,7 +87,23 @@
       <button class="close" aria-label="Close">×</button>
       <div></div>
     </dialog>
-    <output hidden></output>
+    <dialog
+      id="decision"
+      aria-labelledby="decision-title"
+      aria-describedby="decision-text"
+    >
+      <h2 id="decision-title"></h2>
+      <p id="decision-text"></p>
+      <div class="choices">
+        <button class="quiet" value="cancel" autofocus>Cancel</button>
+        <button class="quiet" value="keep" hidden>Keep dates</button>
+        <button value="approve"></button>
+      </div>
+    </dialog>
+    <div class="toast" hidden>
+      <output aria-live="polite" aria-atomic="true"></output>
+      <button type="button" aria-label="Dismiss notification">×</button>
+    </div>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

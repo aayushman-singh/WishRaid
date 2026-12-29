@@ -71,14 +71,66 @@ async function api(action, data = {}) {
   }
   return result;
 }
-function notice(text) {
-  const out = $("output");
-  (dialog.open ? dialog : document.body).append(out);
-  out.textContent = text;
-  out.hidden = false;
+const toast = $(".toast");
+const decision = $("#decision");
+function dismissNotice() {
   clearTimeout(notice.timer);
-  notice.timer = setTimeout(() => (out.hidden = true), 6000);
+  toast.hidden = true;
 }
+$(".toast button").onclick = dismissNotice;
+function notice(text, kind = "info") {
+  dismissNotice();
+  (decision.open ? decision : dialog.open ? dialog : document.body).append(
+    toast,
+  );
+  toast.dataset.kind = kind;
+  $("output").textContent = text;
+  toast.hidden = false;
+  if (kind !== "error") notice.timer = setTimeout(dismissNotice, 6000);
+}
+document.addEventListener(
+  "invalid",
+  (e) => {
+    e.preventDefault();
+    const field = e.target;
+    if (
+      field.form &&
+      field.form.querySelector(
+        "input:invalid, select:invalid, textarea:invalid",
+      ) !== field
+    )
+      return;
+    field.closest("details")?.setAttribute("open", "");
+    field.focus();
+    notice(field.validationMessage, "error");
+  },
+  true,
+);
+function ask(title, message, label, keepDates = false) {
+  const current = state;
+  const route = params;
+  dismissNotice();
+  $("#decision-title").textContent = title;
+  $("#decision-text").textContent = message;
+  $("#decision [value=approve]").textContent = label;
+  $("#decision [value=keep]").hidden = !keepDates;
+  decision.returnValue = "cancel";
+  decision.showModal();
+  return new Promise((resolve) => {
+    decision.onclose = () => {
+      decision.onclose = null;
+      const choice = decision.returnValue;
+      resolve(
+        current !== state || route !== params || choice === "cancel"
+          ? undefined
+          : choice === "approve",
+      );
+    };
+  });
+}
+$(".choices").onclick = (e) => {
+  if (e.target.matches("button")) decision.close(e.target.value);
+};
 let googleStatus = "Loading Google sign-in…";
 function showGoogle() {
   if (!dialog.open || !config.google) return;
@@ -108,6 +160,9 @@ $(".close").onclick = () => {
   pendingFollow = undefined;
   dialog.close();
 };
+dialog.addEventListener("close", () => {
+  if (dialog.contains(toast)) dismissNotice();
+});
 dialog.oncancel = () => {
   pendingGift = undefined;
   pendingFollow = undefined;
@@ -320,7 +375,7 @@ function presets() {
   const choices = Object.keys(occasions);
   return `<div class="preset-summary" hidden><strong></strong>${button("changePreset", "Change preset", quiet)}</div><fieldset class="presets"><legend>Start with a preset</legend>${lines(choices.slice(0, 4).map((name) => button("preset", esc(name), `class="quiet" data-preset="${esc(name)}"`)))}<select aria-label="More occasions" id="occasion"><option value="">More occasions…</option>${lines(choices.slice(4).map((name) => `<option>${esc(name)}</option>`))}</select></fieldset>`;
 }
-function applyPreset(name) {
+async function applyPreset(name) {
   const title = $(".create [name=title]"),
     description = $(".create [name=description]"),
     date = $(".create [name=date]");
@@ -329,7 +384,11 @@ function applyPreset(name) {
     (description.value && description.value !== description.dataset.preset);
   if (
     edited &&
-    !confirm("Replace the event name and description with this preset?")
+    !(await ask(
+      "Replace your edits?",
+      "The " + name + " preset will replace the event name and description.",
+      "Use preset",
+    ))
   )
     return;
   $(".create [name=occasion]").value = name;
@@ -1084,7 +1143,7 @@ async function showAwards() {
       if (badge) await celebrate(badge, dialog, notice);
     }
   } catch (error) {
-    notice(error.message);
+    notice(error.message, "error");
   } finally {
     announcing = false;
   }
@@ -1121,6 +1180,7 @@ async function watchEvent() {
       chat?.destroy();
       chat = undefined;
       dialog.close();
+      decision.close("cancel");
       state = undefined;
       main.textContent = "This list is private.";
       return;
@@ -1195,7 +1255,7 @@ async function watchEvent() {
   } catch (error) {
     if (original !== state) return;
     hideAddress();
-    notice(error.message);
+    notice(error.message, "error");
     console.error("Event update failed", event, error);
   } finally {
     checkingEvent = false;
@@ -1208,6 +1268,7 @@ main.addEventListener("input", (e) => {
 });
 document.addEventListener("visibilitychange", watchEvent);
 async function render(background = false) {
+  decision.close("cancel");
   const current = ++revision;
   const result = await api("read", { directory: browsing, background });
   if (current !== revision) return;
@@ -1228,7 +1289,7 @@ function activity() {
     lastCheck = now;
     api("activity").catch((error) => {
       console.error(error);
-      notice(error.message);
+      notice(error.message, "error");
     });
   }
 }
@@ -1324,6 +1385,7 @@ function paint(background = false) {
   }
 }
 async function run(action, data = {}, el) {
+  dismissNotice();
   try {
     if (action === "editIdentity") return editIdentity();
     if (action === "copyUsername") {
@@ -1378,9 +1440,15 @@ async function run(action, data = {}, el) {
       (action === "rotate" ||
         (action === "publish" && state.live) ||
         (action === "access" && data.access === "blocked")) &&
-      !confirm(
-        "Guests who lose access lose open reservations and pledges. Purchases and groups with payment details stay locked. Continue?",
-      )
+      !(await ask(
+        "Change guest access?",
+        "Guests who lose access lose open reservations and pledges. Purchases and groups with payment details stay locked.",
+        action === "publish"
+          ? "Make private"
+          : action === "rotate"
+            ? "Expire link"
+            : "Block guest",
+      ))
     )
       return;
     if (action === "shipping") return openShipping();
@@ -1391,27 +1459,32 @@ async function run(action, data = {}, el) {
     if (
       action === "access" &&
       data.access === "approved" &&
-      !confirm(
-        "Share your saved shipping address with " +
-          data.name +
-          " for this event? They can keep a copy once they see it.",
-      )
+      !(await ask(
+        "Share your address?",
+        personName(data.name) +
+          " can see your saved shipping address for this event and keep a copy.",
+        "Share address",
+      ))
     )
       return;
     if (
       action === "removeAddress" &&
-      !confirm(
-        "Remove your address and cancel all current approvals for this event?",
-      )
+      !(await ask(
+        "Remove your address?",
+        "This cancels all current address approvals for this event.",
+        "Remove address",
+      ))
     )
       return;
     if (
       action === "address" &&
       data.address.trim() !== state.address &&
       state.members.some((m) => m.status === "approved") &&
-      !confirm(
-        "Friends who buy can see the new address. Other buyers need your approval again. Continue?",
-      )
+      !(await ask(
+        "Change your address?",
+        "Friends who buy can see the new address. Other buyers need your approval again.",
+        "Save address",
+      ))
     )
       return;
     if (action === "roulette") {
@@ -1442,16 +1515,41 @@ async function run(action, data = {}, el) {
       return;
     }
     const confirmations = {
-      logoutAll: "Sign out on all devices, including this one?",
-      purchase: "Confirm you bought this gift. This locks the reservation.",
-      deliver:
-        "Confirm delivery. The host can open the anonymous card from the event date.",
-      sent: "Confirm you sent the money outside Wishmallow.",
-      received: "Confirm the money has reached your account.",
-      archive:
-        "Hide this gift from new guests? Existing buyers and contributors can still see it.",
+      logoutAll: [
+        "Sign out everywhere?",
+        "You will need to sign in again on all devices, including this one.",
+        "Sign out",
+      ],
+      purchase: [
+        "Mark as purchased?",
+        "Confirm that you bought this gift. This locks the reservation.",
+        "Mark purchased",
+      ],
+      deliver: [
+        "Mark as delivered?",
+        "The host can open the anonymous card from the event date.",
+        "Mark delivered",
+      ],
+      sent: [
+        "Did you send the money?",
+        "Confirm that you sent the money outside Wishmallow.",
+        "Mark sent",
+      ],
+      received: [
+        "Did you receive the money?",
+        "Check your account before you confirm receipt.",
+        "Confirm receipt",
+      ],
+      archive: [
+        "Archive this wish?",
+        "New guests will no longer see this gift. Existing buyers and contributors can still see it.",
+        "Archive wish",
+      ],
     };
-    if (Object.hasOwn(confirmations, action) && !confirm(confirmations[action]))
+    if (
+      Object.hasOwn(confirmations, action) &&
+      !(await ask(...confirmations[action]))
+    )
       return;
     if (action === "repeat") data.yearly = !state.yearly;
     if (action === "profile") {
@@ -1467,14 +1565,19 @@ async function run(action, data = {}, el) {
             e.occasion === "My birthday" &&
             e.date !== date,
         );
-        if (linked.length)
-          data.syncBirthdays = confirm(
-            "Move " +
+        if (linked.length) {
+          data.syncBirthdays = await ask(
+            "Move birthday events?",
+            "You have " +
               linked.length +
-              " yearly birthday wishlist(s) to " +
+              " yearly birthday event(s) on a different date. Guests will see the new date of " +
               date +
-              "? Guests can see the new date. Cancel keeps the existing event dates.",
+              ".",
+            "Move dates",
+            true,
           );
+          if (data.syncBirthdays === undefined) return;
+        }
       }
     }
     if (["reserve", "confirmPledge", "pledge", "change"].includes(action)) {
@@ -1484,9 +1587,11 @@ async function run(action, data = {}, el) {
       data.eventDate = state.date;
       if (
         action === "confirmPledge" &&
-        !confirm(
-          "Confirm " + money.format(g.renewal) + " for " + state.date + "?",
-        )
+        !(await ask(
+          "Renew your pledge?",
+          "Pledge " + money.format(g.renewal) + " for " + state.date + "?",
+          "Confirm pledge",
+        ))
       )
         return;
     }
@@ -1544,6 +1649,9 @@ async function run(action, data = {}, el) {
       notice("Saved @" + state.identities[state.me].username);
     if (action === "connect") notice("Friend request sent");
     if (action === "accept") notice("Friend request accepted");
+    if (action === "archive") notice("Wish archived");
+    if (action === "restore") notice("Wish restored");
+    if (action === "edit") notice("Wish saved");
     if (action === "profile") notice("Profile saved");
     if (action === "open") animateGift(el.closest("article").dataset.gift);
     if (action === "reserve") {
@@ -1590,11 +1698,11 @@ async function run(action, data = {}, el) {
       try {
         await render();
       } catch (refreshError) {
-        notice(refreshError.message);
+        notice(refreshError.message, "error");
         return;
       }
     }
-    notice(err.message);
+    notice(err.message, "error");
   } finally {
     if (el) el.disabled = false;
     if (action === "add")
@@ -1623,6 +1731,7 @@ document.onclick = (e) => {
     chat.select(card.dataset.gift);
 };
 document.addEventListener("input", (e) => {
+  if (toast.dataset.kind === "error") dismissNotice();
   if (e.target.matches("[name=username]") && e.target.value.startsWith("@"))
     e.target.value = e.target.value.replace(/^@/, "");
 });
@@ -1684,7 +1793,8 @@ async function restorePosition() {
 history.scrollRestoration = "manual";
 async function navigate() {
   dialog.close();
-  $("output").hidden = true;
+  decision.close("cancel");
+  dismissNotice();
   readLocation();
   main.setAttribute("aria-busy", "true");
   main.innerHTML =

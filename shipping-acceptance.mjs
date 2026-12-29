@@ -220,8 +220,8 @@ async function run() {
   );
 
   const approve = async () => {
-    host.p.once("dialog", (d) => d.accept());
     await host.click("Approve address");
+    await host.p.click("#decision [value=approve]");
     await panel.locator('[data-status="approved"]').waitFor();
   };
   await approve();
@@ -257,8 +257,8 @@ async function run() {
   const beforeChange = (await buyer.api("read")).shipping.requestId;
   await panel.getByText("Edit private address", { exact: true }).click();
   await host.p.fill("textarea[name=address]", otherOffice);
-  host.p.once("dialog", (d) => d.accept());
   await host.click("Save address");
+  await host.p.click("#decision [value=approve]");
   await panel.locator('[data-status="pending"]').waitFor();
   await buyer.api("shippingAddress", { requestId: beforeChange }, 400);
   const afterChange = (await buyer.api("read")).shipping;
@@ -316,8 +316,8 @@ async function run() {
     await buyer.api("shippingAddress", { requestId: publicApproval }, 400);
     await anon.api("read");
     await panel.getByText("Edit private address", { exact: true }).click();
-    host.p.once("dialog", (d) => d.accept());
     await host.click("Remove address");
+    await host.p.click("#decision [value=approve]");
     await host.p.getByText("Address removed", { exact: true }).waitFor();
     assert.equal(await host.p.inputValue("[name=address]"), "");
     assert.equal(await panel.locator('[data-access="approved"]').count(), 0);

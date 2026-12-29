@@ -131,8 +131,8 @@ try {
   await anon.goBack();
   await anon.waitForSelector(item);
   assert(await anon.isChecked("#include-past"));
-  h.once("dialog", (d) => d.accept());
   await click(h, "Make private");
+  await h.click("#decision [value=approve]");
   await h.waitForSelector("[data-action=invite]");
   await g.getByText("This list is private.", { exact: true }).waitFor();
   assert.equal(await g.locator(".eventtitle").count(), 0);

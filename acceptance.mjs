@@ -74,8 +74,8 @@ try {
   await click(a, "Save wish");
   await a.locator("[data-gift] > p").filter({ hasText: "Must have" }).waitFor();
   await a.getByText("Edit wish", { exact: true }).click();
-  a.once("dialog", (d) => d.accept());
   await click(a, "Archive wish");
+  await a.click("#decision [value=approve]");
   await see(a, "Archived by owner");
   await a.getByText("Edit wish", { exact: true }).click();
   await click(a, "Restore wish");
@@ -134,8 +134,8 @@ try {
   await see(b, "Release reservation");
   await see(b, "Reserved until");
   await see(b, "Wishmallow wishlist acceptance");
-  b.once("dialog", (d) => d.dismiss());
   await click(b, "Mark purchased");
+  await b.click("#decision [value=cancel]");
   await c.reload();
   await see(c, "Reserved");
   await click(b, "Release reservation");
@@ -218,8 +218,8 @@ try {
   await see(a, "Address denied");
   await see(c, "Address denied");
   assert.equal(await c.locator('[data-action="showAddress"]').count(), 0);
-  a.once("dialog", (d) => d.accept());
   await click(a, "Make private");
+  await a.click("#decision [value=approve]");
   await see(a, "Publish list");
   await publicPage.reload();
   await see(publicPage, "This list is private");

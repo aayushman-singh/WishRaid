@@ -98,7 +98,7 @@ export function bindShare(root, dialog, b, notify, full = false) {
       await navigator.clipboard.writeText(url);
       notify("Badge link copied");
     } catch (error) {
-      notify(error.message);
+      notify(error.message, "error");
     }
   };
   const native = root.querySelector(".native");
@@ -107,7 +107,7 @@ export function bindShare(root, dialog, b, notify, full = false) {
       try {
         await navigator.share({ title: b.name, text, url });
       } catch (err) {
-        if (err.name !== "AbortError") notify(err.message);
+        if (err.name !== "AbortError") notify(err.message, "error");
       }
     };
 }

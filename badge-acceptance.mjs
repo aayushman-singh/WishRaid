@@ -168,8 +168,8 @@ try {
   await pop.waitFor();
   assert.equal(await pop.locator("strong").innerText(), "Treasure trove");
   await p.locator(".award-pop .dismiss").click();
-  p.once("dialog", (d) => d.accept());
   await p.getByRole("button", { name: "Make private" }).click();
+  await p.click("#decision [value=approve]");
   await p.waitForSelector("[data-action=invite]");
   console.log("Badge PASS");
 } finally {

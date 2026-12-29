@@ -93,8 +93,8 @@ export async function checkFriendShipping({
   await blocked(buyer);
   assert.equal(await pendingCount(), 1);
   await panel.locator("[data-status=pending]").waitFor();
-  host.p.once("dialog", (d) => d.accept());
   await host.click("Approve address");
+  await host.p.click("#decision [value=approve]");
   await panel.locator("[data-status=approved]").waitFor();
   const approval = await details(buyer);
   assert.equal(approval.status, "approved");

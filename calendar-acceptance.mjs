@@ -34,11 +34,12 @@ try {
   const g = await account(390);
   await g.api("connect", { name: h.name });
   await h.api("accept", { name: g.name });
-  const profile = async (day) => {
+  const profile = async (day, moveDates = false) => {
     await h.go("?view=profile", ".picker");
     await h.p.selectOption("[name=month]", day.slice(5, 7));
     await h.p.selectOption("[name=day]", day.slice(8));
     await h.p.click("[data-op=profile] button");
+    if (moveDates) await h.p.click("#decision [value=approve]");
     await h.p.getByText("Profile saved").waitFor();
   };
   await profile(today);
@@ -86,8 +87,7 @@ try {
   assert.equal(await g.p.locator("[data-op=schedule]").count(), 0);
   await guest("schedule", { title: "Birthday", date: relative(1) }, 400);
   const date = relative(2);
-  h.p.once("dialog", (d) => d.accept());
-  await profile(date);
+  await profile(date, true);
   assert.equal((await guest("read")).date, date);
   await g.p
     .locator(".eventtitle")
@@ -178,8 +178,8 @@ try {
       i.text.includes("Confirm your pledge again"),
     ),
   );
-  g.p.once("dialog", (d) => d.accept());
   await confirm.click();
+  await g.p.click("#decision [value=approve]");
   await g.p.getByText("Pledge confirmed", { exact: true }).waitFor();
   assert.equal(
     (await guest("read")).gifts.find((x) => x.id === group.id).total,

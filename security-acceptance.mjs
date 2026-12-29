@@ -38,8 +38,8 @@ try {
   await first.click(".account summary");
   await first.click('.account a[href*="settings"]');
   await first.waitForSelector("[data-action=logoutAll]");
-  first.once("dialog", (d) => d.accept());
   await first.click("[data-action=logoutAll]");
+  await first.click("#decision [value=approve]");
   await first.waitForSelector(".hero");
   await second.reload();
   await second.waitForSelector(".hero");

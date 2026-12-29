@@ -985,7 +985,7 @@ function shopDetails(g) {
           }) +
           " IST"
         : "Price needs a check";
-  return `<div class="shop-check">${changed}<span>${esc(status)}</span>${state.me && state.access !== "blocked" && !g.purchased && !g.upi ? button("checkPrice", "Check price", quiet) : ""}</div>`;
+  return `<div class="shop-check"><div>${changed}<span>${esc(status)}</span></div>${state.me && state.access !== "blocked" && !g.purchased && !g.upi ? button("checkPrice", "Check price", quiet) : ""}</div>`;
 }
 function giftCards(gifts) {
   const tiers = { "Must have": 3, "Would love": 2, "Nice to have": 1 };
@@ -1009,14 +1009,14 @@ function giftCards(gifts) {
           ? `<p class="rarity"><span aria-hidden="true">${"✦".repeat(level)}</span> ${esc(g.priority)}</p>`
           : "";
         return `<article class="slot tier${level}" data-gift="${g.id}">
- ${g.previousDate ? "<p>Past gift · " + esc(g.previousDate) + "</p>" : g.archived ? "<p>Archived by owner. Stop new purchases.</p>" : ""}
- ${flags}<a class="photo" ${destination} aria-label="Open ${title} at the shop"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""></a>
- <h3><a ${destination} title="${esc(g.title)}">${title}</a></h3>
+ <div class="product-photo">${flags}<a class="photo" ${destination} aria-label="Open ${title} at the shop"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""></a></div>
+ <div><h3><a ${destination} title="${esc(g.title)}">${title}</a></h3>
  ${name !== g.title ? '<details class="product-name"><summary>Full product name</summary><p>' + esc(g.title) + "</p></details>" : ""}
- <div class="buy-row"><small data-price="${g.price}">${money.format(g.price)}</small>
+ </div><div class="buy-row"><small data-price="${g.price}">${money.format(g.price)}</small>
  <a class="button quiet shop-link" ${destination}>View on ${esc(shopName(g.link))} <span aria-hidden="true">↗</span></a></div>
- ${g.note ? "<p>" + esc(g.note) + "</p>" : ""}${g.deadline ? "<p>Pledge by " + esc(g.deadline) + " · IST</p>" : ""}${g.thanks ? "<p>Thank-you · " + esc(g.thanks) + "</p>" : ""}
- ${shopDetails(g)}
+ <div> ${g.previousDate ? "<p>Past gift · " + esc(g.previousDate) + "</p>" : g.archived ? "<p>Archived by owner. Stop new purchases.</p>" : ""}
+${g.note ? "<p>" + esc(g.note) + "</p>" : ""}${g.deadline ? "<p>Pledge by " + esc(g.deadline) + " · IST</p>" : ""}${g.thanks ? "<p>Thank-you · " + esc(g.thanks) + "</p>" : ""}
+ </div><div class="price-status">${shopDetails(g)}</div>
  <div class="stack">${controls(g)}</div></article>`;
       }),
     ) || '<p class="empty">No gifts yet.</p>'

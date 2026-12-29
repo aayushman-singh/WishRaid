@@ -78,7 +78,17 @@ try {
     console.log(await cards.nth(count).getAttribute("data-gift"));
   }
   await p.setViewportSize({ width: 1280, height: 920 });
-  await cards.first().locator("summary").click();
+  await p.evaluate(() => document.fonts.ready);
+  const rows = await cards.evaluateAll((list) =>
+    list.map((card) => [
+      card.offsetHeight,
+      ...[".buy-row", "[data-action=checkPrice]", ".stack"].map(
+        (selector) => card.querySelector(selector).getBoundingClientRect().top,
+      ),
+    ]),
+  );
+  assert.deepEqual(rows[0], rows[1]);
+  await cards.first().getByText("Edit wish", { exact: true }).click();
   await cards.first().locator("select").selectOption("Must have");
   await cards.first().locator("[data-op=edit] button").click();
   await p.waitForSelector(".tier3");

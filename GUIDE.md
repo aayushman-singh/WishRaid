@@ -92,6 +92,14 @@ Display names can repeat. They do not change your public event host name.
 Accounts appear in Find people by default. Select Edit profile and Hide me from Find people to leave the directory.
 Only signed-in users can see the directory. It shows your character, display name and @username.
 People can still send requests with your exact username when you hide your profile.
+
+1. In Friends or Account settings, select Add photo. Choose a JPEG, PNG or WebP file up to 5 MB and 32 megapixels.
+2. Check the square preview. Select Save photo.
+3. To change the pixel frame, select Character & birthday. Choose a character and save your profile.
+4. Select Change photo to replace or remove the photo.
+
+Only you and accepted friends can see your photo. Find people always shows your character.
+Removing a friend stops new requests for your photo. It cannot remove copies they already saved.
 Select Sign out everywhere in Account settings to end all sessions. Sessions expire after 30 minutes of inactivity or seven days.
 Background chat checks do not extend a session.
 Open the avatar menu and select Character & birthday to choose a character. You can share your birth month and day with accepted friends.

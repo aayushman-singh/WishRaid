@@ -36,6 +36,7 @@ import { randomUUID as id, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { OAuth2Client } from "google-auth-library";
 import { check, preview, productKey } from "./preview.js";
+import { photos, portrait } from "./photos.js";
 const db = new DatabaseSync(process.env.DB || "wish.db");
 db.exec(
   "CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,hash BLOB); CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER); CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY,body TEXT)",
@@ -49,6 +50,7 @@ const vault = openVault(
   process.env.DB ? process.env.WISH_KEY : "wish.db.key",
 );
 const people = community(db, vault);
+const portraits = photos(db, vault, people.areFriends);
 const honors = awards(db, vault);
 const auth = security(db, vault);
 const schedule = calendar(db, vault, people);
@@ -151,6 +153,41 @@ function rateLimited(req, res) {
   );
   res.status(429).json({ error: "Too many requests. Wait a minute." });
 }
+function sessionToken(req) {
+  return req.headers.cookie?.match(/(?:^|; *)sid=([\da-f-]+)/)?.[1] || "";
+}
+app.get("/profile-photo/:id", (req, res) => {
+  res.set({
+    "Cache-Control": "private, no-store",
+    "Cross-Origin-Resource-Policy": "same-origin",
+  });
+  const me = auth.session(sessionToken(req), "watch");
+  const photo = me && portraits.get(me, req.params.id);
+  if (!photo) return res.sendStatus(404);
+  res.type("image/webp").send(photo);
+});
+app.put(
+  "/profile-photo",
+  rateLimit({ limit: 12, windowMs: 60000, handler: rateLimited }),
+  (req, res, next) => {
+    check(req.headers.origin === origin, "Invalid request origin.");
+    check(auth.session(sessionToken(req), "watch"), "Sign in first.");
+    check(
+      req.is(["image/jpeg", "image/png", "image/webp"]),
+      "Choose a JPEG, PNG or WebP photo.",
+    );
+    next();
+  },
+  express.raw({ type: "image/*", limit: "5mb", inflate: false }),
+  async (req, res) => {
+    const token = sessionToken(req);
+    const image = await portrait(req.body);
+    const me = auth.session(token, "photo");
+    check(me, "Sign in first.");
+    portraits.save(me, image);
+    res.json({ ok: true });
+  },
+);
 app.post(
   "/api",
   rateLimit({
@@ -180,8 +217,7 @@ app.post(
       );
       return v.trim();
     };
-    const token =
-      req.headers.cookie?.match(/(?:^|; *)sid=([\da-f-]+)/)?.[1] || "";
+    const token = sessionToken(req);
     const me = auth.session(
       token,
       action === "read" && b.background === true ? "watch" : action,
@@ -264,6 +300,10 @@ app.post(
       const { changes } = q("DELETE FROM sessions WHERE name=?").run(me);
       console.info("All sessions revoked", changes);
       res.clearCookie("sid");
+      return reply();
+    }
+    if (action === "removePhoto") {
+      portraits.remove(me);
       return reply();
     }
     if (action === "identity") {
@@ -453,6 +493,7 @@ app.post(
         directory,
         tasks,
         ...honors.status(me, true),
+        photo: portraits.id(me),
         profile: people.profile(me),
         people: b.people === true ? people.directory(me) : undefined,
         identities: people.identities([
@@ -469,7 +510,7 @@ app.post(
                 .filter((e) => e.date.slice(5) === birthday)
                 .map(({ id, date, title }) => ({ id, date, title }))
             : [];
-          return { name, look, birthday, links };
+          return { name, look, birthday, links, photo: portraits.id(name) };
         }),
         contacts,
         inbox,
@@ -697,6 +738,7 @@ app.post(
           !!q("SELECT 1 FROM follows WHERE name=? AND event=?").get(me, e.id),
         description: e.description,
         excerpt: owner ? excerpt(e.description) : undefined,
+        photo: me ? portraits.id(me) : undefined,
         look: profile?.look,
         title,
         date,
@@ -1131,9 +1173,11 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({
     refresh: err.refresh,
     error:
-      err.status === 400
-        ? err.message
-        : "Request failed. Check the server log.",
+      err.status === 413 && req.path === "/profile-photo"
+        ? "Choose a photo of 5 MB or less."
+        : err.status === 400
+          ? err.message
+          : "Request failed. Check the server log.",
   });
 });
 schedule.dueEvents();

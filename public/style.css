@@ -288,6 +288,88 @@ main img {
 .choices [hidden] {
   display: none;
 }
+.identity-name {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.portrait {
+  display: inline-grid;
+  position: relative;
+  width: 72px;
+  aspect-ratio: 1;
+  flex: none;
+  vertical-align: middle;
+}
+.portrait img {
+  position: absolute;
+  top: 13.88%;
+  left: 13.89%;
+  width: 72.22%;
+  height: 72.22%;
+  object-fit: cover;
+  border-radius: 0;
+  background: var(--surface);
+}
+.portrait svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.account .portrait {
+  width: 36px;
+}
+.identity-name .sprite {
+  height: 68px;
+}
+.photo-preview {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--blush);
+  border-radius: 14px;
+}
+.photo-preview .portrait {
+  width: 180px;
+}
+.photo-preview .sprite {
+  height: 160px;
+}
+[data-op="photo"] input {
+  padding: 10px;
+  overflow: hidden;
+}
+[data-op="photo"] input::file-selector-button {
+  color: var(--berry);
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .identity-name {
+    gap: 8px;
+  }
+  .identity-name .portrait {
+    width: 56px;
+  }
+  .identity-name .sprite {
+    height: 52px;
+  }
+  .identity-name strong {
+    font-size: 18px;
+  }
+  .identity .identity-actions {
+    gap: 8px;
+  }
+  .identity .identity-actions button {
+    font-size: 14px;
+    padding: 9px 7px;
+  }
+}
 .identity,
 .identity-actions {
   display: flex;
@@ -1209,6 +1291,10 @@ button.danger {
 }
 button.danger:hover {
   background: #98162c;
+}
+.slot [data-action="archive"],
+.slot [data-action="restore"] {
+  width: 100%;
 }
 .slot [data-action="deleteWish"] {
   width: 100%;

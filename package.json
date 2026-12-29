@@ -16,7 +16,8 @@
     "express-rate-limit": "^8.7.6",
     "google-auth-library": "^11.4.0",
     "ipaddr.js": "^2.5.0",
-    "parse5": "^8.1.1"
+    "parse5": "^8.1.1",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@antithesishq/bombadil": "^0.8.1",

@@ -13,6 +13,26 @@ export function characterIndex(name) {
     0,
   );
 }
+const hats = [
+  '<path fill="#ffe26a" d="M6 1h1v2h2V1h2v2h2V1h1v4H6z"/><path fill="#f05588" d="M9 3h2v1H9z"/>',
+  '<path fill="#1c3251" d="M3 9h14v3h-2v1h-4V11H9v2H5v-1H3z"/><path fill="#97ffff" d="M5 10h2v1H5zm6 0h2v1h-2z"/>',
+  '<path fill="#ea3759" d="M12 2h2v1h1V2h2v4h-2V5h-1v1h-2z"/><path fill="#ffde6b" d="M14 3h1v2h-1z"/>',
+  '<path fill="#4e3789" d="M6 1h5v1h2v2h2v1h2v1H3V5h3V3h2V2H6z"/><path fill="#ffe26a" d="M6 4h9v1H6z"/>',
+  '<path fill="#f34650" d="M3 5h14v2H3zm13 1h4v1h-4zm1 1h2v2h-2z"/><path fill="#fff3d7" d="M9 5h2v2H9z"/>',
+  '<path fill="#28ab88" d="M9 3h2v3H9z"/><path fill="#a8ff74" d="M5 1h3v1h2v2H7V3H5zm5 1h2V1h3v2h-2v1h-3z"/>',
+];
+export function photoFrame(index) {
+  const [tint, shade, accent] = colors[index];
+  const offsets = ["8 0", "8 -7", "4 -1", "6 0", "4 -3", "7 0"];
+  return `<svg viewBox="0 0 36 36" shape-rendering="crispEdges" aria-hidden="true">
+    <path fill="#16132d" fill-rule="evenodd" d="M6 2h24v2h3v3h2v23h-2v2h-3v2H6v-2H3v-2H1V7h2V4h3z M5 6v24h26V6z"/>
+    <path fill="${shade}" fill-rule="evenodd" d="M7 3h22v2h3v3h2v20h-2v3h-3v2H7v-2H4v-3H2V8h2V5h3z M4 5v26h28V5z"/>
+    <path fill="${tint}" d="M7 3h22v2H7zM4 5h2v2H4zM2 8h2v17H2zM30 5h2v2h-2zM8 31h20v1H8z"/>
+    <path fill="#fff" d="M4 5h2v2H4zM2 8h1v6H2zM7 3h5v1H7z"/>
+    <path fill="${accent}" d="M25 31h4v-2h3v3h-3v1h-4zM5 29h2v2H5z"/>
+    <g transform="translate(${offsets[index]})">${hats[index]}</g>
+  </svg>`;
+}
 export function character(name, index = characterIndex(name)) {
   const [tint, shade, scarf] = colors[index];
   const palette = {
@@ -46,14 +66,6 @@ export function character(name, index = characterIndex(name)) {
     "     xxxxxxxxxx     ",
     "     xbbx  xbbx     ",
     "     xxxx  xxxx     ",
-  ];
-  const hats = [
-    '<path fill="#ffe26a" d="M6 1h1v2h2V1h2v2h2V1h1v4H6z"/><path fill="#f05588" d="M9 3h2v1H9z"/>',
-    '<path fill="#1c3251" d="M3 9h14v3h-2v1h-4V11H9v2H5v-1H3z"/><path fill="#97ffff" d="M5 10h2v1H5zm6 0h2v1h-2z"/>',
-    '<path fill="#ea3759" d="M12 2h2v1h1V2h2v4h-2V5h-1v1h-2z"/><path fill="#ffde6b" d="M14 3h1v2h-1z"/>',
-    '<path fill="#4e3789" d="M6 1h5v1h2v2h2v1h2v1H3V5h3V3h2V2H6z"/><path fill="#ffe26a" d="M6 4h9v1H6z"/>',
-    '<path fill="#f34650" d="M3 5h14v2H3zm13 1h4v1h-4zm1 1h2v2h-2z"/><path fill="#fff3d7" d="M9 5h2v2H9z"/>',
-    '<path fill="#28ab88" d="M9 3h2v3H9z"/><path fill="#a8ff74" d="M5 1h3v1h2v2H7V3H5zm5 1h2V1h3v2h-2v1h-3z"/>',
   ];
   const pixels = Object.entries(palette)
     .map(([symbol, fill]) => {

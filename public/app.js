@@ -17,7 +17,13 @@ import {
   bindShare,
 } from "./badges.js";
 import { occasions } from "./occasions.js";
-import { names, character, characterIndex, hills } from "./characters.js";
+import {
+  names,
+  character,
+  characterIndex,
+  photoFrame,
+  hills,
+} from "./characters.js";
 import { art } from "./art.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
@@ -46,11 +52,14 @@ let params,
   pendingGift;
 let state, config, chat;
 async function api(action, data = {}) {
-  const r = await fetch("/api", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ event, invite, action, ...data }),
-  });
+  const r =
+    action === "photo"
+      ? await fetch("/profile-photo", { method: "PUT", body: data.file })
+      : await fetch("/api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event, invite, action, ...data }),
+        });
   if (r.status === 429) throw Error("Too many requests. Wait a minute.");
   let result;
   try {
@@ -168,6 +177,8 @@ $(".close").onclick = () => {
 };
 dialog.addEventListener("close", () => {
   if (dialog.contains(toast)) dismissNotice();
+  if (!dialog.open && dialog.querySelector("[data-op=photo]"))
+    $("dialog div").replaceChildren();
 });
 dialog.oncancel = () => {
   pendingGift = undefined;
@@ -329,9 +340,63 @@ function personName(name) {
   const { username, displayName } = state.identities[name];
   return (displayName ? displayName + " " : "") + "@" + username;
 }
+function portrait(name, look, photo) {
+  if (!photo) return character(name, look);
+  return `<span class="portrait"><img src="/profile-photo/${esc(photo)}" alt="Profile photo">${photoFrame(look ?? characterIndex(name))}</span>`;
+}
+function photoEditor() {
+  const look = state.profile.look ?? characterIndex(state.me);
+  $("dialog div").innerHTML = `<h2>Profile photo</h2>
+    <div class="photo-preview">${portrait(state.me, look, state.photo)}</div>
+    <p>Only you and accepted friends can see your photo. Find people shows your character.</p>
+    <form data-op="photo">
+      <label>Choose a photo<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+      <span class="hint">JPEG, PNG or WebP · up to 5 MB and 32 megapixels. The frame matches your character.</span>
+      <button disabled>Save photo</button>
+    </form>
+    ${state.photo ? button("removePhoto", "Remove photo", quiet) : ""}`;
+  const input = $("dialog [name=file]"),
+    save = $("dialog [data-op=photo] button"),
+    preview = $(".photo-preview");
+  input.onchange = () => {
+    save.disabled = true;
+    preview.innerHTML = portrait(state.me, look, state.photo);
+    const file = input.files[0];
+    if (!file) return;
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 5 * 1024 * 1024
+    )
+      return notice(
+        "Choose a JPEG, PNG or WebP photo of 5 MB or less.",
+        "error",
+      );
+    const reader = new FileReader();
+    reader.onerror = () => notice("Cannot read this photo.", "error");
+    reader.onload = () => {
+      if (file !== input.files[0] || !dialog.open || !preview.isConnected)
+        return;
+      const img = new Image();
+      img.alt = "Photo preview";
+      img.onload = () => {
+        if (file !== input.files[0] || !dialog.open || !preview.isConnected)
+          return;
+        if (img.naturalWidth * img.naturalHeight > 32000000)
+          return notice("Choose a photo up to 32 megapixels.", "error");
+        preview.innerHTML = `<span class="portrait">${photoFrame(look)}</span>`;
+        preview.firstElementChild.prepend(img);
+        save.disabled = false;
+      };
+      img.onerror = () => notice("Cannot read this photo.", "error");
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  dialog.showModal();
+}
 function identityCard() {
   const { username, displayName } = state.identities[state.me];
-  return `<div class="identity"><div><small>Your username</small><strong>@${esc(username)}</strong>${displayName ? esc(displayName) : ""}</div><div class="identity-actions">${button("copyUsername", "Copy username", quiet)}${button("editIdentity", "Edit profile", quiet)}</div></div>`;
+  return `<div class="identity"><div class="identity-name">${portrait(state.me, state.profile.look, state.photo)}<div><small>Your username</small><strong>@${esc(username)}</strong>${displayName ? esc(displayName) : ""}</div></div><div class="identity-actions">${button("copyUsername", "Copy username", quiet)}${button("editIdentity", "Edit profile", quiet)}${button("photoEditor", state.photo ? "Change photo" : "Add photo", quiet)}</div></div>`;
 }
 function editIdentity() {
   const { username, displayName } = state.identities[state.me];
@@ -344,7 +409,7 @@ function friendCard(n) {
   const { username, displayName } = state.identities[n];
   const person = state.roster.find((p) => p.name === n);
   const history = state.tasks.filter((t) => t.recipient === n);
-  return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(displayName || "@" + username)}</h3>${displayName ? "<span>@" + esc(username) + "</span>" : ""}${person.birthday ? dayText(nextAnnualDate(person.birthday)) + " · " + countdown(nextAnnualDate(person.birthday)) : ""}</div></div>
+  return `<div class="friend"><div class="player">${portrait(n, person.look, person.photo)}<div><h3>${esc(displayName || "@" + username)}</h3>${displayName ? "<span>@" + esc(username) + "</span>" : ""}${person.birthday ? dayText(nextAnnualDate(person.birthday)) + " · " + countdown(nextAnnualDate(person.birthday)) : ""}</div></div>
  ${lines(person.links.map((link) => `<a href="/?event=${link.id}">Birthday wishlist · ${esc(link.title)}</a>`))}
  ${history.length ? `<details><summary>Your gifts to this friend · ${history.length}</summary>${lines(history.map((t) => `<p>${esc(giftName(t.gift))} · ${esc(t.date)}</p>`))}</details>` : ""}
  ${direct(n)}<details><summary>Write a wall note</summary>${form("wall", hidden("name", n) + input("message", "Note for their private wall"), "Send note")}</details>${named("disconnect", "Remove friend", n)}</div>`;
@@ -476,7 +541,7 @@ function wall() {
  ${notes.length || thanks.length ? '<a href="/?view=inbox">Open inbox ›</a>' : '<p>Notes from friends and thank-you cards for gifts you helped send will appear here.</p><a href="/?view=friends">Write to a friend →</a>'}</section>`;
 }
 function accountMenu() {
-  return `<details class="account"><summary aria-label="Account menu">${character(state.me, event ? state.look : state.profile.look)}</summary>
+  return `<details class="account"><summary aria-label="Account menu">${portrait(state.me, event ? state.look : state.profile.look, state.photo)}</summary>
  <div><a href="/?view=profile">Character &amp; birthday</a><a href="/?view=settings">Account settings</a>${button("logout", "Sign out")}</div></details>`;
 }
 function basecamp() {
@@ -1464,6 +1529,7 @@ function paint(background = false) {
 async function run(action, data = {}, el) {
   dismissNotice();
   try {
+    if (action === "photoEditor") return photoEditor();
     if (action === "editIdentity") return editIdentity();
     if (action === "copyUsername") {
       await navigator.clipboard.writeText(
@@ -1607,7 +1673,14 @@ async function run(action, data = {}, el) {
       )
         return;
     }
+    if (action === "removePhoto") dialog.close();
     const confirmations = {
+      removePhoto: [
+        "Remove your photo?",
+        "Your friends will see your character instead.",
+        "Remove photo",
+        { danger: true },
+      ],
       logoutAll: [
         "Sign out everywhere?",
         "You will need to sign in again on all devices, including this one.",
@@ -1738,6 +1811,8 @@ async function run(action, data = {}, el) {
     if (action === "taste") notice("Gift preferences saved");
     if (action === "add") notice("Gift added to your wishlist");
     if (action === "settings") notice("Settings saved");
+    if (action === "photo") notice("Profile photo saved");
+    if (action === "removePhoto") notice("Profile photo removed");
     if (action === "identity")
       notice("Saved @" + state.identities[state.me].username);
     if (action === "connect") notice("Friend request sent");

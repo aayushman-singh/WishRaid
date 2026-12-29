@@ -95,7 +95,7 @@ People can still send requests with your exact username when you hide your profi
 
 1. In Friends or Account settings, select Add photo. Choose a JPEG, PNG or WebP file up to 5 MB and 32 megapixels.
 2. Check the square preview. Select Save photo.
-3. To change the pixel frame, select Character & birthday. Choose a character and save your profile.
+3. To change the pixel frame, select Character & birthday. Compare the six frames. Choose a character and save your profile.
 4. Select Change photo to replace or remove the photo.
 
 Only you and accepted friends can see your photo. Find people always shows your character.

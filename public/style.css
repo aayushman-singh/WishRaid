@@ -1680,6 +1680,14 @@ button.danger:hover {
 .picker .sprite {
   height: 56px;
 }
+.picker .portrait {
+  width: 56px;
+  pointer-events: none;
+}
+.profile .frame-help {
+  font-size: 14px;
+  margin-top: 12px;
+}
 .medals {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -112,7 +112,14 @@ try {
   );
   const original = await p.locator(".identity .portrait svg").innerHTML();
   await p.goto(site + "?view=profile", { waitUntil: "domcontentloaded" });
+  await p.waitForSelector(".picker img");
+  assert.equal(await p.locator(".picker img").count(), 6);
+  const previews = await p
+    .locator(".picker .portrait svg")
+    .evaluateAll((frames) => frames.map((svg) => svg.innerHTML));
+  assert.equal(new Set(previews).size, 6);
   const value = await p.locator(".picker input:checked").inputValue();
+  assert.equal(previews[Number(value)], original);
   await p
     .locator('.picker input[value="' + ((Number(value) + 1) % 6) + '"]')
     .check();
@@ -122,6 +129,7 @@ try {
   await friends(q);
   const changed = await p.locator(".identity .portrait svg").innerHTML();
   assert.notEqual(changed, original);
+  assert.equal(previews[(Number(value) + 1) % 6], changed);
   assert.equal(await q.locator(".friend .portrait svg").innerHTML(), changed);
   const replacement = await upload(p, "public/wishmallow.png");
   assert.notEqual(url, replacement);

@@ -328,7 +328,7 @@ function profileEditor() {
   return `<section class="profile"><h2>Character &amp; birthday</h2>
  ${form(
    "profile",
-   `<fieldset><legend>Your character</legend><div class="picker">${lines(names.map((n, i) => `<label><input type="radio" name="look" value="${i}" ${i === (look ?? characterIndex(state.me)) ? "checked" : ""}>${character(state.me, i)}<span>${n}</span></label>`))}</div></fieldset>
+   `<fieldset><legend>Your character${state.photo ? " and photo frame" : ""}</legend><div class="picker">${lines(names.map((n, i) => `<label><input type="radio" name="look" value="${i}" ${i === (look ?? characterIndex(state.me)) ? "checked" : ""}>${character(state.me, i)}<span>${n}</span>${state.photo ? portrait(state.me, i, state.photo) : ""}</label>`))}</div>${state.photo ? '<p class="frame-help">Find people shows your character. Only you and accepted friends see your framed photo.</p>' : ""}</fieldset>
  <fieldset><legend>Birthday · friends only</legend><div class="datepair">
  <label>Month<select name="month"><option value="">Private</option>${options(12, "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), birthday?.slice(0, 2))}</select></label>
  <label>Day<select name="day"><option value="">Private</option>${options(31, null, birthday?.slice(3))}</select></label></div></fieldset>`,

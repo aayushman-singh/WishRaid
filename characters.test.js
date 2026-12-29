@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { character, names } from "./public/characters.js";
+import { character, names, photoFrame } from "./public/characters.js";
 
 test("Each character choice has a distinct name and image", () => {
   assert.equal(new Set(names).size, 6);
@@ -10,6 +10,22 @@ test("Each character choice has a distinct name and image", () => {
   for (const image of images) {
     assert.match(image, /^<svg .*<path .*<\/svg>$/s);
     assert.doesNotMatch(image, /undefined|NaN/);
+  }
+});
+
+test("Each photo frame uses the matching character colours and accessory", () => {
+  const frames = names.map((name, index) => photoFrame(index));
+  assert.equal(new Set(frames).size, names.length);
+  for (const [index, frame] of frames.entries()) {
+    const avatar = character(names[index], index);
+    assert.doesNotMatch(frame, /undefined|NaN/);
+    const accessory = frame.match(
+      /<g transform="translate\([^)]+\)">(.*)<\/g>/,
+    )[1];
+    assert(avatar.includes(accessory));
+    for (const colour of frame.matchAll(/fill="(#[0-9a-f]{6})"/g)) {
+      assert(avatar.includes(colour[1]), colour[1]);
+    }
   }
 });
 

@@ -454,6 +454,7 @@ app.post(
         tasks,
         ...honors.status(me, true),
         profile: people.profile(me),
+        people: b.people === true ? people.directory(me) : undefined,
         identities: people.identities([
           me,
           ...contacts.friends,

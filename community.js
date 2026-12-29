@@ -1,3 +1,4 @@
+import { characterIndex } from "./public/characters.js";
 import { reminders } from "./public/dates.js";
 import { check } from "./preview.js";
 import { randomUUID } from "node:crypto";
@@ -40,6 +41,21 @@ export function community(db, vault) {
       ]),
     );
   }
+  function directory(me) {
+    const members = [];
+    const rows = q(`SELECT usernames.name, profiles.content, usernames.username
+      FROM usernames LEFT JOIN profiles ON profiles.name=usernames.name
+      WHERE usernames.active=1 AND usernames.name<>? ORDER BY usernames.username`);
+    for (const { name, content, username } of rows.iterate(me)) {
+      const {
+        discoverable,
+        displayName,
+        look = characterIndex(name),
+      } = content === null ? {} : vault.read("profile:" + name, content);
+      if (discoverable !== false) members.push({ username, displayName, look });
+    }
+    return members;
+  }
   function available(username, me) {
     const owner = q("SELECT name FROM usernames WHERE username=?").get(
       username,
@@ -59,7 +75,15 @@ export function community(db, vault) {
     q(
       "INSERT INTO usernames VALUES(?,?,1) ON CONFLICT(username) DO UPDATE SET active=1",
     ).run(next, me);
-    saveProfile(me, { ...profile(me), displayName });
+    const data = profile(me);
+    if (b.discoverable !== undefined) {
+      check(
+        typeof b.discoverable === "boolean",
+        "Choose whether to appear in Find people.",
+      );
+      data.discoverable = b.discoverable;
+    }
+    saveProfile(me, { ...data, displayName });
   }
   function notify(recipient, content) {
     const id = randomUUID();
@@ -266,6 +290,7 @@ export function community(db, vault) {
     return true;
   }
   return {
+    directory,
     initializeUsernames,
     account,
     username,

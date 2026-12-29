@@ -80,12 +80,16 @@ Your gifts stay on your lists. New additions start a new history.
 Use Friends to request or accept a connection, send a private message, or save a group.
 1. Open Friends. Select Edit profile to change your @username or display name.
 2. Select Copy username to share your @username.
-3. Enter your friend’s username with or without @. Select Send request.
+3. In Find people, search by display name or @username. Select Add on the correct profile.
+   You can also enter an exact username with or without @ and select Send request.
 4. Ask your friend to open Friends and select Accept.
 
 Use the new username for password sign-in. Google sign-in stays the same.
 Only you can use your previous usernames again. Friend requests use your current username.
 Display names can repeat. They do not change your public event host name.
+Accounts appear in Find people by default. Select Edit profile and Hide me from Find people to leave the directory.
+Only signed-in users can see the directory. It shows your character, display name and @username.
+People can still send requests with your exact username when you hide your profile.
 Select Sign out everywhere in Account settings to end all sessions. Sessions expire after 30 minutes of inactivity or seven days.
 Background chat checks do not extend a session.
 Open the avatar menu and select Character & birthday to choose a character. You can share your birth month and day with accepted friends.

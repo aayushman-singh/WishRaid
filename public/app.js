@@ -330,14 +330,15 @@ function identityCard() {
 function editIdentity() {
   const { username, displayName } = state.identities[state.me];
   $("dialog div").innerHTML =
-    `<h2>Edit profile</h2>${form("identity", `<label>Username<span class="username"><span aria-hidden="true">@</span><input name="username" required maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(username)}"></span></label><span class="hint">Use 3–30 letters, numbers, hyphens or underscores. Friends use this name to find you. Use it for password sign-in too.</span><label>Display name (optional)<input name="displayName" maxlength="40" value="${esc(displayName || "")}"></label><span class="hint">Friends and other event participants can see this name beside your username.</span>`, "Save profile")}`;
+    `<h2>Edit profile</h2>${form("identity", `<label>Username<span class="username"><span aria-hidden="true">@</span><input name="username" required maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(username)}"></span></label><span class="hint">Use 3–30 English letters, numbers, hyphens or underscores. Use this username for password sign-in.</span><label>Display name (optional)<input name="displayName" maxlength="40" value="${esc(displayName || "")}"></label><span class="hint">Friends and event participants can see this name.</span><label class="check"><input type="checkbox" name="hiddenProfile" ${state.profile.discoverable === false ? "checked" : ""}>Hide me from Find people</label><span class="hint">Signed-in users see your character, display name and @username here. If you hide your profile, they can still add you by exact @username.</span>`, "Save profile")}`;
   dialog.showModal();
   $("dialog [name=username]").select();
 }
 function friendCard(n) {
+  const { username, displayName } = state.identities[n];
   const person = state.roster.find((p) => p.name === n);
   const history = state.tasks.filter((t) => t.recipient === n);
-  return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(personName(n))}</h3>${person.birthday ? dayText(nextAnnualDate(person.birthday)) + " · " + countdown(nextAnnualDate(person.birthday)) : ""}</div></div>
+  return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(displayName || "@" + username)}</h3>${displayName ? "<span>@" + esc(username) + "</span>" : ""}${person.birthday ? dayText(nextAnnualDate(person.birthday)) + " · " + countdown(nextAnnualDate(person.birthday)) : ""}</div></div>
  ${lines(person.links.map((link) => `<a href="/?event=${link.id}">Birthday wishlist · ${esc(link.title)}</a>`))}
  ${history.length ? `<details><summary>Your gifts to this friend · ${history.length}</summary>${lines(history.map((t) => `<p>${esc(giftName(t.gift))} · ${esc(t.date)}</p>`))}</details>` : ""}
  ${direct(n)}<details><summary>Write a wall note</summary>${form("wall", hidden("name", n) + input("message", "Note for their private wall"), "Send note")}</details>${named("disconnect", "Remove friend", n)}</div>`;
@@ -566,6 +567,72 @@ function inbox(friends) {
    ) || "<p>No messages here yet.</p>"
  }`;
 }
+function findPeople() {
+  return `<section class="find-people">
+    <h2>Find people</h2>
+    <form data-op="connect">
+      <input name="name" type="search" required placeholder="Search by name or @username" aria-label="Search by name or @username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
+      <button>Send request</button>
+    </form>
+    <p class="hint">Select Add on a profile, or enter an exact @username to send a request.</p>
+    <div id="people-results" aria-live="polite"></div>
+  </section>`;
+}
+function bindPeople() {
+  const input = $('[data-op="connect"] input');
+  const results = $("#people-results");
+  const status = new Map();
+  for (const [group, label] of [
+    ["friends", "Friends"],
+    ["outgoing", "Pending"],
+    ["incoming", "Request received"],
+  ])
+    for (const name of state.contacts[group])
+      status.set(state.identities[name].username, label);
+  let limit = 6;
+  function show() {
+    const term = input.value.trim().toLowerCase();
+    const matches = state.people.filter(({ username, displayName }) =>
+      term.startsWith("@")
+        ? username.startsWith(term.slice(1))
+        : username.includes(term) || displayName?.toLowerCase().includes(term),
+    );
+    const exact = matches.find(
+      (person) => person.username === term.replace(/^@/, ""),
+    );
+    if (exact) {
+      matches.splice(matches.indexOf(exact), 1);
+      matches.unshift(exact);
+    }
+    input.form.querySelector("button").disabled = Boolean(
+      term && matches.length && !exact && !term.startsWith("@"),
+    );
+    const cards = matches
+      .slice(0, limit)
+      .map(({ username, displayName, look }) => {
+        const label = status.get(username);
+        return `<div class="person">
+        ${character(username, look)}
+        <div>${displayName ? "<strong>" + esc(displayName) + "</strong>" : ""}<span>@${esc(username)}</span></div>
+        ${label ? "<small>" + label + "</small>" : button("connect", "Add", `class="quiet" aria-label="Add @${esc(username)}" data-name="${esc(username)}"`)}
+      </div>`;
+      });
+    results.innerHTML = cards.length
+      ? `<div class="people-grid">${lines(cards)}</div>${matches.length > limit ? '<button class="quiet more-people" type="button">Show more people</button>' : ""}`
+      : `<p class="no-people">${term ? "No matching profiles. Check the spelling or ask for their @username." : "No other profiles to show yet."}</p>`;
+    const more = $(".more-people");
+    if (more)
+      more.onclick = () => {
+        limit += 6;
+        show();
+      };
+  }
+  input.oninput = () => {
+    limit = 6;
+    show();
+  };
+  show();
+}
 function dashboard() {
   const { friends, incoming, outgoing, circles } = state.contacts;
   const tab = currentTab();
@@ -575,11 +642,10 @@ function dashboard() {
     return eventTabs() + (browsing ? directoryPage() : eventsPage());
   if (tab === "inbox") return inbox(friends);
   if (tab === "friends")
-    return `<h1>Friends</h1>${identityCard()}<div class="grid roster"><article><h2>Add a friend</h2>
- ${form("connect", '<label>Friend’s username<input name="name" required placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="31"></label><span class="hint">Ask your friend to select Copy username on this page. Use their @username, not their display name or email.</span>', "Send request")}
- <p class="hint">Friends can see your saved shipping address when they reserve a gift or become the group buyer.</p>
+    return `<h1>Friends</h1>${identityCard()}${findPeople()}<div class="grid roster"><article><h2>Requests</h2>
+ ${incoming.length || outgoing.length ? "" : "<p>No pending requests.</p>"}
  ${lines(incoming.map((n) => `<p>${esc(personName(n))} wants to connect.</p><div class="row">${named("accept", "Accept", n)}${named("disconnect", "Decline", n)}</div>`))}
- ${lines(outgoing.map((n) => `<p>Pending · ${esc(personName(n))}</p>${named("disconnect", "Cancel request", n)}`))}</article>
+ ${lines(outgoing.map((n) => `<p>Pending · ${esc(personName(n))}</p>${named("disconnect", "Cancel request", n)}`))}<p class="hint shipping-note">Friends can see your saved shipping address when they reserve a gift or become the group buyer.</p></article>
  <article class="friend-list"><h2>My friends · ${friends.length}</h2>${lines(friends.map(friendCard)) || "<p>Accept a request to start a conversation.</p>"}</article>
  <article><h2>Friend groups</h2>${friends.length ? form("circle", input("label", "Group name") + lines(friends.map((n) => `<label class="check"><input type="checkbox" name="names" value="${esc(n)}">${esc(personName(n))}</label>`)), "Save group") : "<p>Add friends to invite them together.</p>"}
  ${lines(circles.map((c) => `<h3>${esc(c.label)}</h3><p>${esc(c.members.map(personName).join(", "))}</p>${button("dropCircle", "Delete group", quiet + ' data-label="' + esc(c.label) + '"')}`))}</article></div>`;
@@ -1270,7 +1336,11 @@ document.addEventListener("visibilitychange", watchEvent);
 async function render(background = false) {
   decision.close("cancel");
   const current = ++revision;
-  const result = await api("read", { directory: browsing, background });
+  const result = await api("read", {
+    people: currentTab() === "friends",
+    directory: browsing,
+    background,
+  });
   if (current !== revision) return;
   state = result;
   paint(background);
@@ -1310,6 +1380,7 @@ function paint(background = false) {
   nav.innerHTML = state.me ? navigation() : button("login", "Sign in");
   if (!event) {
     main.innerHTML = home();
+    if ($("#people-results")) bindPeople();
     if ($("#include-past"))
       $("#include-past").onchange = (e) => {
         includePast = e.target.checked;
@@ -1743,6 +1814,8 @@ document.onsubmit = (e) => {
     fields.yearly = fields.repeat === "yearly";
     delete fields.repeat;
   }
+  if (e.target.dataset.op === "identity")
+    fields.discoverable = !formData.has("hiddenProfile");
   if (e.target.dataset.op === "circle") fields.names = formData.getAll("names");
   run(e.target.dataset.op, fields, e.submitter);
 };
@@ -1750,7 +1823,7 @@ try {
   readLocation();
   const [settings, initial] = await Promise.all([
     fetch("/config").then((response) => response.json()),
-    api("read", { directory: browsing }),
+    api("read", { people: currentTab() === "friends", directory: browsing }),
   ]);
   config = settings;
   state = initial;

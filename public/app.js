@@ -106,13 +106,19 @@ document.addEventListener(
   },
   true,
 );
-function ask(title, message, label, keepDates = false) {
+function ask(
+  title,
+  message,
+  label,
+  { keepDates = false, danger = false } = {},
+) {
   const current = state;
   const route = params;
   dismissNotice();
   $("#decision-title").textContent = title;
   $("#decision-text").textContent = message;
   $("#decision [value=approve]").textContent = label;
+  $("#decision [value=approve]").classList.toggle("danger", danger);
   $("#decision [value=keep]").hidden = !keepDates;
   decision.returnValue = "cancel";
   decision.showModal();
@@ -693,7 +699,7 @@ function preferences(g) {
   if (g.previousDate) return reveal;
   return (
     reveal +
-    `<details><summary>Edit wish</summary>${form("edit", `<label>Priority<select name="priority">${options}</select></label><label>Size, colour or notes<textarea maxlength="500" name="note">${esc(g.note ?? "")}</textarea></label><label>Pledge deadline · optional<input type="date" name="deadline" max="${esc(state.date)}" value="${esc(g.deadline ?? "")}"></label>`, "Save wish")}${button(g.archived ? "restore" : "archive", g.archived ? "Restore wish" : "Archive wish", quiet)}</details>`
+    `<details><summary>Edit wish</summary>${form("edit", `<label>Priority<select name="priority">${options}</select></label><label>Size, colour or notes<textarea maxlength="500" name="note">${esc(g.note ?? "")}</textarea></label><label>Pledge deadline · optional<input type="date" name="deadline" max="${esc(state.date)}" value="${esc(g.deadline ?? "")}"></label>`, "Save wish")}${button(g.archived ? "restore" : "archive", g.archived ? "Restore wish" : "Archive wish", quiet)}${button("deleteWish", "Delete wish", 'class="danger"')}</details>`
   );
 }
 function tracking(g) {
@@ -1585,6 +1591,22 @@ async function run(action, data = {}, el) {
       card.scrollIntoView({ block: "center" });
       return;
     }
+    if (action === "deleteWish") {
+      const gift = state.gifts.find(
+        (g) => g.id === el.closest("[data-gift]").dataset.gift,
+      );
+      if (
+        !(await ask(
+          "Delete this wish?",
+          "This permanently removes “" +
+            giftName(gift.title) +
+            "” from the wishlist. You cannot undo this action.",
+          "Delete wish",
+          { danger: true },
+        ))
+      )
+        return;
+    }
     const confirmations = {
       logoutAll: [
         "Sign out everywhere?",
@@ -1645,7 +1667,7 @@ async function run(action, data = {}, el) {
               date +
               ".",
             "Move dates",
-            true,
+            { keepDates: true },
           );
           if (data.syncBirthdays === undefined) return;
         }
@@ -1720,6 +1742,7 @@ async function run(action, data = {}, el) {
       notice("Saved @" + state.identities[state.me].username);
     if (action === "connect") notice("Friend request sent");
     if (action === "accept") notice("Friend request accepted");
+    if (action === "deleteWish") notice("Wish deleted");
     if (action === "archive") notice("Wish archived");
     if (action === "restore") notice("Wish restored");
     if (action === "edit") notice("Wish saved");

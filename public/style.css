@@ -1201,6 +1201,19 @@ a.quest:hover {
   border-top: 1px solid var(--line);
   padding-top: 12px;
 }
+button.danger {
+  background: #b51d34;
+  color: white;
+  border-color: #6e1226;
+  box-shadow: 0 4px #6e1226;
+}
+button.danger:hover {
+  background: #98162c;
+}
+.slot [data-action="deleteWish"] {
+  width: 100%;
+  margin: 18px 0 6px;
+}
 .stack .privacy {
   text-align: center;
   font-size: 14px;

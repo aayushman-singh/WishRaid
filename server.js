@@ -881,6 +881,20 @@ app.post(
             people.areFriends,
           );
           break;
+        case "deleteWish":
+          check(gift && !gift.previousDate, "Wish unavailable.");
+          check(
+            !gift.solo &&
+              !gift.team.length &&
+              !gift.renewals?.length &&
+              !gift.upi &&
+              !gift.purchased &&
+              !gift.delivered,
+            "This wish has a reservation, pledge or purchase. You can archive it.",
+          );
+          e.gifts.splice(e.gifts.indexOf(gift), 1);
+          e.shopRevision = (e.shopRevision ?? 0) + 1;
+          break;
         case "add": {
           const product = await preview(field("link", 2048));
           check(

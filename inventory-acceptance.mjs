@@ -138,7 +138,26 @@ try {
   await p.goto(list);
   await cards.first().waitFor();
   assert.equal(await cards.count(), 2);
-  console.log("Inventory PASS", prices);
+  const removed = cards.first();
+  const id = await removed.getAttribute("data-gift");
+  await removed.getByText("Edit wish", { exact: true }).click();
+  const dimensions = await removed
+    .locator("[data-op=edit] button,[data-action=deleteWish]")
+    .evaluateAll((buttons) =>
+      buttons.map((b) => [b.offsetWidth, b.offsetHeight]),
+    );
+  assert.deepEqual(dimensions[0], dimensions[1]);
+  await removed.locator("[data-action=deleteWish]").click();
+  await p.click("#decision [value=cancel]");
+  assert.equal(await cards.count(), 2);
+  await removed.locator("[data-action=deleteWish]").click();
+  await p.click("#decision [value=approve]");
+  await p.locator("output").filter({ hasText: "Wish deleted" }).waitFor();
+  await p.reload();
+  await cards.first().waitFor();
+  assert.equal(await cards.count(), 1);
+  assert.notEqual(await cards.first().getAttribute("data-gift"), id);
+  console.log("Inventory PASS", prices, "Deleted", id);
 } finally {
   await browser.close();
 }

@@ -46,6 +46,8 @@ Open My gifts to confirm or decline. The total includes only confirmed amounts.
 Purchased gifts and groups with payment details stay in Gift history when the list repeats.
 Buyers can still record delivery. Owners can open delivered gifts and send thanks.
 Archived wishes stay archived.
+To remove a wish permanently, select Edit wish, Delete wish, then confirm the product.
+You cannot delete a wish with a reservation, pledge, payment, purchase or delivery. You can archive it.
 
 ### Birthday lists and reminders
 

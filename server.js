@@ -52,6 +52,7 @@ const people = community(db, vault);
 const honors = awards(db, vault);
 const auth = security(db, vault);
 const schedule = calendar(db, vault, people);
+schedule.atomic(people.initializeUsernames);
 const shop = prices(db, schedule, people);
 const reads = ["read", "conversation", "watch"];
 function occasion(b) {
@@ -204,13 +205,15 @@ app.post(
         });
         name = auth.googleAccount(ticket.getPayload());
       } else {
-        name = field("name").toLowerCase();
+        const username = field("name").replace(/^@/, "").toLowerCase();
         check(
-          /^[a-z0-9_-]{3,30}$/.test(name) &&
+          /^[a-z0-9_-]{3,30}$/.test(username) &&
             typeof b.password === "string" &&
             b.password.length >= 12,
           "Use 3–30 letters, digits, underscores or hyphens and a password of 12 or more characters.",
         );
+        name = action === "register" ? username : people.account(username);
+        check(name, "Check your username and password.");
         const row = q("SELECT hash FROM users WHERE name=?").get(name);
         const salt =
           action === "register"
@@ -226,6 +229,7 @@ app.post(
           if (b.ageBand !== undefined || b.interest !== undefined)
             setTaste(profile, b);
           schedule.atomic(() => {
+            people.available(username);
             check(
               q("INSERT OR IGNORE INTO users VALUES(?,?)").run(name, hash)
                 .changes,
@@ -236,7 +240,8 @@ app.post(
           });
         } else
           check(
-            timingSafeEqual(row.hash, hash),
+            people.account(username) === name &&
+              timingSafeEqual(row.hash, hash),
             "Check your username and password.",
           );
       }
@@ -259,6 +264,10 @@ app.post(
       const { changes } = q("DELETE FROM sessions WHERE name=?").run(me);
       console.info("All sessions revoked", changes);
       res.clearCookie("sid");
+      return reply();
+    }
+    if (action === "identity") {
+      schedule.atomic(() => people.changeIdentity(me, b, field));
       return reply();
     }
     if (action === "taste") {
@@ -445,6 +454,13 @@ app.post(
         tasks,
         ...honors.status(me, true),
         profile: people.profile(me),
+        identities: people.identities([
+          me,
+          ...contacts.friends,
+          ...contacts.incoming,
+          ...contacts.outgoing,
+          ...inbox.flatMap((n) => [n.from, n.to].filter(Boolean)),
+        ]),
         roster: contacts.friends.map((name) => {
           const { look, birthday } = people.profile(name);
           const links = birthday
@@ -506,6 +522,13 @@ app.post(
         }),
       ].join(":");
     }
+    function labelMessages(messages) {
+      const names = new Map();
+      return messages.map((m) => {
+        if (!names.has(m.name)) names.set(m.name, people.username(m.name));
+        return { ...m, username: names.get(m.name) };
+      });
+    }
     function sendConversation(version) {
       const retained = {};
       function changes(id, messages) {
@@ -520,7 +543,7 @@ app.post(
       const main = changes("main", conversation(e, member));
       return res.json({
         version,
-        main,
+        main: labelMessages(main),
         retained: b.after ? retained : undefined,
         threads: e.gifts.flatMap((g) => {
           const mine = g.team.find((p) => p.name === me);
@@ -529,9 +552,8 @@ app.post(
                 {
                   id: g.id,
                   title: g.title,
-                  messages: changes(
-                    g.id,
-                    g.messages.slice(mine.joinedAtMessage),
+                  messages: labelMessages(
+                    changes(g.id, g.messages.slice(mine.joinedAtMessage)),
                   ),
                 },
               ]
@@ -727,6 +749,19 @@ app.post(
             looks.set(player.name, people.profile(player.name).look);
           player.look = looks.get(player.name);
         }
+      }
+      result.identities = people.identities(
+        [
+          ...(result.friends ?? []),
+          ...(result.members ?? []),
+          ...(result.missions ?? []),
+          ...result.gifts.flatMap((g) => g.team ?? []),
+        ].map((person) => (typeof person === "string" ? person : person.name)),
+      );
+      if (result.chat) {
+        result.chat = labelMessages(result.chat);
+        for (const gift of result.gifts)
+          if (gift.messages) gift.messages = labelMessages(gift.messages);
       }
       return res.json(result);
     }

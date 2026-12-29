@@ -105,7 +105,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
     minute: "2-digit",
   });
   function bubble(m) {
-    return `<div class="bubble ${m.name === state.me ? "mine" : ""}"><b>${m.name === state.me ? "You" : esc(m.name)}</b> ${m.created ? `<time title="${new Date(m.created).toLocaleString()}">${time.format(m.created)}</time>` : ""}<div>${esc(m.text)}</div></div>`;
+    return `<div class="bubble ${m.name === state.me ? "mine" : ""}"><b>${m.name === state.me ? "You" : "@" + esc(m.username)}</b> ${m.created ? `<time title="${new Date(m.created).toLocaleString()}">${time.format(m.created)}</time>` : ""}<div>${esc(m.text)}</div></div>`;
   }
   function append(id, message) {
     const room = rooms.get(id);
@@ -283,6 +283,7 @@ export function mountChat({ state, api, esc, previous, requested, notice }) {
           error instanceof SyntaxError
             ? "Could not confirm delivery. Check the chat before you send again."
             : error.message,
+          "error",
         );
       }
     } finally {

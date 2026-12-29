@@ -10,6 +10,57 @@ export function community(db, vault) {
  CREATE INDEX IF NOT EXISTS inbox_owner ON inbox(recipient,created);
  CREATE TABLE IF NOT EXISTS circles(owner TEXT,label TEXT,members TEXT,PRIMARY KEY(owner,label))`);
   const q = (sql) => db.prepare(sql);
+  function initializeUsernames() {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS usernames(
+        username TEXT PRIMARY KEY, name TEXT NOT NULL, active INTEGER NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS current_username ON usernames(name) WHERE active=1;
+      INSERT INTO usernames SELECT name,name,1 FROM users
+        WHERE NOT EXISTS (SELECT 1 FROM usernames WHERE usernames.name=users.name AND active=1);
+      CREATE TRIGGER IF NOT EXISTS assign_username AFTER INSERT ON users
+        BEGIN INSERT INTO usernames VALUES(NEW.name,NEW.name,1); END;
+    `);
+  }
+  function account(username) {
+    return q("SELECT name FROM usernames WHERE username=? AND active=1").get(
+      username,
+    )?.name;
+  }
+  function username(name) {
+    return q("SELECT username FROM usernames WHERE name=? AND active=1").get(
+      name,
+    ).username;
+  }
+  function identities(names) {
+    return Object.fromEntries(
+      [...new Set(names)].map((name) => [
+        name,
+        { username: username(name), displayName: profile(name).displayName },
+      ]),
+    );
+  }
+  function available(username, me) {
+    const owner = q("SELECT name FROM usernames WHERE username=?").get(
+      username,
+    );
+    check(!owner || owner.name === me, "Username taken.");
+  }
+  function changeIdentity(me, b, field) {
+    const next = field("username", 31).replace(/^@/, "").toLowerCase();
+    check(
+      /^[a-z0-9_-]{3,30}$/.test(next),
+      "Use 3–30 letters, numbers, hyphens or underscores.",
+    );
+    const displayName = b.displayName === "" ? "" : field("displayName", 40);
+    check(!displayName.includes("@"), "Use a display name without @.");
+    available(next, me);
+    q("UPDATE usernames SET active=0 WHERE name=? AND active=1").run(me);
+    q(
+      "INSERT INTO usernames VALUES(?,?,1) ON CONFLICT(username) DO UPDATE SET active=1",
+    ).run(next, me);
+    saveProfile(me, { ...profile(me), displayName });
+  }
   function notify(recipient, content) {
     const id = randomUUID();
     q("INSERT INTO inbox VALUES(?,?,?,0,?)").run(
@@ -175,7 +226,15 @@ export function community(db, vault) {
       }
       return true;
     }
-    const target = field("name", 254);
+    const name = field("name", 254);
+    const target =
+      action === "connect"
+        ? account(name.replace(/^@/, "").toLowerCase())
+        : name;
+    check(
+      target,
+      "No account has that username. Check the spelling with your friend.",
+    );
     check(target !== me, "Choose another account.");
     if (action === "direct" || action === "wall") {
       check(friends.includes(target), "Add this friend first.");
@@ -184,22 +243,22 @@ export function community(db, vault) {
       notify(me, { to: target, text: message, wall: action === "wall" });
     } else if (action === "connect") {
       check(
-        q("SELECT 1 FROM users WHERE name=?").get(target),
-        "No account with this name.",
-      );
-      check(
         ![...friends, ...incoming, ...outgoing].includes(target),
         "Check your current requests and friends.",
       );
       q("INSERT INTO connections VALUES(?,?,0)").run(me, target);
-      notify(target, { text: me + " sent a friend request." });
+      notify(target, {
+        from: me,
+        text: "Friend request received.",
+        friendRequest: true,
+      });
     } else if (action === "accept") {
       check(incoming.includes(target), "Request unavailable.");
       q("UPDATE connections SET accepted=1 WHERE sender=? AND recipient=?").run(
         target,
         me,
       );
-      notify(target, { text: me + " accepted your friend request." });
+      notify(target, { from: me, text: "Friend request accepted." });
     } else
       q(
         "DELETE FROM connections WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",
@@ -207,6 +266,12 @@ export function community(db, vault) {
     return true;
   }
   return {
+    initializeUsernames,
+    account,
+    username,
+    identities,
+    available,
+    changeIdentity,
     notify,
     syncReminders,
     areFriends,

@@ -235,6 +235,60 @@ output {
   max-width: 90%;
   z-index: 9;
 }
+.identity,
+.identity-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.identity {
+  justify-content: space-between;
+  padding: 18px 22px;
+  background: var(--blush);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin-bottom: 22px;
+  overflow-wrap: anywhere;
+}
+.identity strong {
+  display: block;
+  font: 700 23px Game;
+  color: var(--berry);
+}
+.identity-actions button {
+  font-size: 16px;
+  padding: 9px 12px;
+}
+.username {
+  display: block;
+  position: relative;
+}
+.username span {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--berry);
+}
+.username input {
+  padding-left: 33px;
+}
+.roster {
+  align-items: stretch;
+}
+.roster h2 {
+  margin: 0 0 14px;
+  font-size: 24px;
+}
+.roster form[data-op="connect"] {
+  gap: 12px;
+}
+.roster .hint {
+  margin-top: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
 progress {
   width: 100%;
   accent-color: var(--berry);
@@ -1263,11 +1317,8 @@ a.quest:hover {
     mask-image: none;
   }
 
-  .roster .populated {
-    order: -1;
-  }
-  .roster .populated:has(.friend:nth-child(n + 6)) {
-    order: 0;
+  .identity {
+    padding: 16px;
   }
 }
 .addwish {

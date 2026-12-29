@@ -264,10 +264,25 @@ function profileEditor() {
  )}
  <p>Leave both fields private to hide your birthday. Friends see the month and day only.</p>${tasteEditor(state.profile)}</section>`;
 }
+function personName(name) {
+  const { username, displayName } = state.identities[name];
+  return (displayName ? displayName + " " : "") + "@" + username;
+}
+function identityCard() {
+  const { username, displayName } = state.identities[state.me];
+  return `<div class="identity"><div><small>Your username</small><strong>@${esc(username)}</strong>${displayName ? esc(displayName) : ""}</div><div class="identity-actions">${button("copyUsername", "Copy username", quiet)}${button("editIdentity", "Edit profile", quiet)}</div></div>`;
+}
+function editIdentity() {
+  const { username, displayName } = state.identities[state.me];
+  $("dialog div").innerHTML =
+    `<h2>Edit profile</h2>${form("identity", `<label>Username<span class="username"><span aria-hidden="true">@</span><input name="username" required maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(username)}"></span></label><span class="hint">Use 3–30 letters, numbers, hyphens or underscores. Friends use this name to find you. Use it for password sign-in too.</span><label>Display name (optional)<input name="displayName" maxlength="40" value="${esc(displayName || "")}"></label><span class="hint">Friends and other event participants can see this name beside your username.</span>`, "Save profile")}`;
+  dialog.showModal();
+  $("dialog [name=username]").select();
+}
 function friendCard(n) {
   const person = state.roster.find((p) => p.name === n);
   const history = state.tasks.filter((t) => t.recipient === n);
-  return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(n)}</h3>${person.birthday ? dayText(nextAnnualDate(person.birthday)) + " · " + countdown(nextAnnualDate(person.birthday)) : ""}</div></div>
+  return `<div class="friend"><div class="player">${character(n, person.look)}<div><h3>${esc(personName(n))}</h3>${person.birthday ? dayText(nextAnnualDate(person.birthday)) + " · " + countdown(nextAnnualDate(person.birthday)) : ""}</div></div>
  ${lines(person.links.map((link) => `<a href="/?event=${link.id}">Birthday wishlist · ${esc(link.title)}</a>`))}
  ${history.length ? `<details><summary>Your gifts to this friend · ${history.length}</summary>${lines(history.map((t) => `<p>${esc(giftName(t.gift))} · ${esc(t.date)}</p>`))}</details>` : ""}
  ${direct(n)}<details><summary>Write a wall note</summary>${form("wall", hidden("name", n) + input("message", "Note for their private wall"), "Send note")}</details>${named("disconnect", "Remove friend", n)}</div>`;
@@ -371,16 +386,16 @@ function reminderOptions() {
   );
 }
 function accountSettings() {
-  return `<section class="profile settings"><h2>Account settings</h2><small>Signed in as</small><p>${esc(state.me)}</p>
+  return `<section class="profile settings"><h2>Account settings</h2>${identityCard()}
  ${form(
    "settings",
-   `<label>Public host name<input name="publicName" maxlength="60" value="${esc(state.profile.publicName || "")}" placeholder="Name people can search for"></label><span class="hint">Default for public events. A name set on an event takes priority. Public listings include a description preview.</span><label>Nickname on Home<input name="nickname" maxlength="30" value="${esc(state.profile.nickname || "")}" placeholder="${esc(state.me.split("@")[0])}"></label>
+   `<label>Public host name<input name="publicName" maxlength="60" value="${esc(state.profile.publicName || "")}" placeholder="Name people can search for"></label><span class="hint">Default for public events. A name set on an event takes priority. Public listings include a description preview.</span><label>Nickname on Home<input name="nickname" maxlength="30" value="${esc(state.profile.nickname || "")}" placeholder="${esc(state.identities[state.me].username)}"></label>
  <label>Private wall<select name="wall"><option value="show">Show on Home</option><option value="hide" ${state.profile.wall === "hide" ? "selected" : ""}>Hide on Home</option></select></label>
  <p>Only you can see your wall. Notes also appear in your inbox.</p>${reminderOptions()}`,
    "Save settings",
  )}
  <a href="/?view=profile">Edit character and birthday →</a>
- <h3>Account security</h3><p>Share the account name above with friends. Google email addresses stay private. Sessions end after 30 minutes of inactivity or seven days.</p>
+ <h3>Account security</h3><p>Share your @username with friends. Google email addresses stay private. Sessions end after 30 minutes of inactivity or seven days.</p>
  ${button("logoutAll", "Sign out everywhere", quiet)}</section>`;
 }
 function wall() {
@@ -391,7 +406,7 @@ function wall() {
   const thanks = state.tasks.filter((t) => t.thanks);
   return `<h2>My wall</h2><section class="wall"><small>Only you can see this</small>
  ${lines(thanks.map((t) => `<blockquote><b>Thank you · ${esc(giftName(t.gift))}</b><p>${esc(t.thanks)}</p><a href="/?event=${t.id}&gift=${t.giftId}">View gift ›</a></blockquote>`))}
- ${lines(notes.slice(0, 5).map((n) => `<blockquote><b>${esc(n.from)}</b> · ${esc(new Date(n.created).toLocaleDateString("en-IN"))}<p>${esc(n.text)}</p></blockquote>`))}
+ ${lines(notes.slice(0, 5).map((n) => `<blockquote><b>${esc(personName(n.from))}</b> · ${esc(new Date(n.created).toLocaleDateString("en-IN"))}<p>${esc(n.text)}</p></blockquote>`))}
  ${notes.length || thanks.length ? '<a href="/?view=inbox">Open inbox ›</a>' : '<p>Notes from friends and thank-you cards for gifts you helped send will appear here.</p><a href="/?view=friends">Write to a friend →</a>'}</section>`;
 }
 function accountMenu() {
@@ -403,7 +418,7 @@ function basecamp() {
     .filter((p) => p.birthday)
     .flatMap((p) => {
       const date = nextAnnualDate(p.birthday);
-      const entry = { title: p.name, date, birthday: true };
+      const entry = { title: personName(p.name), date, birthday: true };
       const links = p.links.filter((link) => link.date === date);
       return links.length
         ? links.map((link) => ({ ...entry, id: link.id, listName: link.title }))
@@ -419,7 +434,10 @@ function basecamp() {
     (birthdays.length
       ? `<h2>Friends’ birthdays</h2>${lines(birthdays.map(calendarItem))}`
       : "");
-  const player = state.profile.nickname || state.me.split("@")[0];
+  const player =
+    state.profile.nickname ||
+    state.profile.displayName ||
+    state.identities[state.me].username;
   const focus = state.lists.find((e) => e.owner && e.date >= indiaDate());
   const step = focus
     ? `<a class="button next" href="/?event=${focus.id}&step=${focus.count ? "share" : "add"}">${focus.count ? "Share wishlist" : "Add first gift"} <span aria-hidden="true">→</span></a>`
@@ -483,8 +501,8 @@ function inbox(friends) {
        (
          n,
        ) => `<section class="${n.seen ? "" : "unread"}"><small>${n.event ? "Event" : "Personal"} · ${esc(new Date(n.created).toLocaleString("en-IN"))}</small>
- <p>${n.wall ? "Wall note · " : ""}${n.from ? "From " + esc(n.from) + " · " : n.to ? "To " + esc(n.to) + " · " : ""}${esc(n.text)}</p>
- ${n.event ? `<a href="/?event=${n.event}${n.shipping ? "&shipping=1" : n.thread ? "&thread=" + n.thread : n.gift ? "&gift=" + n.gift : ""}">${esc(n.title)}${n.shipping ? " · Open shipping" : n.thread ? " · Open chat" : ""}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
+ <p>${n.wall ? "Wall note · " : ""}${n.from ? "From " + esc(personName(n.from)) + " · " : n.to ? "To " + esc(personName(n.to)) + " · " : ""}${esc(n.text)}</p>
+ ${n.friendRequest ? '<a href="/?view=friends">View requests</a>' : ""}${n.event ? `<a href="/?event=${n.event}${n.shipping ? "&shipping=1" : n.thread ? "&thread=" + n.thread : n.gift ? "&gift=" + n.gift : ""}">${esc(n.title)}${n.shipping ? " · Open shipping" : n.thread ? " · Open chat" : ""}</a>` : ""}${friends.includes(n.from) ? direct(n.from) : ""}</section>`,
      ),
    ) || "<p>No messages here yet.</p>"
  }`;
@@ -498,13 +516,14 @@ function dashboard() {
     return eventTabs() + (browsing ? directoryPage() : eventsPage());
   if (tab === "inbox") return inbox(friends);
   if (tab === "friends")
-    return `<h1>Friends</h1><div class="grid roster"><article><small>Add a friend</small><p>Friends can see your saved shipping address when they reserve a gift or become the group buyer.</p>
- ${form("connect", input("name", "Friend’s account name"), "Send request")}
- ${lines(incoming.map((n) => `<p>${esc(n)} wants to connect.</p><div class="row">${named("accept", "Accept", n)}${named("disconnect", "Decline", n)}</div>`))}
- ${lines(outgoing.map((n) => `<p>Pending · ${esc(n)}</p>${named("disconnect", "Cancel request", n)}`))}</article>
- <article class="${friends.length ? "populated" : ""}"><small>My friends · ${friends.length}</small>${lines(friends.map(friendCard)) || "<p>Accept a request to start a conversation.</p>"}</article>
- <article><small>Friend groups</small>${friends.length ? form("circle", input("label", "Group name") + lines(friends.map((n) => `<label class="check"><input type="checkbox" name="names" value="${esc(n)}">${esc(n)}</label>`)), "Save group") : "<p>Add friends to invite them together.</p>"}
- ${lines(circles.map((c) => `<h3>${esc(c.label)}</h3><p>${esc(c.members.join(", "))}</p>${button("dropCircle", "Delete group", quiet + ' data-label="' + esc(c.label) + '"')}`))}</article></div>`;
+    return `<h1>Friends</h1>${identityCard()}<div class="grid roster"><article><h2>Add a friend</h2>
+ ${form("connect", '<label>Friend’s username<input name="name" required placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="31"></label><span class="hint">Ask your friend to select Copy username on this page. Use their @username, not their display name or email.</span>', "Send request")}
+ <p class="hint">Friends can see your saved shipping address when they reserve a gift or become the group buyer.</p>
+ ${lines(incoming.map((n) => `<p>${esc(personName(n))} wants to connect.</p><div class="row">${named("accept", "Accept", n)}${named("disconnect", "Decline", n)}</div>`))}
+ ${lines(outgoing.map((n) => `<p>Pending · ${esc(personName(n))}</p>${named("disconnect", "Cancel request", n)}`))}</article>
+ <article class="friend-list"><h2>My friends · ${friends.length}</h2>${lines(friends.map(friendCard)) || "<p>Accept a request to start a conversation.</p>"}</article>
+ <article><h2>Friend groups</h2>${friends.length ? form("circle", input("label", "Group name") + lines(friends.map((n) => `<label class="check"><input type="checkbox" name="names" value="${esc(n)}">${esc(personName(n))}</label>`)), "Save group") : "<p>Add friends to invite them together.</p>"}
+ ${lines(circles.map((c) => `<h3>${esc(c.label)}</h3><p>${esc(c.members.map(personName).join(", "))}</p>${button("dropCircle", "Delete group", quiet + ' data-label="' + esc(c.label) + '"')}`))}</article></div>`;
   if (tab === "tasks")
     return `<h1>My gifts</h1><div class="log">${lines(state.tasks.map(taskCard)) || `<section class="gift-start"><h2>Find a gift</h2><p>Reserve a gift or join a group to track it here.</p><div><a class="button" href="/?view=events&section=public">Browse public events</a>${state.lists.some((e) => !e.owner && e.date >= indiaDate()) ? '<a href="/?view=events#invitations">View invitations</a>' : ""}</div></section>`}</div>`;
   return basecamp();
@@ -521,7 +540,7 @@ function direct(name) {
   );
 }
 function invitations() {
-  return `<details><summary>Invite friends</summary>${lines(state.friends.map((n) => `<p>${named("inviteFriends", "Invite " + esc(n), n)}</p>`)) || '<p><a href="/?view=friends">Add friends</a> to send private invitations.</p>'}
+  return `<details><summary>Invite friends</summary>${lines(state.friends.map((n) => `<p>${named("inviteFriends", "Invite " + esc(personName(n)), n)}</p>`)) || '<p><a href="/?view=friends">Add friends</a> to send private invitations.</p>'}
  ${lines(state.circles.map((c) => button("inviteFriends", "Invite group · " + esc(c.label), quiet + ' data-circle="' + esc(c.label) + '"')))}</details>`;
 }
 function thread(m) {
@@ -535,7 +554,7 @@ function games() {
   if (!state.me || state.owner || state.access === "blocked") return "";
   if (state.date < indiaDate()) return "";
   return `<section class="tools"><details><summary>Gift roulette</summary>${form("roulette", input("amount", "Maximum budget (₹)"), "Pick an available gift")}<div id="pick"></div></details>
- ${state.missions ? `<details><summary>Secret missions</summary><p>Invited guests can see your account name and ideas. The host cannot.</p>${lines(state.missions.map((m) => `<p>${esc(m.name)} · ${esc(m.text)}</p>`))}${form("mission", input("message", "Plan a surprise"), "Share idea")}</details>` : ""}</section>`;
+ ${state.missions ? `<details><summary>Secret missions</summary><p>Invited guests can see your username and ideas. The host cannot.</p>${lines(state.missions.map((m) => `<p>${esc(personName(m.name))} · ${esc(m.text)}</p>`))}${form("mission", input("message", "Plan a surprise"), "Share idea")}</details>` : ""}</section>`;
 }
 function preferences(g) {
   const options = ["Would love", "Must have", "Nice to have"]
@@ -572,7 +591,11 @@ function settlement(g, p) {
     return (
       " · Sent" +
       (g.buyer === state.me
-        ? named("received", "Confirm receipt from " + esc(p.name), p.name)
+        ? named(
+            "received",
+            "Confirm receipt from " + esc(personName(p.name)),
+            p.name,
+          )
         : "")
     );
   return p.name === state.me
@@ -679,7 +702,7 @@ function shippingRequest(m) {
   const approved = canShowAddress(m.status);
   const review = m.requestId && !approved;
   return `<article class="shipping-request" data-status="${m.status}">
-    <div class="row"><strong>${esc(m.name)}</strong><span class="request-state">${shippingLabels[m.status]}</span></div>
+    <div class="row"><strong>${esc(personName(m.name))}</strong><span class="request-state">${shippingLabels[m.status]}</span></div>
     <p class="hint">${friend ? "Friend" : "Outside your friends list"} · ${m.invitedDirectly ? "Invited by you" : m.usedInvite ? "Invite link" : "Public list"}</p>
     ${shippingMessages(m)}
     ${review && !state.address ? "<p>Save your address to share it with a buyer.</p>" : ""}
@@ -810,7 +833,7 @@ function election(g) {
         button(
           "vote",
           "Vote for " +
-            esc(p.name) +
+            esc(personName(p.name)) +
             " · " +
             g.team.filter((x) => x.vote === p.name).length,
           'data-name="' + esc(p.name) + '"',
@@ -907,14 +930,14 @@ function controls(g) {
     g.team
       .map(
         (p) =>
-          `<div class="contributor">${character(p.name, p.look)}<div><b>${esc(p.name)}</b> · ${money.format(p.amount)}${settlement(g, p)}</div></div>`,
+          `<div class="contributor">${character(p.name, p.look)}<div><b>${esc(personName(p.name))}</b> · ${money.format(p.amount)}${settlement(g, p)}</div></div>`,
       )
       .join("") +
     (canCommit && !g.closed && !g.archived && !g.buyer
       ? button("changePledge", "Change pledge", quiet)
       : "") +
     (!g.archived && !left && !g.buyer ? election(g) : "") +
-    (g.buyer ? "<p>Buyer · " + esc(g.buyer) + "</p>" : "") +
+    (g.buyer ? "<p>Buyer · " + esc(personName(g.buyer)) + "</p>" : "") +
     (g.buyer === state.me && !g.upi && !g.purchased && !g.archived
       ? button("withdraw", "Withdraw as buyer", 'class="quiet"')
       : "") +
@@ -1302,6 +1325,13 @@ function paint(background = false) {
 }
 async function run(action, data = {}, el) {
   try {
+    if (action === "editIdentity") return editIdentity();
+    if (action === "copyUsername") {
+      await navigator.clipboard.writeText(
+        "@" + state.identities[state.me].username,
+      );
+      return notice("Username copied");
+    }
     if (action === "openThread")
       return chat.select(el.closest("[data-gift]").dataset.gift);
     if (action === "pitch" || action === "changePledge")
@@ -1508,9 +1538,12 @@ async function run(action, data = {}, el) {
     if (action === "host") notice("Host name saved");
     if (action === "description") notice("Description saved");
     if (action === "taste") notice("Gift preferences saved");
-    if (action === "add" && data.suggested)
-      notice("Gift added to your wishlist");
+    if (action === "add") notice("Gift added to your wishlist");
     if (action === "settings") notice("Settings saved");
+    if (action === "identity")
+      notice("Saved @" + state.identities[state.me].username);
+    if (action === "connect") notice("Friend request sent");
+    if (action === "accept") notice("Friend request accepted");
     if (action === "profile") notice("Profile saved");
     if (action === "open") animateGift(el.closest("article").dataset.gift);
     if (action === "reserve") {
@@ -1589,6 +1622,10 @@ document.onclick = (e) => {
   )
     chat.select(card.dataset.gift);
 };
+document.addEventListener("input", (e) => {
+  if (e.target.matches("[name=username]") && e.target.value.startsWith("@"))
+    e.target.value = e.target.value.replace(/^@/, "");
+});
 document.onsubmit = (e) => {
   e.preventDefault();
   const formData = new FormData(e.target);
@@ -1597,8 +1634,6 @@ document.onsubmit = (e) => {
     fields.yearly = fields.repeat === "yearly";
     delete fields.repeat;
   }
-  if (e.target.dataset.op === "connect" && !fields.name.includes("@"))
-    fields.name = fields.name.toLowerCase();
   if (e.target.dataset.op === "circle") fields.names = formData.getAll("names");
   run(e.target.dataset.op, fields, e.submitter);
 };

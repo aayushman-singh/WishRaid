@@ -78,8 +78,14 @@ Your gifts stay on your lists. New additions start a new history.
 ### Friends and gifts
 
 Use Friends to request or accept a connection, send a private message, or save a group.
-Share the account name from Account settings. Google accounts use a generated name for invitations and conversations.
-Use the account name instead of an email address to add a friend.
+1. Open Friends. Select Edit profile to change your @username or display name.
+2. Select Copy username to share your @username.
+3. Enter your friend’s username with or without @. Select Send request.
+4. Ask your friend to open Friends and select Accept.
+
+Use the new username for password sign-in. Google sign-in stays the same.
+Only you can use your previous usernames again. Friend requests use your current username.
+Display names can repeat. They do not change your public event host name.
 Select Sign out everywhere in Account settings to end all sessions. Sessions expire after 30 minutes of inactivity or seven days.
 Background chat checks do not extend a session.
 Open the avatar menu and select Character & birthday to choose a character. You can share your birth month and day with accepted friends.

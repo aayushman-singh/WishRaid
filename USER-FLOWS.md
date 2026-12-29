@@ -43,7 +43,7 @@ Start at [Wishmallow](https://wishmallow.xyz). Event dates use India Standard Ti
 
 | ID | Goal | Steps | Expected result |
 | --- | --- | --- | --- |
-| S1 | Connect | 1. Open **Friends**. 2. Send a request. 3. Have the recipient accept. 4. Save a group. | The host can invite the group to an event. |
+| S1 | Connect | 1. Open **Friends**. 2. Enter the @username from the other person’s Friends page. 3. Send a request. 4. Have the recipient accept. 5. Save a group. | The host can invite the group to an event. |
 | S2 | Exchange messages | 1. Send a private message and a wall note. 2. Open **Inbox**. Compare **Personal**, **Events** and **All**. 3. Open a gift notice and check the selected thread. 4. Return to **All** to mark messages read. | The private message stays off the wall. The unread count updates. |
 | S3 | Plan a surprise | 1. Open an invitation. 2. Post a secret mission. 3. Open **Gift roulette**. 4. Set a budget and pick a wish. | The host cannot see the mission. The guest can reserve the suggested item. |
 | S4 | Earn and share | 1. Inspect a locked badge. 2. Complete its goal. 3. Open the award or earned badge. 4. Copy its link or save its image. | The award appears once. The public card contains no account or event information. |

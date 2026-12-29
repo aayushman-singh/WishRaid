@@ -25,6 +25,7 @@ import {
   hills,
 } from "./characters.js";
 import { art } from "./art.js";
+import { pageHead, pageInfo } from "./metadata.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   dialog = $("dialog"),
@@ -263,7 +264,8 @@ function results() {
   return `${cards(future)}${includePast && previous.length ? "<h3>Past events</h3>" + cards(previous) : ""}`;
 }
 function directoryPage() {
-  return `<div class="directory"><h2>${state.me && onlyFollowing ? "Following" : "Public events"}</h2>
+  const heading = state.me ? "h2" : "h1";
+  return `<div class="directory"><${heading}>${state.me && onlyFollowing ? "Following" : "Public events"}</${heading}>
  <label>Search events<input id="search-events" type="search" value="${esc(search)}" placeholder="Event, host or event code"></label>
  <label class="check"><input id="include-past" type="checkbox" ${includePast ? "checked" : ""}>Include past events</label>
  <p>${state.me ? "Only you can see which events you follow." : "Sign in to follow events, reserve a gift or contribute."}</p>
@@ -1451,7 +1453,23 @@ setInterval(() => {
   if (state?.me && Date.now() - lastActivity >= config.idle)
     location.replace("/");
 }, 10000);
+let previousHead;
+function updatePageHead() {
+  const head = pageHead(
+    pageInfo(params, event ? state : undefined),
+    config.origin,
+  );
+  if (previousHead === head) return;
+  document.head
+    .querySelectorAll(
+      'title, link[rel="canonical"], meta[name="description"], meta[name="robots"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]',
+    )
+    .forEach((tag) => tag.remove());
+  document.head.insertAdjacentHTML("beforeend", head);
+  previousHead = head;
+}
 function paint(background = false) {
+  updatePageHead();
   scheduleWatch();
   paintedDay = indiaDate();
   if (!background) lastActivity = Date.now();

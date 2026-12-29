@@ -32,6 +32,8 @@ import {
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { pageHead, pageInfo, escapeHtml } from "./public/metadata.js";
 import { randomUUID as id, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { OAuth2Client } from "google-auth-library";
@@ -111,6 +113,11 @@ const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", "loopback");
 app.use((req, res, next) => {
+  if (
+    ["/api", "/config", "/profile-photo"].includes(req.path) ||
+    req.path.startsWith("/profile-photo/")
+  )
+    res.set("X-Robots-Tag", "noindex, nofollow");
   if (origin.startsWith("https:"))
     res.set("Strict-Transport-Security", "max-age=31536000");
   res.set({
@@ -125,20 +132,68 @@ app.use((req, res, next) => {
   });
   next();
 });
+const shell = readFileSync(
+  new URL("./public/index.html", import.meta.url),
+  "utf8",
+);
+app.get("/index.html", (req, res) => {
+  const query = new URL(req.originalUrl, origin).search;
+  res.redirect(308, "/" + query);
+});
+app.get("/", (req, res) => {
+  const params = new URL(req.originalUrl, origin).searchParams;
+  const event = params.get("event");
+  let listing;
+  if (event) {
+    const row = q("SELECT id,body FROM events WHERE id=?").get(event);
+    if (row) {
+      const e = vault.read(row.id, row.body);
+      if (e.live)
+        listing = {
+          live: true,
+          title: e.title,
+          host: e.host || people.profile(e.owner).publicName,
+          description: e.description,
+        };
+    }
+  }
+  const page = pageInfo(params, listing);
+  if (!page.type) res.set("X-Robots-Tag", "noindex, nofollow");
+  const introduction =
+    page.path === "/" ? "Shared wishlists and group gifts" : page.title;
+  const link =
+    page.path === "/"
+      ? `<a href="/?view=events&amp;section=public">Browse public events</a>`
+      : "";
+  const intro = `<h1>${escapeHtml(introduction)}</h1><p>${escapeHtml(page.description)}</p>${link}`;
+  res.send(
+    shell
+      .replace("<!-- metadata -->", () => pageHead(page, origin))
+      .replace("<!-- introduction -->", () => intro),
+  );
+});
 app.get("/badge/:code", (req, res) => {
+  res.set("X-Robots-Tag", "noindex, nofollow");
   const image = req.params.code.endsWith(".png");
   const code = image ? req.params.code.slice(0, -4) : req.params.code;
   const badge = honors.shared(code);
   if (!badge) return res.status(404).send("Badge unavailable.");
   if (image) return res.sendFile(badge.id + ".png", { root: "cards" });
-  const url = origin + "/badge/" + code;
-  const title = badge.name + " · Wishmallow";
-  res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
- <title>${title}</title><link rel="icon" href="/mallow.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" /><meta name="robots" content="noindex">
- <meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="Badge unlocked on Wishmallow"><meta property="og:image" content="${url}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${url}.png"><link rel="stylesheet" href="/style.css"></head><body><main class="publicBadge"><img src="${url}.png" alt="Badge unlocked · ${badge.name}"><a class="button" href="/">Explore Wishmallow →</a></main></body></html>`);
+  const path = "/badge/" + code;
+  const page = {
+    title: badge.name + " · Wishmallow",
+    description: "Badge unlocked on Wishmallow",
+    path,
+    image: path + ".png",
+    alt: "Badge unlocked · " + badge.name,
+  };
+  res.send(`<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    ${pageHead(page, origin)}
+    <link rel="icon" href="/mallow.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/style.css"></head><body><main class="publicBadge"><img src="${page.image}" width="1200" height="630" alt="${escapeHtml(page.alt)}"><a class="button" href="/">Explore Wishmallow →</a></main></body></html>`);
 });
-app.use(express.static("public"));
+app.use(express.static("public", { index: false }));
 for (const font of ["chakra-petch", "space-grotesk"])
   app.use(
     "/" + font,

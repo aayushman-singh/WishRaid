@@ -6,3 +6,4 @@ node_modules/
 !cards/*.png
 !public/apple-touch-icon.png
 !public/wishmallow.png
+!public/share.png

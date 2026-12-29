@@ -27,7 +27,7 @@ try {
   const p = await account(1280, "no-preference");
   await p.locator(".medal").last().click();
   await p.locator("dialog .shadow").waitFor();
-  assert.equal(await p.locator("dialog h2").innerText(), "???");
+  assert.equal(await p.locator("dialog[open] h2").innerText(), "???");
   await p.keyboard.press("Escape");
   await p.locator(".next").click();
   await p.locator("[data-preset=Wedding]").click();
@@ -160,7 +160,10 @@ try {
     await p.fill("[name=link]", url);
     await p.locator("[data-op=add] button").click();
     const item = p.locator("[data-gift]").nth(index + 1);
-    await item.or(p.locator("output:visible")).first().waitFor();
+    await item
+      .or(p.locator('.toast[data-kind="error"] output:visible'))
+      .first()
+      .waitFor();
     if (!(await item.isVisible()))
       throw new Error(await p.locator("output").innerText());
     console.log(await item.getAttribute("data-gift"));

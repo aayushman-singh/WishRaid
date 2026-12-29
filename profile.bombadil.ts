@@ -8,7 +8,7 @@ const state = extract(({ document }) => {
   const dialogs = document.querySelectorAll("dialog[open]");
   const selector = dialogs.length
     ? "dialog[open] .close, #decision[open] [value=cancel]"
-    : "[data-action=editIdentity], [data-action=logoutAll], [data-action=copyUsername],.toast:not([hidden]) button";
+    : "[data-action=editIdentity], [data-action=photoEditor], .more-people, [data-op=connect] input, [data-action=logoutAll], [data-action=copyUsername],.toast:not([hidden]) button";
   const choices = Array.from(document.querySelectorAll(selector)).flatMap(
     (el) => {
       const rect = el.getBoundingClientRect();
@@ -23,6 +23,7 @@ const state = extract(({ document }) => {
     choices,
     valid:
       dialogs.length <= 1 &&
+      !document.querySelector(".person img") &&
       document.querySelectorAll(".toast:not([hidden])").length <= 1 &&
       !document.querySelector(".hero"),
   };

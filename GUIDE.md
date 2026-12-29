@@ -2,7 +2,7 @@
 
 Open [Wishmallow](https://wishmallow.xyz).
 
-See the [25 user flows](USER-FLOWS.md) and the [navigation and visual review](docs/ux/README.md).
+See the [user flows](USER-FLOWS.md) and the [navigation and visual review](docs/ux/README.md).
 
 Each event has one wishlist. The owner can publish the event or share a private invitation.
 Anyone who has the correct link can read the list. Sign in to reserve or pledge.
@@ -24,6 +24,14 @@ Your sign-in name stays out of the directory. Check the preview before you publi
 Sign in and select Follow to save an event under Following. If you start as a guest, select Confirm follow after sign-in. Hosts cannot see who follows them.
 Following gives no access to private events or delivery addresses. Making an event private removes its followers.
 My events lists your events, invitations and past events. Dates use India Standard Time.
+
+### Link previews
+
+The homepage and [public directory](https://wishmallow.xyz/?view=events&section=public) appear in the [sitemap](https://wishmallow.xyz/sitemap.xml).
+Individual events, badges and account pages ask search engines to exclude them.
+A published event preview uses the event title, public host name and description excerpt.
+Private invitations have a generic preview. If you make an event private, other services can keep an earlier preview.
+Do not include addresses or invitation links in a public description.
 
 ### Yearly events
 
@@ -214,7 +222,7 @@ Sharing payment details locks the group. Verify the payment details separately. 
 
 1. Install Node.js 22.23.1 and run `npm ci`.
 2. Run `npm start`. Open http://localhost:3548.
-3. Run `npm test` for the live product import checks.
+3. Run `npm run check` for local checks. Run `npm test` for the full suite. It reads live shops and needs a published event.
 4. Run `node acceptance.mjs` with Microsoft Edge installed for the production check.
    This creates accounts, an event, reservations, pledges, votes and an address request.
    It writes a private invite to the clipboard.
@@ -238,6 +246,16 @@ Sharing payment details locks the group. Verify the payment details separately. 
     It reports the time, action, response status and size. It does not sign in or send messages.
 17. Run `node profile-acceptance.mjs` to check usernames, directory visibility, requests, photo access and frames.
     The check creates two accounts. It removes the photo and hides both accounts from the directory.
+
+18. Run `node seo-acceptance.mjs` to check the live page tags, badge image and browser navigation.
+    The check creates a hidden account and a wishlist. It publishes the list briefly and restores private access.
+
+### Hosting
+
+Set `ORIGIN` to the site origin without a trailing slash. The default is `http://localhost:3548`.
+The server uses this value for canonical URLs, link previews and request checks.
+For a different domain, update the absolute URLs in [robots.txt](public/robots.txt) and [sitemap.xml](public/sitemap.xml).
+Run `npm run build:preview` with Microsoft Edge to build [the share image](public/share.png) from the app artwork.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

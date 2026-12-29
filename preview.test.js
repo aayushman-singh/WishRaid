@@ -1,4 +1,6 @@
 import test from "node:test";
+import { paise } from "./gifting.js";
+import catalog from "./gift-catalog.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { giftName, shopName } from "./public/products.js";
 import { preview, productKey } from "./preview.js";
@@ -60,5 +62,26 @@ test("The Amazon gift label keeps the model and fits a short card", async () => 
   if (product.title.length > 48) {
     assert(label.endsWith("\u2026"));
     assert(product.title.startsWith(label.slice(0, -1) + " "));
+  }
+});
+
+test("A shop price can split into five shares without losing a paisa", async () => {
+  const item = await preview(
+    "https://www.apple.com/in/shop/buy-airpods/airpods-pro-3",
+  );
+  const share = Math.floor(paise(item.price) / 5);
+  assert.equal(
+    4 * share + paise(item.price - (4 * share) / 100),
+    paise(item.price),
+  );
+});
+
+test("The shop importer reads rupee prices on the recommended wedding appliances", async () => {
+  for (const kind of ["washer", "fridge", "mixer"]) {
+    const item = catalog.find((product) => product.kind === kind);
+    const product = await preview(item.link);
+    assert(product.price > 0);
+    assert.equal(productKey(product.link), productKey(item.link));
+    assert(product.title.length > 0);
   }
 });

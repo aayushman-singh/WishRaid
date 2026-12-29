@@ -1158,7 +1158,7 @@ function giftCards(gifts) {
           : "";
         return `<article class="slot tier${level}" data-gift="${g.id}">
  <div class="product-photo">${flags}<a class="photo" ${destination} aria-label="Open ${title} at the shop"><img referrerpolicy="no-referrer" src="${esc(g.image)}" alt=""></a></div>
- <div><h3><a ${destination} title="${esc(g.title)}">${title}</a></h3>
+ <div class="product-title"><h3><a ${destination} title="${esc(g.title)}">${title}</a></h3>
  ${name !== g.title ? '<details class="product-name"><summary>Full product name</summary><p>' + esc(g.title) + "</p></details>" : ""}
  </div><div class="buy-row"><small data-price="${g.price}">${money.format(g.price)}</small>
  <a class="button quiet shop-link" ${destination}>View on ${esc(shopName(g.link))} <span aria-hidden="true">↗</span></a></div>

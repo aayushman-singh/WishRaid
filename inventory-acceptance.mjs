@@ -88,7 +88,13 @@ try {
     ]),
   );
   assert.deepEqual(rows[0], rows[1]);
+  assert.equal(await cards.first().evaluate((card) => card.offsetWidth), 360);
   await cards.first().getByText("Edit wish", { exact: true }).click();
+  assert.equal(
+    await cards.nth(1).evaluate((card) => card.offsetHeight),
+    rows[1][0],
+  );
+  assert.equal(await cards.nth(1).locator("details[open]").count(), 0);
   await cards.first().locator("select").selectOption("Must have");
   await cards.first().locator("[data-op=edit] button").click();
   await p.waitForSelector(".tier3");

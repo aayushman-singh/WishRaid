@@ -1091,18 +1091,12 @@ a.quest:hover {
   width: auto;
 }
 .inventory {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 326px), 1fr));
-  margin: 12px 0 2px;
-  row-gap: 0;
-}
-.inventory:has(.slot + .slot) {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 326px), 1fr));
+  grid-template-columns: repeat(auto-fill, min(100%, 360px));
+  margin: 12px 0 22px;
+  align-items: start;
 }
 .slot {
-  margin-bottom: 20px;
   display: grid;
-  grid-row: span 6;
-  grid-template-rows: subgrid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: 0;
   align-items: start;
@@ -1144,7 +1138,11 @@ a.quest:hover {
   display: block;
   padding: 16px;
 }
+.product-title {
+  min-height: calc(52px + 20px + 1.55 * 15px);
+}
 .slot h3 {
+  min-height: 2lh;
   font-size: 20px;
   line-height: 1.3;
   margin: 14px 0 6px;
@@ -1165,6 +1163,7 @@ a.quest:hover {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   align-self: stretch;
+  min-height: 40px;
   gap: 8px;
   margin: 14px 0 12px;
 }
@@ -2664,8 +2663,10 @@ body:has(.chat) main {
   }
 }
 
-.price-status {
-  align-self: center;
+.price-status:not(:empty) {
+  display: grid;
+  align-items: center;
+  min-height: 46px;
 }
 .shop-check {
   display: grid;

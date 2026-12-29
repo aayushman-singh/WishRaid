@@ -221,7 +221,7 @@ Sharing payment details locks the group. Verify the payment details separately. 
 5. Run `node group-acceptance.mjs` to check five contributors on the live site.
    This creates a private event and checks chat access, votes and reservation release.
 6. Run `node community-acceptance.mjs` to check friends, invitations, messaging, roulette and character selection on the live site.
-7. Run `node inventory-acceptance.mjs` to import two products, change a priority and check both sort orders.
+7. Run `node inventory-acceptance.mjs` to import two products, check card alignment, change priority, sort and delete a wish.
 8. Run `node events-acceptance.mjs` to check all presets and open a past event on the live site.
 9. Run `node badge-acceptance.mjs` for live badge previews, announcements, reduced motion, reservation release and sharing. This check copies a badge link and downloads its image.
 10. Run `node directory-acceptance.mjs` for publication, search, following and private access.
@@ -236,6 +236,8 @@ Sharing payment details locks the group. Verify the payment details separately. 
 16. Run `node polling-acceptance.mjs <public-event-id>` with the event ID from a public link.
     This read-only check opens the event in Edge, selects Refresh and times two event checks.
     It reports the time, action, response status and size. It does not sign in or send messages.
+17. Run `node profile-acceptance.mjs` to check usernames, directory visibility, requests, photo access and frames.
+    The check creates two accounts. It removes the photo and hides both accounts from the directory.
 
 The production service uses wishraid.service behind Caddy.
 Set GOOGLE_CLIENT_ID in /etc/wishraid.env only after you register the site origin with Google.

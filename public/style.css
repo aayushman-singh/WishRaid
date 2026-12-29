@@ -359,15 +359,19 @@ main img {
   .identity-name .sprite {
     height: 52px;
   }
-  .identity-name strong {
+  .identity .identity-name strong {
     font-size: 18px;
   }
   .identity .identity-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
     gap: 8px;
   }
   .identity .identity-actions button {
     font-size: 14px;
-    padding: 9px 7px;
+    padding: 9px 3px;
   }
 }
 .identity,
@@ -422,6 +426,10 @@ main img {
   gap: 12px;
   align-items: center;
   margin: 12px 0;
+}
+.find-people button:disabled,
+[data-op="photo"] button:disabled {
+  cursor: not-allowed;
 }
 .find-people input {
   margin: 0;
@@ -483,10 +491,6 @@ main img {
   .find-people,
   .roster article {
     padding: 16px;
-  }
-  .identity-actions button {
-    font-size: 14px;
-    padding: 9px;
   }
   .person {
     padding: 10px;

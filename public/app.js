@@ -649,7 +649,7 @@ function findPeople() {
     <div id="people-results" aria-live="polite"></div>
   </section>`;
 }
-function bindPeople() {
+function bindPeople(previous) {
   const input = $('[data-op="connect"] input');
   const results = $("#people-results");
   const status = new Map();
@@ -661,6 +661,11 @@ function bindPeople() {
     for (const name of state.contacts[group])
       status.set(state.identities[name].username, label);
   let limit = 6;
+  if (previous) {
+    input.value = previous.querySelector("input").value;
+    limit = Math.max(limit, previous.querySelectorAll(".person").length);
+  }
+  const submit = input.form.querySelector("button");
   function show() {
     const term = input.value.trim().toLowerCase();
     const matches = state.people.filter(({ username, displayName }) =>
@@ -675,8 +680,14 @@ function bindPeople() {
       matches.splice(matches.indexOf(exact), 1);
       matches.unshift(exact);
     }
-    input.form.querySelector("button").disabled = Boolean(
-      term && matches.length && !exact && !term.startsWith("@"),
+    const handle = term.replace(/^@/, "");
+    const relationship = status.get(handle);
+    submit.textContent = relationship || "Send request";
+    submit.disabled = Boolean(
+      relationship ||
+      handle === state.identities[state.me].username ||
+      !/^[a-z0-9_-]{3,30}$/.test(handle) ||
+      (matches.length && !exact && !term.startsWith("@")),
     );
     const cards = matches
       .slice(0, limit)
@@ -1450,8 +1461,9 @@ function paint(background = false) {
   showAwards();
   nav.innerHTML = state.me ? navigation() : button("login", "Sign in");
   if (!event) {
+    const previousPeople = $(".find-people");
     main.innerHTML = home();
-    if ($("#people-results")) bindPeople();
+    if ($("#people-results")) bindPeople(previousPeople);
     if ($("#include-past"))
       $("#include-past").onchange = (e) => {
         includePast = e.target.checked;
